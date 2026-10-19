@@ -1,0 +1,26 @@
+{
+  "name": "voicehub-runtime",
+  "version": "0.1.0",
+  "description": "VoiceHub real-time voice agent orchestrator — Twilio <-> Deepgram STT <-> LLM <-> Cartesia TTS pipeline. Companion runtime for the VoiceHub WordPress SaaS control plane.",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "loadtest": "node loadtest/simulate-calls.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.0",
+    "twilio": "^5.2.2",
+    "@deepgram/sdk": "^3.9.0",
+    "node-fetch": "^2.7.0",
+    "dotenv": "^16.4.5",
+    "pino": "^9.2.0",
+    "pino-pretty": "^11.2.1",
+    "uuid": "^9.0.1"
+  }
+}

@@ -1,0 +1,484 @@
+// VoiceHub control plane data model.
+// Target: Postgres (Vercel Postgres / Neon / Supabase all work fine) — the
+// knowledge-base retrieval below specifically needs a Postgres that
+// supports the pgvector extension. Neon (which Vercel Postgres runs on)
+// and Supabase both do; if you're on a different provider, confirm it
+// supports `CREATE EXTENSION vector` before relying on that feature.
+// This replaces the wp_vh_* custom-table design from the WordPress-era plan
+// 1:1 — same entities, same relationships, now as a normal relational schema.
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  // Supabase: DATABASE_URL is the pooled (port 6543) URL for serverless
+  // queries; DIRECT_URL is the direct (port 5432) URL that `prisma db push`
+  // needs for schema changes. Locally both can be the same URL.
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+enum AccountRole {
+  OWNER
+  ADMIN
+  AGENT_MANAGER
+  VIEWER
+}
+
+enum PlanTier {
+  STARTER
+  GROWTH
+  BUSINESS
+  ENTERPRISE
+  RESELLER
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum Channel {
+  VOICE
+  WHATSAPP
+  WEBCHAT
+}
+
+enum CampaignStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+}
+
+enum CampaignLeadStatus {
+  PENDING
+  QUEUED
+  CALLING
+  COMPLETED
+  NO_ANSWER
+  FAILED
+  DO_NOT_CONTACT
+}
+
+ /// Sliding-window rate limiting for public, unauthenticated-by-design
+ /// endpoints (currently just the web widget). Backed by Postgres rather than
+ /// in-memory counters because Vercel serverless functions don't share memory
+ /// across invocations/regions — an in-memory counter would silently reset
+ /// on every cold start and give no real protection.
+model RateLimitBucket {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "widget_session:sess_abc" or "widget_ip:1.2.3.4"
+  windowStart DateTime
+  count       Int      @default(0)
+}
+
+model Account {
+  id            String    @id @default(cuid())
+  name          String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Set when this account is a sub-account managed by a reseller/agency.
+  resellerId    String?
+  reseller      ResellerAccount? @relation(fields: [resellerId], references: [id])
+
+  users         AccountUser[]
+  agents        Agent[]
+  phoneNumbers  PhoneNumber[]
+  knowledgeBases KnowledgeBase[]
+  calls         Call[]
+  leads         Lead[]
+  conversations Conversation[]
+  subscription  Subscription?
+  usageRecords  BillingUsage[]
+  webhooks      TenantWebhook[]
+  auditLogs     AuditLog[]
+  apolloConnection ApolloConnection?
+  pendingPhoneReveals PendingPhoneReveal[]
+  campaigns     Campaign[]
+  doNotContacts DoNotContact[]
+  supportTickets SupportTicket[]
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String
+  name          String?
+  createdAt     DateTime      @default(now())
+  accounts      AccountUser[]
+}
+
+// Join table — a user can belong to more than one account (e.g. a reseller's staff).
+model AccountUser {
+  id         String      @id @default(cuid())
+  accountId  String
+  userId     String
+  role       AccountRole @default(VIEWER)
+  account    Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, userId])
+}
+
+model Agent {
+  id                String    @id @default(cuid())
+  accountId         String
+  account           Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name              String
+  systemPrompt      String    @db.Text
+  firstMessage      String?   @db.Text
+  llmProvider       String    @default("groq")
+  llmModel          String    @default("llama-3.3-70b-versatile")
+  ttsProvider       String    @default("cartesia")
+  ttsVoiceId        String?
+  tools             Json      @default("[]")       // OpenAI-style function defs
+  escalation        Json      @default("{}")        // { sip_uri, trigger_phrases: [] }
+  channels          Channel[] @default([VOICE])
+  knowledgeBaseId   String?
+  knowledgeBase     KnowledgeBase? @relation(fields: [knowledgeBaseId], references: [id])
+  isActive          Boolean   @default(true)
+  // Inbound customer-service business hours (Africa/Johannesburg, same
+  // single-timezone assumption used for campaign calling windows). When
+  // enabled and a call lands outside the window, /agents/resolve swaps in
+  // afterHoursMessage as the first thing the agent says — the runtime
+  // doesn't know or care, it just speaks whatever first_message it's given.
+  businessHoursEnabled Boolean @default(false)
+  businessHoursStart   String  @default("08:00")
+  businessHoursEnd     String  @default("17:00")
+  afterHoursMessage    String? @db.Text
+  // Public, unguessable token used by the embeddable web widget
+  // (public/widget.js) to identify this agent without exposing any
+  // account-scoped API secret. Regeneratable — see /dashboard/agents/[id]/widget.
+  widgetToken       String    @unique @default(cuid())
+  // HMAC secret for signing outbound tool-webhook calls (see src/lib/toolWebhook.ts)
+  // — tenants use their own copy of this to verify a request genuinely came
+  // from VoiceHub, shown on /dashboard/agents/[agentId]/tools.
+  toolWebhookSecret String    @unique @default(cuid())
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  phoneNumbers      PhoneNumber[]
+  calls             Call[]
+  conversations     Conversation[]
+  campaigns         Campaign[]
+}
+
+model PhoneNumber {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agentId    String?
+  agent      Agent?   @relation(fields: [agentId], references: [id])
+  e164       String   @unique   // e.g. +27871234567 — this is what the runtime resolves on
+  label      String?
+  createdAt  DateTime @default(now())
+  campaigns  Campaign[]
+}
+
+model KnowledgeBase {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name       String
+  rawContext String   @db.Text
+  // Set after chunkText -> embed -> store has run for the CURRENT
+  // rawContext. If this is null or older than updatedAt, the chunks below
+  // are stale (or don't exist yet) and retrieval falls back to keyword
+  // matching over rawContext (src/lib/knowledgeBase.ts's
+  // selectRelevantContext) until re-indexed — see indexKnowledgeBase().
+  indexedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  agents     Agent[]
+  chunks     KnowledgeChunk[]
+}
+
+ /// One row per chunk of a KnowledgeBase's text, with its embedding vector.
+ /// `embedding` is `Unsupported` because Prisma Client can't type-check or
+ /// query pgvector columns directly — every read/write to it goes through
+ /// raw SQL in src/lib/embeddings.ts and src/lib/knowledgeBase.ts. Requires
+ /// `CREATE EXTENSION IF NOT EXISTS vector;` on the database (handled by
+ /// `extensions = [vector]` above, via `prisma db push`).
+model KnowledgeChunk {
+  id              String        @id @default(cuid())
+  knowledgeBaseId String
+  knowledgeBase   KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+  content         String        @db.Text
+  embedding       Unsupported("vector(1536)")?
+  chunkIndex      Int
+  createdAt       DateTime      @default(now())
+
+  @@index([knowledgeBaseId])
+}
+
+model Call {
+  id            String    @id @default(cuid())
+  accountId     String
+  account       Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agentId       String
+  agent         Agent     @relation(fields: [agentId], references: [id])
+  callSid       String    @unique
+  fromNumber    String?
+  toNumber      String?
+  durationMin   Float?
+  escalated     Boolean   @default(false)
+  costBreakdown Json?     // { provider_cost_zar, platform_fee_zar, total_cost_zar, breakdown_zar }
+  createdAt     DateTime  @default(now())
+
+  transcript    Transcript?
+  lead          Lead?
+
+  @@index([accountId, createdAt])
+}
+
+model Transcript {
+  id        String   @id @default(cuid())
+  callId    String   @unique
+  call      Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  turns     Json     // [{ role, text, t }]
+  createdAt DateTime @default(now())
+}
+
+ /// Message history for the text-based channels (voice uses Call/Transcript
+ /// instead, since it's tied to a Twilio callSid). One row per contact per
+ /// agent — `externalContactId` is the WhatsApp wa_id or the webchat widget's
+ /// generated session id.
+model Conversation {
+  id                String   @id @default(cuid())
+  accountId         String
+  account           Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agentId           String
+  agent             Agent    @relation(fields: [agentId], references: [id])
+  channel           Channel
+  externalContactId String
+  turns             Json     @default("[]") // [{ role: 'user'|'assistant', text, t }]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([agentId, channel, externalContactId])
+}
+
+model Lead {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  callId     String?  @unique
+  call       Call?    @relation(fields: [callId], references: [id])
+  name       String?
+  phone      String?
+  stage      String   @default("new") // new -> contacted -> qualified -> won -> lost
+  notes      String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([accountId, createdAt])
+}
+
+model Subscription {
+  id            String              @id @default(cuid())
+  accountId     String              @unique
+  account       Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  plan          PlanTier            @default(STARTER)
+  status        SubscriptionStatus  @default(TRIALING)
+  payfastToken  String?             // PayFast recurring-billing token, once subscribed
+  currentPeriodEnd DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+}
+
+model BillingUsage {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  minutesUsed Float   @default(0)
+  costZar     Float   @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([accountId, periodStart, periodEnd])
+}
+
+model ResellerAccount {
+  id            String    @id @default(cuid())
+  name          String
+  brandName     String?
+  brandLogoUrl  String?
+  revenueSharePct Float   @default(0)
+  createdAt     DateTime  @default(now())
+  managedAccounts Account[]
+}
+
+model TenantWebhook {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  url        String
+  events     String[] // e.g. ["call.ended", "lead.created"]
+  secret     String
+  createdAt  DateTime @default(now())
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+ /// Support tickets, distinct from Lead — a Lead is a sales/contact
+ /// opportunity, a SupportTicket is "something is wrong, someone needs to
+ /// follow up." Created via the create_ticket builtin tool (src/lib/toolDispatch.ts),
+ /// which any inbound customer-service agent can be given.
+model SupportTicket {
+  id          String         @id @default(cuid())
+  accountId   String
+  account     Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  callSid     String?        // links back to Call.callSid if raised during a voice call
+  name        String?
+  phone       String?
+  subject     String
+  description String?        @db.Text
+  priority    TicketPriority @default(NORMAL)
+  status      TicketStatus   @default(OPEN)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([accountId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  actorEmail String?
+  action     String   // e.g. "popia_consent_recorded", "agent_updated"
+  metadata   Json?
+  createdAt  DateTime @default(now())
+}
+
+ /// One Apollo.io account per tenant — each tenant brings their own Apollo API
+ /// key (their own subscription/credits), stored here so campaign creation can
+ /// search Apollo on their behalf. NOTE: stored in plaintext in this MVP —
+ /// before real production, encrypt at rest (e.g. via a KMS-backed field or
+ /// Vercel's encrypted env/secret store per tenant) rather than a bare column.
+model ApolloConnection {
+  id         String   @id @default(cuid())
+  accountId  String   @unique
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  apiKey     String
+  createdAt  DateTime @default(now())
+}
+
+enum PhoneRevealStatus {
+  PENDING
+  RESOLVED
+  EXPIRED
+}
+
+ /// Tracks an Apollo phone-number reveal that didn't resolve synchronously —
+ /// some Apollo plans reveal phone numbers asynchronously: the initial
+ /// /people/match call returns without one, and Apollo POSTs it later to a
+ /// webhook. `webhookToken` is an unguessable per-request token embedded in
+ /// the callback URL given to Apollo (see /api/apollo/webhook) — Apollo
+ /// doesn't document a signature scheme for this the way Meta/PayFast do, so
+ /// an unguessable URL is the practical substitute: anyone who doesn't have
+ /// this exact token can't post a fake reveal for it.
+model PendingPhoneReveal {
+  id             String            @id @default(cuid())
+  accountId      String
+  account        Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  apolloPersonId String
+  webhookToken   String            @unique @default(cuid())
+  status         PhoneRevealStatus @default(PENDING)
+  phone          String?
+  createdAt      DateTime          @default(now())
+  resolvedAt     DateTime?
+}
+
+ /// An outbound calling campaign: a fixed list of leads (usually sourced from
+ /// Apollo), one agent to place the calls, and a pacing/concurrency limit the
+ /// dial-tick cron respects. See src/app/api/campaigns/dial-tick/route.ts.
+model Campaign {
+  id                String         @id @default(cuid())
+  accountId         String
+  account           Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name              String
+  agentId           String
+  agent             Agent          @relation(fields: [agentId], references: [id])
+  callerNumberId    String         // PhoneNumber.id — the tenant's number the calls go out from
+  callerNumber      PhoneNumber    @relation(fields: [callerNumberId], references: [id])
+  status            CampaignStatus @default(DRAFT)
+  maxConcurrentCalls Int           @default(2)
+  // Calling-hours window, tenant's local time, "HH:MM" 24h — the dial-tick
+  // cron won't place new calls outside this window.
+  callWindowStart   String         @default("09:00")
+  callWindowEnd     String         @default("17:00")
+  // Explicit acknowledgement captured at creation time — see the campaign
+  // creation form. NOT a substitute for actual POPIA/legal review; this only
+  // strengthens the audit trail (who clicked it, when) around a decision
+  // that still needs real legal sign-off.
+  consentAcknowledged   Boolean  @default(false)
+  consentAcknowledgedBy String?  // email of whoever created the campaign
+  consentAcknowledgedAt DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  leads             CampaignLead[]
+}
+
+ /// One row per lead in a campaign. `apolloPersonId` links back to the
+ /// Apollo.io record it was sourced from (null if added manually). `status`
+ /// is advanced by the dial-tick cron (PENDING -> QUEUED -> CALLING) and by
+ /// the call-completion webhook (CALLING -> COMPLETED/NO_ANSWER/FAILED).
+model CampaignLead {
+  id             String              @id @default(cuid())
+  campaignId     String
+  campaign       Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  apolloPersonId String?
+  name           String?
+  phone          String              // E.164 — validated on import
+  email          String?
+  company        String?
+  title          String?
+  status         CampaignLeadStatus  @default(PENDING)
+  attempts       Int                 @default(0)
+  lastAttemptAt  DateTime?
+  callSid        String?             // set once a call is actually placed, links to Call.callSid
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  // The dial-tick cron's core query every 5 minutes, per running campaign:
+  // count/select leads by (campaignId, status). Highest-traffic query
+  // pattern in this whole schema once a campaign is actually running.
+  @@index([campaignId, status])
+}
+
+ /// Numbers a tenant's leads have asked not to be called on again. Checked
+ /// before every dial in the cron tick, and can be added automatically via
+ /// the mark_do_not_contact builtin tool (a lead saying "stop calling me"
+ /// mid-call) or manually from the campaign leads table.
+model DoNotContact {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  phone      String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@unique([accountId, phone])
+}

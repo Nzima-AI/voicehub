@@ -1,0 +1,231 @@
+const fetch = require('node-fetch');
+const config = require('../config');
+const logger = require('../lib/logger');
+const metrics = require('../lib/metrics');
+
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// A model that keeps calling tools without ever answering would otherwise
+// loop forever while the caller sits in silence.
+const MAX_TOOL_ROUNDS = 4;
+
+/**
+ * One instance per call. Holds the running message history and streams the
+ * LLM's reply back sentence-by-sentence so the TTS leg can start speaking
+ * before the model has finished generating the whole reply (this is most of
+ * where Vapi-class platforms claw back latency).
+ *
+ * Tools are OpenAI-style function definitions sourced from the agent's
+ * control-plane config (e.g. create_lead, create_ticket, a tenant webhook).
+ * When the model calls one, `toolExecutor` is expected to actually perform
+ * it — typically a signed call back into the control plane's REST API —
+ * and the result is fed back into the conversation so the model can finish
+ * its sentence.
+ */
+class ConversationSession {
+  constructor({ systemPrompt, tools = [], toolExecutor, knowledgeBaseContext = '' }) {
+    this.tools = tools;
+    this.toolExecutor = toolExecutor;
+    this.messages = [
+      {
+        role: 'system',
+        content: knowledgeBaseContext
+          ? `${systemPrompt}\n\nReference knowledge (use only if relevant, never invent facts not here):\n${knowledgeBaseContext}`
+          : systemPrompt,
+      },
+    ];
+  }
+
+  addUserTurn(text) {
+    this.messages.push({ role: 'user', content: text });
+  }
+
+  /**
+   * Streams the assistant's reply. Calls onSentence(text) as soon as each
+   * sentence boundary is detected (so TTS can start immediately), and
+   * onDone(fullText) once generation completes. Handles one round of
+   * tool-calling transparently before returning the final spoken reply.
+   */
+  async generateReply({ onSentence, onToolStart, onDone, onError, isCancelled }) {
+    try {
+      const assistantText = await this._streamWithFailover({ onSentence, onToolStart, isCancelled });
+      // An empty assistant message is rejected by some providers on the next turn.
+      if (assistantText.trim()) this.messages.push({ role: 'assistant', content: assistantText });
+      onDone?.(assistantText);
+      return assistantText;
+    } catch (err) {
+      logger.error({ err }, 'LLM generation failed on every configured provider');
+      metrics.incCounter('voicehub_llm_generation_failed_total');
+      onError?.(err);
+      const fallback = "Sorry, I'm having trouble with that — could you say that again?";
+      onSentence?.(fallback);
+      onDone?.(fallback);
+      return fallback;
+    }
+  }
+
+  /**
+   * Tries the primary provider (Groq) first. If it fails BEFORE any
+   * sentence has actually been spoken yet, and a fallback provider is
+   * configured (LLM_FALLBACK_BASE_URL/LLM_FALLBACK_API_KEY), retries once
+   * against it. Once any content has streamed, a mid-reply provider switch
+   * would mean an inconsistent half-sentence the caller may have already
+   * heard — not attempted; that case falls through to generateReply's
+   * generic "having trouble" recovery instead.
+   */
+  async _streamWithFailover({ onSentence, onToolStart, isCancelled }) {
+    let anyContentEmitted = false;
+    const wrappedOnSentence = async (s) => { anyContentEmitted = true; await onSentence?.(s); };
+
+    try {
+      return await this._streamOnce({ onSentence: wrappedOnSentence, onToolStart, isCancelled, provider: 'primary' });
+    } catch (err) {
+      if (anyContentEmitted || !config.llm.fallbackBaseUrl) throw err;
+
+      logger.warn({ err }, 'Primary LLM provider failed before any content streamed — trying fallback provider');
+      metrics.incCounter('voicehub_llm_fallback_used_total');
+      return await this._streamOnce({ onSentence: wrappedOnSentence, onToolStart, isCancelled, provider: 'fallback' });
+    }
+  }
+
+  async _streamOnce({ onSentence, onToolStart, isCancelled, provider = 'primary', toolRound = 0 }) {
+    const isFallback = provider === 'fallback';
+    const url = isFallback ? `${config.llm.fallbackBaseUrl}/chat/completions` : GROQ_URL;
+    const apiKey = isFallback ? config.llm.fallbackApiKey : config.llm.groqApiKey;
+    const model = isFallback ? (config.llm.fallbackModel || config.llm.groqModel) : config.llm.groqModel;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages: this.messages,
+        tools: this.tools.length ? this.tools : undefined,
+        tool_choice: this.tools.length ? 'auto' : undefined,
+        stream: true,
+        temperature: 0.4,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok || !res.body) {
+      throw new Error(`LLM request failed (${provider}): ${res.status} ${await res.text().catch(() => '')}`);
+    }
+
+    let buffer = '';
+    let sentenceBuffer = '';
+    let fullText = ''; // everything actually spoken this pass — what goes into history
+    const toolCallsAccum = {}; // index -> { id, name, arguments (string, accumulated) }
+
+    for await (const chunk of res.body) {
+      // Caller barged in: stop reading. Whatever was already spoken stays
+      // in history; the unspoken rest of the reply is discarded.
+      if (isCancelled?.()) {
+        res.body.destroy?.();
+        return fullText;
+      }
+      buffer += chunk.toString('utf8');
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // keep any partial line for next iteration
+
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') continue;
+        let json;
+        try { json = JSON.parse(data); } catch { continue; }
+
+        const delta = json.choices?.[0]?.delta;
+        if (!delta) continue;
+
+        if (delta.tool_calls) {
+          for (const tc of delta.tool_calls) {
+            const acc = toolCallsAccum[tc.index] ??= { id: tc.id, name: '', arguments: '' };
+            if (tc.function?.name) acc.name += tc.function.name;
+            if (tc.function?.arguments) acc.arguments += tc.function.arguments;
+          }
+        }
+
+        if (delta.content) {
+          sentenceBuffer += delta.content;
+          const { flushed, remainder } = flushCompleteSentences(sentenceBuffer);
+          for (const sentence of flushed) {
+            if (isCancelled?.()) break;
+            fullText += (fullText ? ' ' : '') + sentence;
+            await onSentence?.(sentence);
+          }
+          sentenceBuffer = remainder;
+        }
+      }
+    }
+
+    if (sentenceBuffer.trim() && !isCancelled?.()) {
+      fullText += (fullText ? ' ' : '') + sentenceBuffer.trim();
+      await onSentence?.(sentenceBuffer.trim());
+    }
+
+    const pendingToolCalls = Object.values(toolCallsAccum);
+    if (pendingToolCalls.length && this.toolExecutor && !isCancelled?.() && toolRound < MAX_TOOL_ROUNDS) {
+      const afterTools = await this._runToolsAndContinue(pendingToolCalls, { onSentence, onToolStart, isCancelled, provider, toolRound });
+      return [fullText, afterTools].filter(Boolean).join(' ');
+    }
+
+    return fullText;
+  }
+
+  async _runToolsAndContinue(toolCalls, { onSentence, onToolStart, isCancelled, provider, toolRound }) {
+    this.messages.push({
+      role: 'assistant',
+      content: null,
+      tool_calls: toolCalls.map((tc) => ({
+        id: tc.id,
+        type: 'function',
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    });
+
+    for (const tc of toolCalls) {
+      // Fire the filler audio and the actual tool call concurrently — the
+      // filler is there specifically to mask the tool's latency (per the
+      // original pitch deck's "filler audio to mask DB query latency"),
+      // so it needs to overlap with toolExecutor, not happen before it.
+      const fillerPromise = onToolStart?.(tc.name);
+      let result;
+      try {
+        const args = JSON.parse(tc.arguments || '{}');
+        result = await this.toolExecutor(tc.name, args);
+      } catch (err) {
+        result = { error: String(err) };
+      }
+      // But always wait for the filler to actually finish speaking before
+      // moving on — otherwise the eventual tool-result sentence could be
+      // sent to TTS while the filler is still mid-playback, and two speak()
+      // calls in flight at once is exactly the interleaving bug fixed above.
+      await fillerPromise;
+
+      this.messages.push({
+        role: 'tool',
+        tool_call_id: tc.id,
+        content: JSON.stringify(result),
+      });
+    }
+
+    // Second pass: let the model turn tool results into a spoken sentence.
+    // Same provider as the first pass — switching mid tool-calling loop
+    // would be an odd inconsistency to debug later.
+    return this._streamOnce({ onSentence, onToolStart, isCancelled, provider, toolRound: toolRound + 1 });
+  }
+}
+
+/** Splits on sentence-ending punctuation, keeping any trailing partial sentence for later. */
+function flushCompleteSentences(text) {
+  const matches = text.match(/[^.!?]+[.!?]+(\s+|$)/g);
+  if (!matches) return { flushed: [], remainder: text };
+  const consumed = matches.join('');
+  const remainder = text.slice(consumed.length);
+  return { flushed: matches.map((s) => s.trim()).filter(Boolean), remainder };
+}
+
+module.exports = { ConversationSession };

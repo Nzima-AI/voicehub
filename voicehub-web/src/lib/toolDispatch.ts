@@ -1,0 +1,152 @@
+import { db } from './db';
+import { AgentToolConfig } from '@/types/tool';
+import { sendSignedToolWebhook } from './toolWebhook';
+import { retrieveRelevantChunks, selectRelevantContext } from './knowledgeBase';
+
+/**
+ * Shared tool-execution dispatch — used by the voice runtime's tool_call
+ * webhook (calls/events/route.ts) AND the text channels (WhatsApp/webchat,
+ * via textChatEngine.ts), so a tenant configures a tool once and it works
+ * identically no matter which channel triggered it.
+ */
+export async function executeAgentTool({
+  agentId,
+  toolName,
+  args,
+  accountId,
+  callSid,
+}: {
+  agentId: string;
+  toolName: string;
+  args: any;
+  accountId: string;
+  callSid?: string;
+}) {
+  if (!agentId) {
+    return { success: false, error: 'No agentId provided — cannot resolve which tools are configured.' };
+  }
+
+  const agent = await db.agent.findUnique({ where: { id: agentId } });
+  if (!agent) {
+    return { success: false, error: `Unknown agent "${agentId}".` };
+  }
+
+  // Auto-injected whenever a knowledge base is attached (see
+  // toolSchema.ts's getSearchKnowledgeBaseToolDef, appended server-side in
+  // resolve/route.ts and textChatEngine.ts) — not stored in Agent.tools,
+  // so it's handled here rather than looked up in configuredTools below.
+  if (toolName === 'search_knowledge_base') {
+    if (!agent.knowledgeBaseId) {
+      return { success: false, error: 'No knowledge base attached to this agent.' };
+    }
+    return searchKnowledgeBase(agent.knowledgeBaseId, String(args?.query ?? ''));
+  }
+
+  const configuredTools = (agent.tools as unknown as AgentToolConfig[]) ?? [];
+  const toolConfig = configuredTools.find((t) => t.name === toolName);
+
+  if (!toolConfig) {
+    return { success: false, error: `Unknown tool "${toolName}" — not configured on this agent.` };
+  }
+
+  switch (toolConfig.handler.type) {
+    case 'builtin':
+      return runBuiltinTool(toolConfig.handler.builtinName, args, { accountId, callSid });
+
+    case 'webhook': {
+      const result = await sendSignedToolWebhook(
+        toolConfig.handler.webhookUrl,
+        { tool: toolName, arguments: args, account_id: accountId, call_sid: callSid },
+        agent.toolWebhookSecret
+      );
+      if (!result.ok) return { success: false, error: result.error };
+      return result.json;
+    }
+
+    case 'static': {
+      try {
+        return JSON.parse(toolConfig.handler.staticResponse);
+      } catch {
+        return { success: false, error: 'Configured static response is not valid JSON.' };
+      }
+    }
+
+    default:
+      return { success: false, error: 'Unrecognised tool handler type.' };
+  }
+}
+
+/** The handful of tools VoiceHub itself implements, available to every tenant without a webhook. */
+async function runBuiltinTool(
+  builtinName: string,
+  args: any,
+  ctx: { accountId: string; callSid?: string }
+) {
+  switch (builtinName) {
+    case 'create_lead': {
+      // Only link the call if its row exists yet and isn't already linked to
+      // a lead (Lead.callId is unique) — otherwise the create would throw.
+      const call = ctx.callSid
+        ? await db.call.findUnique({ where: { callSid: ctx.callSid }, select: { id: true, lead: { select: { id: true } } } })
+        : null;
+      const lead = await db.lead.create({
+        data: {
+          accountId: ctx.accountId,
+          name: args?.name ?? null,
+          phone: args?.phone ?? null,
+          notes: args?.notes ?? null,
+          callId: call && !call.lead ? call.id : null,
+        },
+      });
+      return { success: true, lead_id: lead.id };
+    }
+    case 'mark_do_not_contact': {
+      if (!args?.phone) return { success: false, error: 'phone is required.' };
+      await db.doNotContact.upsert({
+        where: { accountId_phone: { accountId: ctx.accountId, phone: args.phone } },
+        create: { accountId: ctx.accountId, phone: args.phone, reason: args?.reason ?? 'Requested during call' },
+        update: {},
+      });
+      return { success: true, message: 'This number will not be called again.' };
+    }
+    case 'create_ticket': {
+      if (!args?.subject) return { success: false, error: 'subject is required.' };
+      const allowedPriorities = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
+      const requestedPriority = String(args?.priority ?? 'NORMAL').toUpperCase();
+      const priority = allowedPriorities.includes(requestedPriority) ? requestedPriority : 'NORMAL';
+
+      const ticket = await db.supportTicket.create({
+        data: {
+          accountId: ctx.accountId,
+          callSid: ctx.callSid ?? null,
+          name: args?.name ?? null,
+          phone: args?.phone ?? null,
+          subject: args.subject,
+          description: args?.description ?? null,
+          priority: priority as any,
+        },
+      });
+      return { success: true, ticket_id: ticket.id };
+    }
+    default:
+      return { success: false, error: `Unknown builtin "${builtinName}".` };
+  }
+}
+
+/**
+ * Tries real semantic retrieval first, falls back to keyword matching over
+ * the raw text if the KB isn't indexed yet or embeddings are unavailable —
+ * same fallback chain used everywhere else this KB gets read.
+ */
+async function searchKnowledgeBase(knowledgeBaseId: string, query: string) {
+  if (!query.trim()) return { success: false, error: 'query is required.' };
+
+  try {
+    const context = await retrieveRelevantChunks(knowledgeBaseId, query);
+    return { success: true, result: context };
+  } catch {
+    const kb = await db.knowledgeBase.findUnique({ where: { id: knowledgeBaseId } });
+    if (!kb?.rawContext) return { success: false, error: 'This knowledge base has no content yet.' };
+    return { success: true, result: selectRelevantContext(kb.rawContext, query) };
+  }
+}

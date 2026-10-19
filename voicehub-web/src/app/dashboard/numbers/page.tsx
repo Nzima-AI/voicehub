@@ -1,0 +1,141 @@
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { hasRole } from '@/lib/rbac';
+import { revalidatePath } from 'next/cache';
+import NumberBuyer from '@/components/NumberBuyer';
+
+export default async function NumbersPage() {
+  const session = await getServerSession(authOptions);
+  const accountId = (session as any).activeAccountId;
+  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
+  const canManage = hasRole(role, 'AGENT_MANAGER');
+
+  const [numbers, agents] = await Promise.all([
+    db.phoneNumber.findMany({ where: { accountId }, include: { agent: true }, orderBy: { createdAt: 'desc' } }),
+    db.agent.findMany({ where: { accountId, isActive: true }, orderBy: { name: 'asc' } }),
+  ]);
+
+  async function addNumber(formData: FormData) {
+    'use server';
+    if (!canManage) throw new Error('Insufficient permissions.');
+
+    const e164 = String(formData.get('e164') ?? '').trim();
+    const label = String(formData.get('label') ?? '').trim() || null;
+    const agentId = String(formData.get('agentId') ?? '') || null;
+
+    if (!/^\+[1-9]\d{6,14}$/.test(e164)) {
+      throw new Error('Number must be in E.164 format, e.g. +27871234567');
+    }
+
+    await db.phoneNumber.create({ data: { accountId, e164, label, agentId } });
+    revalidatePath('/dashboard/numbers');
+  }
+
+  async function reassignNumber(formData: FormData) {
+    'use server';
+    if (!canManage) throw new Error('Insufficient permissions.');
+
+    const numberId = String(formData.get('numberId'));
+    const agentId = String(formData.get('agentId') ?? '') || null;
+
+    await db.phoneNumber.updateMany({
+      where: { id: numberId, accountId }, // scoped to this account — can't reassign another tenant's number
+      data: { agentId },
+    });
+    revalidatePath('/dashboard/numbers');
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-teal-900 mb-2">Phone numbers</h1>
+      <p className="text-sm text-slate-500 mb-6">
+        Buy a number directly below — it's purchased through Twilio and its voice webhook is configured
+        automatically, no console step needed. Already have a number elsewhere? Add it manually further down.
+      </p>
+
+      <table className="w-full text-sm bg-white rounded-lg overflow-hidden border border-slate-200 mb-8">
+        <thead className="bg-slate-100 text-left">
+          <tr>
+            <th className="p-3">Number</th>
+            <th className="p-3">Label</th>
+            <th className="p-3">Agent</th>
+            <th className="p-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {numbers.map((n) => (
+            <tr key={n.id} className="border-t border-slate-100">
+              <td className="p-3 font-mono">{n.e164}</td>
+              <td className="p-3 text-slate-500">{n.label ?? '—'}</td>
+              <td className="p-3">
+                {canManage ? (
+                  <form action={reassignNumber} className="flex gap-2">
+                    <input type="hidden" name="numberId" value={n.id} />
+                    <select name="agentId" defaultValue={n.agentId ?? ''} className="border border-slate-300 rounded-md px-2 py-1 text-sm">
+                      <option value="">Unassigned</option>
+                      {agents.map((a) => (
+                        <option key={a.id} value={a.id}>{a.name}</option>
+                      ))}
+                    </select>
+                    <button type="submit" className="text-xs bg-slate-100 hover:bg-slate-200 rounded-md px-2">Save</button>
+                  </form>
+                ) : (
+                  n.agent?.name ?? 'Unassigned'
+                )}
+              </td>
+              <td className="p-3"></td>
+            </tr>
+          ))}
+          {numbers.length === 0 && (
+            <tr><td colSpan={4} className="p-3 text-slate-400">No numbers added yet.</td></tr>
+          )}
+        </tbody>
+      </table>
+
+      {canManage && (
+        <div className="mb-8">
+          <NumberBuyer agents={agents.map((a) => ({ id: a.id, name: a.name }))} />
+        </div>
+      )}
+
+      {canManage && (
+        <>
+          <h2 className="font-semibold text-teal-900 mb-3">Add a number manually</h2>
+          <p className="text-xs text-slate-400 mb-3">
+            For numbers already provisioned elsewhere — you'll still need to point that number's
+            voice webhook at the Runtime's <code className="bg-slate-100 px-1 rounded">/voice/incoming</code> yourself.
+          </p>
+          <form action={addNumber} className="max-w-md bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1">Number (E.164 format)</span>
+              <input
+                name="e164" required placeholder="+27871234567"
+                className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1">Label (optional)</span>
+              <input
+                name="label" placeholder="e.g. Main support line"
+                className="w-full border border-slate-300 rounded-md px-3 py-2"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-medium text-slate-700 mb-1">Agent</span>
+              <select name="agentId" className="w-full border border-slate-300 rounded-md px-3 py-2">
+                <option value="">Unassigned</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="bg-teal-900 text-white rounded-md px-5 py-2 font-medium">
+              Add number
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}

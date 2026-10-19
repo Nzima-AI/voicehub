@@ -1,0 +1,20 @@
+export type ToolParamType = 'string' | 'number' | 'boolean';
+
+export interface ToolParameter {
+  name: string;
+  type: ToolParamType;
+  description: string;
+  required: boolean;
+}
+
+export type ToolHandler =
+  | { type: 'builtin'; builtinName: 'create_lead' | 'mark_do_not_contact' | 'create_ticket' }
+  | { type: 'webhook'; webhookUrl: string }
+  | { type: 'static'; staticResponse: string }; // raw JSON string, parsed at execution time
+
+export interface AgentToolConfig {
+  name: string;
+  description: string;
+  parameters: ToolParameter[];
+  handler: ToolHandler;
+}

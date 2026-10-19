@@ -1,0 +1,8 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --vh-teal: #0b3b3c;
+  --vh-orange: #f2924a;
+}

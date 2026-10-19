@@ -1,0 +1,125 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { placeOutboundCall } from '@/lib/twilioOutbound';
+
+const STALE_CALLING_MS = 3 * 60 * 1000; // a call stuck "CALLING" this long with no webhook update is treated as abandoned
+const RETRY_COOLDOWN_MS = 60 * 60 * 1000; // wait an hour before retrying a no-answer
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Hit every 5 minutes by the GitHub Actions schedule in
+ * .github/workflows/dial-tick.yml (Vercel Hobby crons only run daily).
+ * Each tick: for every RUNNING campaign inside its calling-hours window,
+ * top up in-flight calls to `maxConcurrentCalls` by dialing the next batch
+ * of eligible leads, skipping anything on the account's Do Not Contact list.
+ */
+export async function GET(req: NextRequest) {
+  const authHeader = req.headers.get('authorization');
+  // An unset CRON_SECRET must not turn into the accepted token "Bearer undefined".
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const campaigns = await db.campaign.findMany({
+    where: { status: 'RUNNING' },
+    include: { callerNumber: true },
+  });
+
+  const results: any[] = [];
+
+  for (const campaign of campaigns) {
+    if (!isWithinCallWindow(campaign.callWindowStart, campaign.callWindowEnd)) {
+      results.push({ campaignId: campaign.id, skipped: 'outside calling hours' });
+      continue;
+    }
+
+    // Reset leads stuck "CALLING" with no recent update — the call was
+    // presumably answered/dropped without a status webhook ever landing.
+    await db.campaignLead.updateMany({
+      where: {
+        campaignId: campaign.id,
+        status: 'CALLING',
+        lastAttemptAt: { lt: new Date(Date.now() - STALE_CALLING_MS) },
+      },
+      data: { status: 'NO_ANSWER' },
+    });
+
+    const inFlight = await db.campaignLead.count({ where: { campaignId: campaign.id, status: 'CALLING' } });
+    const availableSlots = campaign.maxConcurrentCalls - inFlight;
+    if (availableSlots <= 0) {
+      results.push({ campaignId: campaign.id, skipped: 'at concurrency limit', inFlight });
+      continue;
+    }
+
+    const doNotContactList = await db.doNotContact.findMany({
+      where: { accountId: campaign.accountId },
+      select: { phone: true },
+    });
+    const dncPhones = new Set(doNotContactList.map((d) => d.phone));
+
+    const candidates = await db.campaignLead.findMany({
+      where: {
+        campaignId: campaign.id,
+        OR: [
+          { status: 'PENDING' },
+          {
+            status: 'NO_ANSWER',
+            attempts: { lt: MAX_ATTEMPTS },
+            lastAttemptAt: { lt: new Date(Date.now() - RETRY_COOLDOWN_MS) },
+          },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+      take: availableSlots * 2, // pull extra since some may be filtered out by DNC
+    });
+
+    const toDial = candidates.filter((c) => !dncPhones.has(c.phone)).slice(0, availableSlots);
+
+    // Anything left over that IS on the DNC list gets marked so it stops
+    // showing as biddable in the leads table instead of silently skipping forever.
+    const dncMatches = candidates.filter((c) => dncPhones.has(c.phone));
+    if (dncMatches.length) {
+      await db.campaignLead.updateMany({
+        where: { id: { in: dncMatches.map((c) => c.id) } },
+        data: { status: 'DO_NOT_CONTACT' },
+      });
+    }
+
+    let dialed = 0;
+    for (const lead of toDial) {
+      await db.campaignLead.update({
+        where: { id: lead.id },
+        data: { status: 'CALLING', attempts: lead.attempts + 1, lastAttemptAt: new Date() },
+      });
+
+      try {
+        const callSid = await placeOutboundCall({
+          toNumber: lead.phone,
+          fromNumber: campaign.callerNumber.e164,
+          campaignLeadId: lead.id,
+          agentId: campaign.agentId,
+        });
+        await db.campaignLead.update({ where: { id: lead.id }, data: { callSid } });
+        dialed++;
+      } catch (err) {
+        await db.campaignLead.update({ where: { id: lead.id }, data: { status: 'FAILED' } });
+      }
+    }
+
+    results.push({ campaignId: campaign.id, dialed, inFlight: inFlight + dialed });
+  }
+
+  return NextResponse.json({ ok: true, results });
+}
+
+/** Calling-hours check in Africa/Johannesburg — this platform targets the SA market exclusively for now. */
+function isWithinCallWindow(startHHMM: string, endHHMM: string): boolean {
+  const nowInJhb = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Johannesburg',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date()); // "HH:MM"
+
+  return nowInJhb >= startHHMM && nowInJhb <= endHHMM;
+}

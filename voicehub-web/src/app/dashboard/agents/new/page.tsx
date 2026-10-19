@@ -1,0 +1,97 @@
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { hasRole } from '@/lib/rbac';
+import AgentForm from '@/components/AgentForm';
+import { AGENT_TEMPLATES } from '@/lib/agentTemplates';
+
+export default async function NewAgentPage({ searchParams }: { searchParams: { template?: string } }) {
+  const session = await getServerSession(authOptions);
+  const accountId = (session as any).activeAccountId;
+  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
+
+  if (!hasRole(role, 'AGENT_MANAGER')) {
+    return <p className="text-red-600">You don't have permission to create agents on this account.</p>;
+  }
+
+  const templateKey = searchParams.template && AGENT_TEMPLATES[searchParams.template] ? searchParams.template : 'blank';
+  const template = AGENT_TEMPLATES[templateKey];
+
+  const knowledgeBases = await db.knowledgeBase.findMany({
+    where: { accountId },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+
+  async function createAgent(formData: FormData) {
+    'use server';
+
+    const triggerPhrases = String(formData.get('escalationTriggerPhrases') ?? '')
+      .split(',').map((s) => s.trim()).filter(Boolean);
+    const channels = formData.getAll('channels').map(String) as ('VOICE' | 'WHATSAPP' | 'WEBCHAT')[];
+    const knowledgeBaseId = String(formData.get('knowledgeBaseId') ?? '') || null;
+
+    await db.agent.create({
+      data: {
+        accountId,
+        name: String(formData.get('name')),
+        systemPrompt: String(formData.get('systemPrompt')),
+        firstMessage: String(formData.get('firstMessage') ?? '') || null,
+        ttsVoiceId: String(formData.get('ttsVoiceId') ?? '') || null,
+        channels: channels.length ? channels : ['VOICE'],
+        knowledgeBaseId,
+        businessHoursEnabled: formData.get('businessHoursEnabled') === 'on',
+        businessHoursStart: String(formData.get('businessHoursStart') ?? '08:00'),
+        businessHoursEnd: String(formData.get('businessHoursEnd') ?? '17:00'),
+        afterHoursMessage: String(formData.get('afterHoursMessage') ?? '') || null,
+        tools: template.defaultTools as any, // pre-populated from the template; editable under Tools afterward
+        escalation: {
+          sip_uri: String(formData.get('escalationSipUri') ?? ''),
+          trigger_phrases: triggerPhrases,
+        },
+      },
+    });
+
+    redirect('/dashboard/agents');
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold text-teal-900 mb-2">New agent</h1>
+
+      <div className="flex gap-2 mb-6">
+        {Object.values(AGENT_TEMPLATES).map((t) => (
+          <a
+            key={t.key}
+            href={`/dashboard/agents/new?template=${t.key}`}
+            className={`text-sm px-3 py-1.5 rounded-full border ${
+              templateKey === t.key ? 'bg-teal-900 text-white border-teal-900' : 'border-slate-300 text-slate-600'
+            }`}
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
+
+      {templateKey !== 'blank' && (
+        <p className="text-xs text-slate-400 mb-4">
+          Starting from the "{template.label}" template — system prompt, greeting, and
+          {templateKey === 'customer_service' ? ' business hours + a create_ticket tool' : ' create_lead/mark_do_not_contact tools'}{' '}
+          are pre-filled below. Everything is editable, including after you save.
+        </p>
+      )}
+
+      <AgentForm
+        action={createAgent}
+        knowledgeBases={knowledgeBases}
+        initialValues={{
+          systemPrompt: template.systemPrompt,
+          firstMessage: template.firstMessage,
+          businessHoursEnabled: template.businessHoursEnabled,
+          afterHoursMessage: template.afterHoursMessage,
+        }}
+      />
+    </div>
+  );
+}

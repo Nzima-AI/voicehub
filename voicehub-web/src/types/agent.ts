@@ -1,0 +1,15 @@
+export interface AgentFormValues {
+  id?: string;
+  name: string;
+  systemPrompt: string;
+  firstMessage: string;
+  ttsVoiceId: string;
+  escalationSipUri: string;
+  escalationTriggerPhrases: string; // comma-separated in the form, split before saving
+  channels: string[];
+  knowledgeBaseId: string;
+  businessHoursEnabled: boolean;
+  businessHoursStart: string;
+  businessHoursEnd: string;
+  afterHoursMessage: string;
+}

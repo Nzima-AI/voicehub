@@ -1,0 +1,44 @@
+# Render Blueprint for voicehub-runtime — Render reads this from the repo
+# root and creates the service. Secrets marked `sync: false` are prompted for in the Render
+# dashboard on first deploy; they are never stored in this file.
+services:
+  - type: web
+    name: voicehub-runtime
+    runtime: node
+    # Monorepo: build and run only the runtime folder, and only redeploy
+    # when something in it changes.
+    rootDir: voicehub-runtime
+    buildFilter:
+      paths:
+        - voicehub-runtime/**
+    region: frankfurt # closest Render region to South Africa
+    # Must be a paid instance: the free tier sleeps when idle, so the first
+    # call after a quiet spell would ring out while the service wakes up.
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CARTESIA_API_KEY
+        sync: false
+      - key: CARTESIA_DEFAULT_VOICE_ID
+        sync: false
+      # e.g. https://your-app.vercel.app/api/voicehub/v1
+      - key: CONTROL_PLANE_API_BASE
+        sync: false
+      # Must exactly match RUNTIME_API_SECRET in the Vercel project.
+      - key: CONTROL_PLANE_API_SECRET
+        sync: false

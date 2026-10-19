@@ -1,0 +1,270 @@
+const twilio = require('twilio');
+const config = require('./config');
+const logger = require('./lib/logger');
+const { openSttStream } = require('./services/deepgramStt');
+const { ConversationSession } = require('./services/llmEngine');
+const { openTtsSession } = require('./services/cartesiaTts');
+const { CallCostTracker } = require('./services/costTracker');
+const controlPlaneClient = require('./services/controlPlaneClient');
+
+const twilioClient = twilio(config.twilio.accountSid, config.twilio.authToken);
+
+const FILLER_PHRASES = [
+  'Let me check that for you.',
+  'One moment, pulling that up now.',
+  'Okay, give me just a second.',
+];
+
+/**
+ * One instance per live phone call. Owns the Twilio WS connection and every
+ * downstream service socket (STT/LLM/TTS) for that call's lifetime.
+ */
+class CallSession {
+  constructor(twilioWs) {
+    this.twilioWs = twilioWs;
+    this.streamSid = null;
+    this.callSid = null;
+    this.agentConfig = null;
+    this.costTracker = null;
+    this.stt = null;
+    this.tts = null;
+    this.llm = null;
+    this.currentSpeechContextId = null; // lets barge-in cancel the exact in-flight TTS phrase
+    this.isBotSpeaking = false;
+    this.transcript = [];
+    this.escalated = false;
+    this.campaignLeadId = null; // set on outbound campaign calls only — see onStart
+    // Caller turns run one at a time (turnQueue); turnId bumps on barge-in
+    // so the in-flight reply knows to stop speaking and stop generating.
+    this.turnQueue = Promise.resolve();
+    this.turnId = 0;
+    this.ended = false;
+  }
+
+  async handleEvent(msg) {
+    switch (msg.event) {
+      case 'connected':
+        logger.debug('Twilio media stream connected');
+        break;
+      case 'start':
+        await this.onStart(msg.start);
+        break;
+      case 'media':
+        this.stt?.sendAudio(Buffer.from(msg.media.payload, 'base64'));
+        break;
+      case 'stop':
+        await this.onStop();
+        break;
+      default:
+        break;
+    }
+  }
+
+  async onStart(startPayload) {
+    this.streamSid = startPayload.streamSid;
+    this.callSid = startPayload.callSid;
+    // For BOTH directions, "to" is set by twilioRoutes.js to be the business
+    // number — inbound because that's literally who was dialled, outbound
+    // because the lead's personal number obviously isn't in the PhoneNumber
+    // table, so resolution always keys off the tenant's own number.
+    const toNumber = startPayload.customParameters?.to || startPayload.customParameters?.To;
+    const direction = startPayload.customParameters?.direction || 'inbound';
+    this.campaignLeadId = startPayload.customParameters?.campaign_lead_id || null;
+
+    logger.info({ callSid: this.callSid, toNumber, direction }, 'Call started — resolving agent config');
+    this.costTracker = new CallCostTracker(this.callSid);
+
+    try {
+      this.agentConfig = await controlPlaneClient.getAgentConfigForNumber(toNumber, direction);
+    } catch (err) {
+      logger.error({ err }, 'Could not resolve agent config — aborting call gracefully');
+      return this.hangUp();
+    }
+
+    this.llm = new ConversationSession({
+      systemPrompt: this.agentConfig.system_prompt,
+      tools: this.agentConfig.tools || [],
+      toolExecutor: (name, args) => this.executeTool(name, args),
+      knowledgeBaseContext: this.agentConfig.knowledge_base_context || '',
+    });
+
+    this.tts = openTtsSession({
+      voiceId: this.agentConfig.tts?.voice_id,
+      onAudioFrames: (frames, contextId) => this.sendAudioFrames(frames, contextId),
+      onSpeakStart: (contextId) => { this.currentSpeechContextId = contextId; this.isBotSpeaking = true; },
+      onSpeakEnd: () => { this.isBotSpeaking = false; this.currentSpeechContextId = null; },
+      onError: (err) => logger.error({ err }, 'TTS error'),
+    });
+
+    this.stt = openSttStream({
+      onUtteranceStart: () => this.handleBargeIn(),
+      onFinal: (text) => {
+        this.turnQueue = this.turnQueue
+          .then(() => this.handleUserUtterance(text))
+          .catch((err) => logger.error({ err, callSid: this.callSid }, 'Turn failed'));
+      },
+      onError: (err) => logger.error({ err }, 'STT error'),
+    });
+
+    if (this.agentConfig.first_message) {
+      await this.speak(this.agentConfig.first_message);
+    }
+  }
+
+  /** Caller started talking while the bot was mid-sentence — stop immediately. */
+  handleBargeIn() {
+    if (!this.isBotSpeaking) return;
+    this.turnId++;
+    logger.debug({ callSid: this.callSid }, 'Barge-in detected — clearing playback');
+    this.twilioWs.send(JSON.stringify({ event: 'clear', streamSid: this.streamSid }));
+    this.tts?.cancel(this.currentSpeechContextId);
+    this.isBotSpeaking = false;
+  }
+
+  async handleUserUtterance(text) {
+    this.transcript.push({ role: 'user', text, t: Date.now() });
+    logger.info({ callSid: this.callSid, text }, 'User said');
+
+    if (this.checkEscalationTrigger(text)) {
+      return this.escalateToHuman(text);
+    }
+
+    this.llm.addUserTurn(text);
+    const llmStart = Date.now();
+    const turnId = ++this.turnId;
+    const isCancelled = () => this.ended || this.turnId !== turnId;
+
+    await this.llm.generateReply({
+      isCancelled,
+      onToolStart: async () => {
+        // Mask tool-call latency with a short filler line, same as the
+        // pitch deck's "filler audio while masking DB query latency" phase.
+        if (isCancelled()) return;
+        const filler = FILLER_PHRASES[Math.floor(Math.random() * FILLER_PHRASES.length)];
+        await this.speak(filler);
+      },
+      onSentence: async (sentence) => {
+        if (isCancelled()) return;
+        this.transcript.push({ role: 'assistant', text: sentence, t: Date.now() });
+        await this.speak(sentence);
+      },
+      onDone: () => {
+        this.costTracker.addLlmSeconds((Date.now() - llmStart) / 1000);
+      },
+    });
+  }
+
+  async speak(text) {
+    if (!text?.trim() || !this.tts || this.ended) return;
+    const ttsStart = Date.now();
+    try {
+      await this.tts.speak(text);
+    } catch (err) {
+      // One failed phrase shouldn't kill the whole turn (or, for the
+      // greeting, the whole call) — log it and carry on.
+      logger.error({ err, callSid: this.callSid }, 'TTS phrase failed');
+    } finally {
+      this.costTracker.addTtsSeconds((Date.now() - ttsStart) / 1000);
+    }
+  }
+
+  sendAudioFrames(frames) {
+    if (this.twilioWs.readyState !== 1 /* OPEN */) return;
+    for (const payload of frames) {
+      this.twilioWs.send(JSON.stringify({
+        event: 'media',
+        streamSid: this.streamSid,
+        media: { payload },
+      }));
+    }
+  }
+
+  checkEscalationTrigger(text) {
+    const phrases = this.agentConfig?.escalation?.trigger_phrases || [];
+    const lower = text.toLowerCase();
+    return phrases.some((p) => lower.includes(p.toLowerCase()));
+  }
+
+  /** Warm transfer: generate a context summary, screen-pop to CRM, then SIP REFER. */
+  async escalateToHuman(triggerText) {
+    if (this.escalated) return;
+    this.escalated = true;
+    logger.info({ callSid: this.callSid }, 'Escalating to human agent');
+
+    const summary = `Caller said: "${triggerText}". Conversation so far: ` +
+      this.transcript.map((t) => `${t.role}: ${t.text}`).join(' | ');
+
+    await controlPlaneClient.postCallEvent({
+      type: 'escalation_screen_pop',
+      call_sid: this.callSid,
+      account_id: this.agentConfig.account_id,
+      agent_id: this.agentConfig.agent_id,
+      summary,
+    });
+
+    await this.speak("I'm going to connect you with one of our team members now, one moment.");
+
+    const sipUri = this.agentConfig?.escalation?.sip_uri;
+    if (sipUri) {
+      try {
+        // Built with the TwiML helper so a tenant-entered URI is XML-escaped.
+        const twiml = new twilio.twiml.VoiceResponse();
+        twiml.dial().sip(sipUri);
+        await twilioClient.calls(this.callSid).update({ twiml: twiml.toString() });
+      } catch (err) {
+        logger.error({ err }, 'SIP REFER transfer failed');
+      }
+    }
+  }
+
+  async executeTool(name, args) {
+    logger.info({ callSid: this.callSid, tool: name, args }, 'Executing tool call');
+    // Tools are business logic that lives on the control plane (CRM writes,
+    // booking lookups, tenant webhooks, etc.) — the Runtime just relays them.
+    return controlPlaneClient.postCallEvent({
+      type: 'tool_call',
+      call_sid: this.callSid,
+      account_id: this.agentConfig.account_id,
+      agent_id: this.agentConfig.agent_id,
+      campaign_lead_id: this.campaignLeadId || undefined,
+      tool: name,
+      arguments: args,
+    });
+  }
+
+  hangUp() {
+    try {
+      this.twilioWs.close();
+    } catch { /* already closed */ }
+  }
+
+  /**
+   * Called on Twilio's "stop" event AND on socket close (index.js) — a
+   * dropped socket never sends "stop", and without this the call would
+   * never be recorded or billed. Idempotent so it only reports once.
+   */
+  async onStop() {
+    if (this.ended) return;
+    this.ended = true;
+    logger.info({ callSid: this.callSid }, 'Call ended');
+    this.stt?.close();
+    this.tts?.close();
+    if (!this.callSid) return; // socket closed before "start" — no call to report
+
+    // Deepgram bills the full streamed audio duration, not just speech.
+    if (this.costTracker) this.costTracker.addSttSeconds((Date.now() - this.costTracker.startedAt) / 1000);
+    const cost = this.costTracker?.breakdown();
+    await controlPlaneClient.postCallEvent({
+      type: 'call_ended',
+      call_sid: this.callSid,
+      account_id: this.agentConfig?.account_id,
+      agent_id: this.agentConfig?.agent_id,
+      campaign_lead_id: this.campaignLeadId || undefined,
+      transcript: this.transcript,
+      escalated: this.escalated,
+      cost,
+    });
+  }
+}
+
+module.exports = { CallSession };
