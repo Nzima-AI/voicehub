@@ -2,6 +2,13 @@
 
 AI voice agents for South African businesses: phone, WhatsApp and web chat.
 
+## Next development phase
+
+Start with **Phase 1 · Service Desk and inbox foundation**. The next release adds a shared customer timeline and pilot email inbox, followed by AI reply and follow-up automation and email marketing.
+
+[Read the implementation blueprint](docs/roadmap/VoiceHub-integration-blueprint.md) · [Download the Word document](docs/roadmap/VoiceHub-integration-blueprint.docx)
+
+
 | Folder | What it is | Hosted on |
 |---|---|---|
 | [`voicehub-web/`](voicehub-web) | Control plane: sign-up, agent builder, numbers, campaigns, billing (Next.js) | Vercel (root directory `voicehub-web`) + Supabase Postgres |
