@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import AgentForm from '@/components/AgentForm';
+import { logActivity } from '@/lib/activity';
 import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 import { AGENT_TEMPLATES } from '@/lib/agentTemplates';
 
@@ -55,12 +56,13 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
       },
     });
 
+    await logActivity(accountId, session?.user?.email ?? null, 'agent_created', { agentName: String(formData.get('name')) });
     redirect('/dashboard/agents');
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-2">New agent</h1>
+      <h1 className="page-title mb-2">New agent</h1>
 
       <div className="flex gap-2 mb-6">
         {Object.values(AGENT_TEMPLATES).map((t) => (
@@ -68,7 +70,7 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
             key={t.key}
             href={`/dashboard/agents/new?template=${t.key}`}
             className={`text-sm px-3 py-1.5 rounded-full border ${
-              templateKey === t.key ? 'bg-teal-900 text-white border-teal-900' : 'border-slate-300 text-slate-600'
+              templateKey === t.key ? 'bg-teal-900 text-white border-teal-900' : 'border-line text-ink-soft'
             }`}
           >
             {t.label}
@@ -77,7 +79,7 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
       </div>
 
       {templateKey !== 'blank' && (
-        <p className="text-xs text-slate-400 mb-4">
+        <p className="text-xs text-ink-muted mb-4">
           Starting from the "{template.label}" template — system prompt, greeting, and
           {templateKey === 'customer_service' ? ' business hours + a create_ticket tool' : ' create_lead/mark_do_not_contact tools'}{' '}
           are pre-filled below. Everything is editable, including after you save.

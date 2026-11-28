@@ -16,13 +16,13 @@ export default function AgentForm({
   const [businessHoursEnabled, setBusinessHoursEnabled] = useState(initialValues?.businessHoursEnabled ?? false);
 
   return (
-    <form action={action} className="space-y-5 max-w-2xl bg-white border border-slate-200 rounded-lg p-6">
+    <form action={action} className="space-y-5 max-w-2xl panel p-6">
       {initialValues?.id && <input type="hidden" name="id" defaultValue={initialValues.id} />}
 
       <Field label="Agent name">
         <input
           name="name" required defaultValue={initialValues?.name}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="e.g. Front Desk Assistant"
         />
       </Field>
@@ -30,7 +30,7 @@ export default function AgentForm({
       <Field label="System prompt" hint="Defines the agent's personality, goals, and boundaries.">
         <textarea
           name="systemPrompt" required rows={6} defaultValue={initialValues?.systemPrompt}
-          className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+          className="w-full border px-3 py-2 font-mono text-sm"
           placeholder="You are a helpful customer service agent for..."
         />
       </Field>
@@ -38,7 +38,7 @@ export default function AgentForm({
       <Field label="First message" hint="What the agent says the instant a call connects.">
         <input
           name="firstMessage" defaultValue={initialValues?.firstMessage}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="Hi, thanks for calling — how can I help today?"
         />
       </Field>
@@ -47,7 +47,7 @@ export default function AgentForm({
         <Field label="AI provider" hint="Used for calls, WhatsApp and web chat.">
           <select
             name="llmProvider" defaultValue={initialValues?.llmProvider ?? 'groq'}
-            className="w-full border border-slate-300 rounded-md px-3 py-2"
+            className="w-full border px-3 py-2"
           >
             {Object.entries(LLM_PROVIDERS).map(([key, p]) => (
               <option key={key} value={key}>{p.label}</option>
@@ -57,7 +57,7 @@ export default function AgentForm({
         <Field label="Model" hint="Leave blank for the provider's default.">
           <input
             name="llmModel" defaultValue={initialValues?.llmModel}
-            className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+            className="w-full border px-3 py-2 font-mono text-sm"
             placeholder="llama-3.3-70b-versatile"
           />
         </Field>
@@ -66,7 +66,7 @@ export default function AgentForm({
       <Field label="Cartesia voice ID" hint="Paste a voice ID from your Cartesia voice library.">
         <input
           name="ttsVoiceId" defaultValue={initialValues?.ttsVoiceId}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="e.g. 79a125e8-cd45-4c13-8a67-188112f4dd22"
         />
       </Field>
@@ -74,7 +74,7 @@ export default function AgentForm({
       <Field label="Escalation SIP URI" hint="Where a warm transfer is routed when triggered.">
         <input
           name="escalationSipUri" defaultValue={initialValues?.escalationSipUri}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="sip:support@yourpbx.co.za"
         />
       </Field>
@@ -82,7 +82,7 @@ export default function AgentForm({
       <Field label="Escalation trigger phrases" hint="Comma-separated. Any match hands the call, WhatsApp or web chat to a person.">
         <input
           name="escalationTriggerPhrases" defaultValue={initialValues?.escalationTriggerPhrases}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="speak to a person, this is urgent, cancel my account"
         />
       </Field>
@@ -90,7 +90,7 @@ export default function AgentForm({
       <Field label="Knowledge base" hint={knowledgeBases.length ? 'The agent can search this on demand and gets a small excerpt upfront.' : 'None yet — create one under Knowledge bases first.'}>
         <select
           name="knowledgeBaseId" defaultValue={initialValues?.knowledgeBaseId ?? ''}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
         >
           <option value="">None</option>
           {knowledgeBases.map((kb) => (
@@ -100,7 +100,7 @@ export default function AgentForm({
       </Field>
 
       <div>
-        <span className="block text-sm font-medium text-slate-700 mb-2">Channels</span>
+        <span className="block text-sm font-medium text-ink-soft mb-2">Channels</span>
         <div className="flex gap-4 text-sm">
           {(['VOICE', 'WHATSAPP', 'WEBCHAT'] as const).map((channel) => (
             <label key={channel} className="flex items-center gap-1.5">
@@ -112,13 +112,13 @@ export default function AgentForm({
             </label>
           ))}
         </div>
-        <span className="block text-xs text-slate-400 mt-1">
+        <span className="block text-xs text-ink-muted mt-1">
           WhatsApp needs a number attached under Numbers; web chat needs the embed snippet under Widget.
         </span>
       </div>
 
       <div>
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700 mb-2">
+        <label className="flex items-center gap-2 text-sm font-medium text-ink-soft mb-2">
           <input
             type="checkbox" name="businessHoursEnabled"
             checked={businessHoursEnabled}
@@ -128,31 +128,31 @@ export default function AgentForm({
         </label>
 
         {businessHoursEnabled && (
-          <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-md p-3">
+          <div className="space-y-3 bg-canvas border border-line rounded-xl p-3">
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-xs text-slate-500 mb-1">Open (SA time)</span>
+                <span className="block text-xs text-ink-muted mb-1">Open (SA time)</span>
                 <input
                   name="businessHoursStart" type="time"
                   defaultValue={initialValues?.businessHoursStart ?? '08:00'}
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border px-3 py-2 text-sm"
                 />
               </label>
               <label className="block">
-                <span className="block text-xs text-slate-500 mb-1">Close (SA time)</span>
+                <span className="block text-xs text-ink-muted mb-1">Close (SA time)</span>
                 <input
                   name="businessHoursEnd" type="time"
                   defaultValue={initialValues?.businessHoursEnd ?? '17:00'}
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full border px-3 py-2 text-sm"
                 />
               </label>
             </div>
             <label className="block">
-              <span className="block text-xs text-slate-500 mb-1">After-hours greeting</span>
+              <span className="block text-xs text-ink-muted mb-1">After-hours greeting</span>
               <textarea
                 name="afterHoursMessage" rows={2}
                 defaultValue={initialValues?.afterHoursMessage}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
+                className="w-full border px-3 py-2 text-sm"
                 placeholder="Thanks for calling — we're closed right now, but I can take a message and have the team call you back first thing."
               />
             </label>
@@ -160,7 +160,7 @@ export default function AgentForm({
         )}
       </div>
 
-      <button type="submit" className="bg-teal-900 text-white rounded-md px-5 py-2 font-medium">
+      <button type="submit" className="btn-primary">
         Save agent
       </button>
     </form>
@@ -170,9 +170,9 @@ export default function AgentForm({
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
+      <span className="block text-sm font-medium text-ink-soft mb-1">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-400 mt-1">{hint}</span>}
+      {hint && <span className="block text-xs text-ink-muted mt-1">{hint}</span>}
     </label>
   );
 }

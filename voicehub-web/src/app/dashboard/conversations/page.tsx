@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { getWorkspace } from '@/lib/workspace';
 import { ChatTurn } from '@/lib/textChatEngine';
-import { ConversationStatusBadge, contactLabel } from '@/components/ConversationStatusBadge';
+import { ConversationStatusBadge, contactLabel, ChannelDot, timeAgo } from '@/components/ConversationStatusBadge';
 
 const VIEWS = {
   human: { label: 'Needs a person', where: { status: 'HUMAN' as const } },
@@ -13,78 +12,71 @@ const VIEWS = {
 };
 
 export default async function ConversationsPage({ searchParams }: { searchParams: { view?: string } }) {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
+  const { accountId } = await getWorkspace();
   const viewKey = (searchParams.view ?? 'human') in VIEWS ? (searchParams.view ?? 'human') : 'human';
   const view = VIEWS[viewKey as keyof typeof VIEWS];
 
-  const [conversations, humanCount] = await Promise.all([
+  const [conversations, counts] = await Promise.all([
     db.conversation.findMany({
       where: { accountId, ...view.where },
       include: { agent: { select: { name: true } } },
       orderBy: { updatedAt: 'desc' },
       take: 100,
     }),
-    db.conversation.count({ where: { accountId, status: 'HUMAN' } }),
+    db.conversation.groupBy({ by: ['status'], where: { accountId }, _count: { _all: true } }),
   ]);
+  const count = (s?: string) => (s ? counts.find((c) => c.status === s)?._count._all ?? 0 : counts.reduce((n, c) => n + c._count._all, 0));
+  const statusOf: Record<string, string | undefined> = { human: 'HUMAN', ai: 'AI', closed: 'CLOSED', all: undefined };
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-2">Conversations</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        WhatsApp and web chat threads. An agent hands a thread to a person when the customer uses an escalation
-        trigger phrase or the agent calls <code className="bg-slate-100 px-1 rounded">handoff_to_human</code>.
-        The AI stays quiet until you hand it back.
-      </p>
+      <div data-rise className="mb-6">
+        <h1 className="page-title">Conversations</h1>
+        <p className="page-lead">
+          WhatsApp and web chat threads. An agent hands a thread to a person when the customer uses a trigger phrase or
+          the agent calls <code className="rounded bg-white px-1 font-mono text-[13px]">handoff_to_human</code>. The AI stays quiet until you hand it back.
+        </p>
+      </div>
 
-      <div className="flex gap-2 mb-4">
+      <div data-rise className="mb-4 flex flex-wrap gap-2">
         {Object.entries(VIEWS).map(([key, v]) => (
           <Link
             key={key}
             href={`/dashboard/conversations?view=${key}`}
-            className={`text-sm px-3 py-1.5 rounded-full border ${
-              key === viewKey ? 'bg-teal-900 text-white border-teal-900' : 'border-slate-300 text-slate-600'
-            }`}
+            className={`chip border px-3 py-1.5 text-[13px] ${key === viewKey ? 'border-teal-900 bg-teal-900 text-white' : 'border-line bg-white text-ink-soft hover:border-ink/20'}`}
           >
-            {v.label}{key === 'human' && humanCount > 0 ? ` (${humanCount})` : ''}
+            {v.label}<span className={`tabular-nums ${key === viewKey ? 'text-white/60' : 'text-ink-muted'}`}>{count(statusOf[key])}</span>
           </Link>
         ))}
       </div>
 
-      <table className="w-full text-sm bg-white rounded-lg overflow-hidden border border-slate-200">
-        <thead className="bg-slate-100 text-left">
-          <tr>
-            <th className="p-3">Contact</th>
-            <th className="p-3">Last message</th>
-            <th className="p-3">Agent</th>
-            <th className="p-3">Status</th>
-            <th className="p-3">Updated</th>
-          </tr>
-        </thead>
-        <tbody>
-          {conversations.map((c) => {
-            const turns = (c.turns as unknown as ChatTurn[]) ?? [];
-            const last = turns[turns.length - 1];
-            return (
-              <tr key={c.id} className="border-t border-slate-100">
-                <td className="p-3">
-                  <Link href={`/dashboard/conversations/${c.id}`} className="font-medium text-teal-900 hover:underline">
-                    {contactLabel(c.channel, c.externalContactId)}
-                  </Link>
-                  <div className="text-xs text-slate-400">{c.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'}</div>
-                </td>
-                <td className="p-3 text-slate-500 max-w-md truncate">{last?.text ?? '—'}</td>
-                <td className="p-3 text-slate-500">{c.agent.name}</td>
-                <td className="p-3"><ConversationStatusBadge status={c.status} /></td>
-                <td className="p-3 text-slate-400 text-xs">{c.updatedAt.toLocaleString('en-ZA')}</td>
-              </tr>
-            );
-          })}
-          {conversations.length === 0 && (
-            <tr><td colSpan={5} className="p-3 text-slate-400">No conversations here.</td></tr>
-          )}
-        </tbody>
-      </table>
+      <ul data-rise data-tour="conversations" className="panel divide-y divide-line">
+        {conversations.map((c) => {
+          const turns = (c.turns as unknown as ChatTurn[]) ?? [];
+          const last = turns[turns.length - 1];
+          return (
+            <li key={c.id}>
+              <Link href={`/dashboard/conversations/${c.id}`} className="flex items-start gap-3 px-5 py-4 transition-colors hover:bg-canvas/60">
+                <ChannelDot channel={c.channel} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium">{contactLabel(c.channel, c.externalContactId)}</span>
+                    <span className="shrink-0 text-xs text-ink-muted">{timeAgo(c.updatedAt)}</span>
+                  </div>
+                  <div className="mt-0.5 truncate text-sm text-ink-soft">
+                    {last ? `${last.role === 'user' ? '' : last.role === 'staff' ? 'You: ' : 'Agent: '}${last.text}` : 'No messages yet'}
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-2 text-xs text-ink-muted">
+                    <ConversationStatusBadge status={c.status} />
+                    <span>{c.agent.name}</span>
+                  </div>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+        {conversations.length === 0 && <li className="px-5 py-10 text-center text-sm text-ink-muted">No conversations here.</li>}
+      </ul>
     </div>
   );
 }

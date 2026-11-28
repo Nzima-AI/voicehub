@@ -25,7 +25,8 @@ export default function AccountSwitcher() {
     <select
       value={activeAccountId}
       onChange={handleChange}
-      className="w-full bg-teal-700 text-white text-xs rounded-md px-2 py-1 mb-6 border border-teal-600"
+      aria-label="Switch workspace"
+      className="mt-2 w-full rounded-md border border-white/15 bg-teal-900 px-2 py-1 text-xs text-white"
     >
       {accounts.map((a: any) => (
         <option key={a.accountId} value={a.accountId}>{a.accountName}</option>

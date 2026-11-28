@@ -32,11 +32,11 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
   }
 
   return (
-    <form action={handleSubmit} className="space-y-5 max-w-2xl bg-white border border-slate-200 rounded-lg p-6">
+    <form action={handleSubmit} className="space-y-5 max-w-2xl panel p-6">
       <Field label="Tool name" hint="What the LLM calls it — no spaces, e.g. check_order_status">
         <input
           name="name" required pattern="[a-z0-9_]+"
-          className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+          className="w-full border px-3 py-2 font-mono text-sm"
           placeholder="check_order_status"
         />
       </Field>
@@ -44,25 +44,25 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
       <Field label="Description" hint="Tells the LLM when to use this tool — be specific.">
         <textarea
           name="description" required rows={2}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
           placeholder="Looks up the current status of a customer's order given an order number."
         />
       </Field>
 
       <div>
-        <span className="block text-sm font-medium text-slate-700 mb-2">Parameters</span>
+        <span className="block text-sm font-medium text-ink-soft mb-2">Parameters</span>
         <div className="space-y-2">
           {params.map((param, i) => (
-            <div key={i} className="flex gap-2 items-start bg-slate-50 border border-slate-200 rounded-md p-3">
+            <div key={i} className="flex gap-2 items-start bg-canvas border border-line rounded-xl p-3">
               <input
                 placeholder="name" value={param.name}
                 onChange={(e) => updateParam(i, 'name', e.target.value)}
-                className="border border-slate-300 rounded-md px-2 py-1 text-sm w-28 font-mono"
+                className="border px-2 py-1 text-sm w-28 font-mono"
               />
               <select
                 value={param.type}
                 onChange={(e) => updateParam(i, 'type', e.target.value as ToolParamType)}
-                className="border border-slate-300 rounded-md px-2 py-1 text-sm"
+                className="border px-2 py-1 text-sm"
               >
                 <option value="string">string</option>
                 <option value="number">number</option>
@@ -71,9 +71,9 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
               <input
                 placeholder="description" value={param.description}
                 onChange={(e) => updateParam(i, 'description', e.target.value)}
-                className="border border-slate-300 rounded-md px-2 py-1 text-sm flex-1"
+                className="border px-2 py-1 text-sm flex-1"
               />
-              <label className="flex items-center gap-1 text-xs text-slate-500 whitespace-nowrap">
+              <label className="flex items-center gap-1 text-xs text-ink-muted whitespace-nowrap">
                 <input
                   type="checkbox" checked={param.required}
                   onChange={(e) => updateParam(i, 'required', e.target.checked)}
@@ -95,7 +95,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
         <select
           name="handlerType" value={handlerType}
           onChange={(e) => setHandlerType(e.target.value as any)}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
+          className="w-full border px-3 py-2"
         >
           <option value="webhook">Webhook — forward the call to my own URL</option>
           <option value="static">Static response — always return the same canned data</option>
@@ -107,7 +107,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
         <Field label="Webhook URL" hint="Receives POST { tool, arguments, account_id, call_sid }; must respond with JSON within 5s.">
           <input
             name="webhookUrl" type="url" required
-            className="w-full border border-slate-300 rounded-md px-3 py-2"
+            className="w-full border px-3 py-2"
             placeholder="https://your-system.example.com/voicehub-webhook"
           />
         </Field>
@@ -117,7 +117,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
         <Field label="Static JSON response" hint="Returned as-is every time this tool is called.">
           <textarea
             name="staticResponse" rows={3} required
-            className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+            className="w-full border px-3 py-2 font-mono text-sm"
             placeholder={'{ "hours": "Mon-Fri 8am-5pm" }'}
           />
         </Field>
@@ -125,7 +125,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
 
       {handlerType === 'builtin' && (
         <Field label="Built-in tool">
-          <select name="builtinName" className="w-full border border-slate-300 rounded-md px-3 py-2">
+          <select name="builtinName" className="w-full border px-3 py-2">
             <option value="create_lead">create_lead — save caller details as a CRM lead</option>
             <option value="mark_do_not_contact">mark_do_not_contact — stop calling this number (outbound campaigns)</option>
             <option value="create_ticket">create_ticket — raise a support ticket (inbound customer service)</option>
@@ -134,7 +134,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
         </Field>
       )}
 
-      <button type="submit" className="bg-teal-900 text-white rounded-md px-5 py-2 font-medium">
+      <button type="submit" className="btn-primary">
         Add tool
       </button>
     </form>
@@ -144,9 +144,9 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
+      <span className="block text-sm font-medium text-ink-soft mb-1">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-400 mt-1">{hint}</span>}
+      {hint && <span className="block text-xs text-ink-muted mt-1">{hint}</span>}
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import { db } from './db';
+import { logActivity } from './activity';
 
 export const HANDOFF_REPLY =
   "I'm passing you to one of our team members now — they'll reply right here as soon as they can.";
@@ -39,6 +40,8 @@ export async function handOffConversation({
     where: { id: conversationId },
     data: { status: 'HUMAN', handoffReason: reason, handedOffAt: new Date() },
   });
+
+  await logActivity(accountId, null, 'conversation_handed_over', { reason, contact: conversation.externalContactId });
 
   const channelLabel = conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat';
   return db.supportTicket.create({

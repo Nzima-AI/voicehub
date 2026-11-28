@@ -1,23 +1,21 @@
-import { getServerSession } from 'next-auth';
-import { redirect } from 'next/navigation';
-import { authOptions } from '@/lib/auth';
-import DashboardNav from '@/components/DashboardNav';
+import { db } from '@/lib/db';
+import { getWorkspace } from '@/lib/workspace';
 import Providers from '@/components/Providers';
+import AppShell from '@/components/shell/AppShell';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
-  if (!session) redirect('/signin');
+  const ws = await getWorkspace();
 
-  const activeAccount = (session as any).accounts?.find(
-    (a: any) => a.accountId === (session as any).activeAccountId
-  );
+  const [needsPerson, openTickets] = await Promise.all([
+    db.conversation.count({ where: { accountId: ws.accountId, status: 'HUMAN' } }),
+    db.supportTicket.count({ where: { accountId: ws.accountId, status: { not: 'RESOLVED' } } }),
+  ]);
 
   return (
     <Providers>
-      <div className="min-h-screen flex">
-        <DashboardNav accountName={activeAccount?.accountName ?? 'Your account'} />
-        <main className="flex-1 p-8">{children}</main>
-      </div>
+      <AppShell accountName={ws.accountName} userName={ws.name} userEmail={ws.email} counts={{ needsPerson, openTickets }}>
+        {children}
+      </AppShell>
     </Providers>
   );
 }

@@ -7,3 +7,6 @@ out/
 *.log
 *.tsbuildinfo
 next-env.d.ts
+
+# design-kit check runs (screenshots, Chrome profiles)
+.taste-skill/

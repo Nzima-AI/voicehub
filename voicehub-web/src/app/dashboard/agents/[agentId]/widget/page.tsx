@@ -53,26 +53,26 @@ export default async function AgentWidgetPage({ params }: { params: { agentId: s
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-1">Web widget — {agent.name}</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Paste this snippet into any website's HTML (just before <code className="bg-slate-100 px-1 rounded">&lt;/body&gt;</code>)
+      <h1 className="page-title mb-1">Web widget — {agent.name}</h1>
+      <p className="text-sm text-ink-muted mb-6">
+        Paste this snippet into any website's HTML (just before <code className="rounded bg-white px-1 font-mono text-[13px]">&lt;/body&gt;</code>)
         to add a chat bubble powered by this agent.
       </p>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-5 mb-6">
+      <div className="panel p-5 mb-6">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-sm font-medium text-slate-700">Web chat channel</span>
+          <span className="text-sm font-medium text-ink-soft">Web chat channel</span>
           {canManage ? (
             <form action={toggleWebchat}>
               <button
                 type="submit"
-                className={`text-xs px-3 py-1 rounded-full font-medium ${webchatEnabled ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}
+                className={`text-xs px-3 py-1 rounded-full font-medium ${webchatEnabled ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-ink-muted'}`}
               >
                 {webchatEnabled ? 'Enabled — click to disable' : 'Disabled — click to enable'}
               </button>
             </form>
           ) : (
-            <span className="text-xs text-slate-500">{webchatEnabled ? 'Enabled' : 'Disabled'}</span>
+            <span className="text-xs text-ink-muted">{webchatEnabled ? 'Enabled' : 'Disabled'}</span>
           )}
         </div>
 

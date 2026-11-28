@@ -1,52 +1,63 @@
 import Link from 'next/link';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { Plus, Robot, PhoneCall, WhatsappLogo, Globe, Wrench, Code, ChatText } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
+import { getWorkspace } from '@/lib/workspace';
 
 export default async function AgentsListPage() {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
+  const { accountId } = await getWorkspace();
 
   const agents = await db.agent.findMany({
     where: { accountId },
-    include: { phoneNumbers: true },
+    include: { phoneNumbers: true, knowledgeBase: { select: { name: true } }, _count: { select: { calls: true, conversations: true, keywordReplies: true } } },
     orderBy: { createdAt: 'desc' },
   });
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-teal-900">Agents</h1>
-        <Link href="/dashboard/agents/new" className="bg-orange-500 text-white rounded-md px-4 py-2 text-sm font-medium">
-          + New agent
-        </Link>
+      <div data-rise className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Agents</h1>
+          <p className="page-lead">Each agent has its own prompt, voice, knowledge and tools, and can answer calls, WhatsApp and web chat.</p>
+        </div>
+        <Link href="/dashboard/agents/new" className="btn-accent"><Plus size={16} />New agent</Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div data-tour="agents" className="grid gap-4 md:grid-cols-2">
         {agents.map((agent) => (
-          <div
-            key={agent.id}
-            className="block bg-white border border-slate-200 rounded-lg p-5"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-teal-900">{agent.name}</h3>
-              <span className={`text-xs px-2 py-1 rounded-full ${agent.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                {agent.isActive ? 'Active' : 'Disabled'}
+          <article data-rise key={agent.id} className="panel flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lift">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-900"><Robot size={20} weight="duotone" /></span>
+              <div className="min-w-0 flex-1">
+                <Link href={`/dashboard/agents/${agent.id}`} className="block truncate text-[16px] font-medium hover:text-teal-700">{agent.name}</Link>
+                <div className="mt-1 flex items-center gap-2 text-ink-muted">
+                  {agent.channels.includes('VOICE') && <PhoneCall size={14} aria-label="Voice" />}
+                  {agent.channels.includes('WHATSAPP') && <WhatsappLogo size={14} aria-label="WhatsApp" />}
+                  {agent.channels.includes('WEBCHAT') && <Globe size={14} aria-label="Web chat" />}
+                  <span className="text-xs">{agent.knowledgeBase ? agent.knowledgeBase.name : 'No knowledge base'}</span>
+                </div>
+              </div>
+              <span className={`chip ${agent.isActive ? 'bg-teal-50 text-teal-900' : 'bg-canvas text-ink-muted'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${agent.isActive ? 'bg-teal-700' : 'bg-ink-muted'}`} />{agent.isActive ? 'Live' : 'Paused'}
               </span>
             </div>
-            <p className="text-sm text-slate-500 line-clamp-2">{agent.systemPrompt}</p>
-            <p className="text-xs text-slate-400 mt-3 mb-3">
-              {agent.phoneNumbers.length} number{agent.phoneNumbers.length === 1 ? '' : 's'} attached
-            </p>
-            <div className="flex gap-4 text-sm">
-              <Link href={`/dashboard/agents/${agent.id}`} className="text-teal-700 font-medium">Edit</Link>
-              <Link href={`/dashboard/agents/${agent.id}/tools`} className="text-teal-700 font-medium">Tools</Link>
-              <Link href={`/dashboard/agents/${agent.id}/widget`} className="text-teal-700 font-medium">Widget</Link>
+            <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-ink-soft">{agent.systemPrompt}</p>
+            <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-sm">
+              <div><dt className="text-xs text-ink-muted">Calls</dt><dd className="tabular-nums">{agent._count.calls}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Chats</dt><dd className="tabular-nums">{agent._count.conversations}</dd></div>
+              <div><dt className="text-xs text-ink-muted">Numbers</dt><dd className="tabular-nums">{agent.phoneNumbers.length}</dd></div>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href={`/dashboard/agents/${agent.id}`} className="btn-ghost btn-sm">Edit</Link>
+              <Link href={`/dashboard/agents/${agent.id}/tools`} className="btn-ghost btn-sm"><Wrench size={14} />Tools</Link>
+              <Link href={`/dashboard/agents/${agent.id}/keywords`} className="btn-ghost btn-sm"><ChatText size={14} />Keywords{agent._count.keywordReplies ? ` · ${agent._count.keywordReplies}` : ''}</Link>
+              <Link href={`/dashboard/agents/${agent.id}/widget`} className="btn-ghost btn-sm"><Code size={14} />Widget</Link>
             </div>
-          </div>
+          </article>
         ))}
         {agents.length === 0 && (
-          <p className="text-slate-400 text-sm">No agents yet — create your first one to get started.</p>
+          <div data-rise className="panel col-span-full px-5 py-10 text-center text-sm text-ink-muted">
+            No agents yet. Create one from the customer service template, or load the sample workspace from the overview.
+          </div>
         )}
       </div>
     </div>

@@ -112,6 +112,8 @@ model Account {
   pendingPhoneReveals PendingPhoneReveal[]
   campaigns     Campaign[]
   doNotContacts DoNotContact[]
+  keywordReplies KeywordReply[]
+  savedReplies  SavedReply[]
   supportTickets SupportTicket[]
 }
 
@@ -153,6 +155,7 @@ model Agent {
   knowledgeBaseId   String?
   knowledgeBase     KnowledgeBase? @relation(fields: [knowledgeBaseId], references: [id])
   isActive          Boolean   @default(true)
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   // Inbound customer-service business hours (Africa/Johannesburg, same
   // single-timezone assumption used for campaign calling windows). When
   // enabled and a call lands outside the window, /agents/resolve swaps in
@@ -177,6 +180,7 @@ model Agent {
   calls             Call[]
   conversations     Conversation[]
   campaigns         Campaign[]
+  keywordReplies    KeywordReply[]
 }
 
 model PhoneNumber {
@@ -203,6 +207,7 @@ model KnowledgeBase {
   // matching over rawContext (src/lib/knowledgeBase.ts's
   // selectRelevantContext) until re-indexed — see indexKnowledgeBase().
   indexedAt  DateTime?
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   agents     Agent[]
@@ -239,6 +244,7 @@ model Call {
   durationMin   Float?
   escalated     Boolean   @default(false)
   costBreakdown Json?     // { provider_cost_zar, platform_fee_zar, total_cost_zar, breakdown_zar }
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt     DateTime  @default(now())
 
   transcript    Transcript?
@@ -274,6 +280,7 @@ model Conversation {
   // Meta's phone_number_id for the business number this WhatsApp thread
   // arrived on — needed to send staff replies back on the same number.
   whatsappPhoneNumberId String?
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -293,6 +300,7 @@ model Lead {
   phone      String?
   stage      String   @default("new") // new -> contacted -> qualified -> won -> lost
   notes      String?  @db.Text
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -374,6 +382,7 @@ model SupportTicket {
   description String?        @db.Text
   priority    TicketPriority @default(NORMAL)
   status      TicketStatus   @default(OPEN)
+  isSample   Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -500,4 +509,32 @@ model DoNotContact {
   createdAt  DateTime @default(now())
 
   @@unique([accountId, phone])
+}
+
+/// WhatsApp and web chat keyword auto-replies: a message that is exactly the
+/// keyword (case-insensitive) gets the stored reply at once, without the LLM.
+model KeywordReply {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  keyword   String   // stored upper-case, e.g. "PRICE"
+  reply     String   @db.Text
+  hits      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([agentId, keyword])
+}
+
+/// Canned answers staff insert when replying on /dashboard/conversations.
+model SavedReply {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  title     String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([accountId])
 }

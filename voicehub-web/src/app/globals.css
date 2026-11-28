@@ -6,3 +6,45 @@
   --vh-teal: #0b3b3c;
   --vh-orange: #f2924a;
 }
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-canvas text-ink font-sans; font-feature-settings: 'ss01', 'cv11'; }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid #f2924a; outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: #fde9d9; }
+  input, textarea, select { @apply rounded-lg border-line bg-white text-ink; }
+  input:focus, textarea:focus, select:focus { @apply border-teal-700 outline-none ring-4 ring-teal-700/10; }
+  table { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  /* the page head every dashboard page shares */
+  .page-title { @apply text-[28px] font-medium leading-tight tracking-[-0.03em] text-ink; }
+  .page-lead { @apply mt-1.5 max-w-2xl text-[15px] text-ink-muted; }
+
+  .panel { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .panel-head { @apply flex items-center justify-between gap-3 border-b border-line px-5 py-3.5; }
+  .panel-title { @apply text-[15px] font-medium text-ink; }
+
+  .btn { @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[transform,background-color,box-shadow] duration-150 ease-out active:translate-y-px active:scale-[.985]; }
+  .btn-primary { @apply btn bg-teal-900 text-white hover:-translate-y-px hover:bg-teal-800; }
+  .btn-accent { @apply btn bg-orange-500 text-teal-950 hover:-translate-y-px hover:bg-orange-600; }
+  .btn-ghost { @apply btn border border-line bg-white text-ink hover:-translate-y-px hover:border-ink/25; }
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .kbd { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-line bg-white px-1.5 font-mono text-[11px] text-ink-muted; }
+
+  .data-table { @apply w-full overflow-hidden rounded-2xl border border-line bg-white text-sm shadow-card; }
+  .data-table thead { @apply bg-canvas/70 text-left text-[12px] font-medium text-ink-muted; }
+  .data-table th { @apply px-4 py-3 font-medium; }
+  .data-table td { @apply border-t border-line px-4 py-3 align-top; }
+  .data-table tbody tr { @apply transition-colors hover:bg-canvas/60; }
+
+  .link { @apply text-teal-900 underline decoration-teal-900/25 underline-offset-4 transition-colors hover:decoration-teal-900; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

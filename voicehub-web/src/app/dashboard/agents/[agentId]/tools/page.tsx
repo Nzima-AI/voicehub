@@ -70,8 +70,8 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-1">Tools — {agent.name}</h1>
-      <p className="text-sm text-slate-500 mb-6">
+      <h1 className="page-title mb-1">Tools — {agent.name}</h1>
+      <p className="text-sm text-ink-muted mb-6">
         Tools let this agent take real actions mid-call — look something up, save a lead, trigger a
         webhook into your own system. The LLM decides when to call one based on its description below.
       </p>
@@ -92,11 +92,11 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
 
       <div className="space-y-3 mb-8">
         {tools.map((tool) => (
-          <div key={tool.name} className="bg-white border border-slate-200 rounded-lg p-4 flex justify-between items-start">
+          <div key={tool.name} className="panel p-4 flex justify-between items-start">
             <div>
-              <div className="font-mono text-sm font-semibold text-teal-900">{tool.name}</div>
-              <p className="text-sm text-slate-500">{tool.description}</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <div className="font-mono text-sm panel-title">{tool.name}</div>
+              <p className="text-sm text-ink-muted">{tool.description}</p>
+              <p className="text-xs text-ink-muted mt-1">
                 {tool.parameters.length} parameter{tool.parameters.length === 1 ? '' : 's'} ·{' '}
                 {tool.handler.type === 'webhook' && `webhook → ${tool.handler.webhookUrl}`}
                 {tool.handler.type === 'static' && 'static response'}
@@ -111,12 +111,12 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
             )}
           </div>
         ))}
-        {tools.length === 0 && <p className="text-slate-400 text-sm">No tools configured yet.</p>}
+        {tools.length === 0 && <p className="text-ink-muted text-sm">No tools configured yet.</p>}
       </div>
 
       {canManage && (
         <>
-          <h2 className="font-semibold text-teal-900 mb-3">Add a tool</h2>
+          <h2 className="panel-title mb-3">Add a tool</h2>
           <ToolBuilder action={addTool} />
         </>
       )}

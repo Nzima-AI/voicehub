@@ -9,6 +9,7 @@ import { HANDOFF_REPLY, handOffConversation, matchesTriggerPhrase } from './hand
  *  - with a person (HUMAN): store the message, no AI reply — staff answer
  *    from /dashboard/conversations
  *  - CLOSED: a new message reopens the thread with the AI
+ *  - a keyword auto-reply answers at once, without the model
  *  - an escalation trigger phrase hands over before the model runs
  *  - otherwise the AI replies, and may hand over itself via handoff_to_human
  *
@@ -28,6 +29,17 @@ export async function handleInboundText(
   }
   if (conversation.status === 'CLOSED') {
     await db.conversation.update({ where: { id: conversation.id }, data: { status: 'AI' } });
+  }
+
+  // A keyword auto-reply ("HOURS", "PRICE") answers at once, without the model.
+  const keyword = userText.trim().replace(/[^\p{L}\p{N} ]/gu, '').toUpperCase();
+  if (keyword && keyword.length <= 32) {
+    const match = await db.keywordReply.findUnique({ where: { agentId_keyword: { agentId: agent.id, keyword } } });
+    if (match) {
+      await db.keywordReply.update({ where: { id: match.id }, data: { hits: { increment: 1 } } });
+      await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: match.reply, t: Date.now() }]);
+      return { reply: match.reply, handedOff: false };
+    }
   }
 
   if (matchesTriggerPhrase(agent.escalation, userText)) {

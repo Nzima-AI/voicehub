@@ -1,13 +1,31 @@
+import { WhatsappLogo, Globe } from '@phosphor-icons/react/dist/ssr';
+
 export function contactLabel(channel: string, externalContactId: string) {
   return channel === 'WHATSAPP' ? `+${externalContactId}` : `Visitor ${externalContactId.slice(-6)}`;
 }
 
 export function ConversationStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    HUMAN: 'bg-amber-100 text-amber-700',
-    AI: 'bg-blue-100 text-blue-700',
-    CLOSED: 'bg-slate-100 text-slate-500',
+    HUMAN: 'bg-orange-50 text-orange-600',
+    AI: 'bg-teal-50 text-teal-900',
+    CLOSED: 'bg-canvas text-ink-muted',
   };
   const labels: Record<string, string> = { HUMAN: 'Needs a person', AI: 'AI', CLOSED: 'Closed' };
-  return <span className={`text-xs px-2 py-1 rounded-full ${styles[status] ?? ''}`}>{labels[status] ?? status}</span>;
+  return <span className={`chip ${styles[status] ?? ''}`}>{labels[status] ?? status}</span>;
+}
+
+export function ChannelDot({ channel }: { channel: string }) {
+  return channel === 'WHATSAPP' ? (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e7f8ee] text-[#128c4a]"><WhatsappLogo size={15} weight="fill" /></span>
+  ) : (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-900"><Globe size={15} /></span>
+  );
+}
+
+export function timeAgo(d: Date) {
+  const s = Math.round((Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
 }

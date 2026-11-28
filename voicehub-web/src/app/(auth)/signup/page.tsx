@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
@@ -44,25 +45,26 @@ async function signUp(formData: FormData) {
 
 export default function SignUpPage() {
   return (
-    <main className="mx-auto max-w-sm px-6 py-24">
-      <h1 className="text-2xl font-bold text-teal-900 mb-6">Create your VoiceHub account</h1>
-      <form action={signUp} className="space-y-4">
-        <input
-          name="businessName" required placeholder="Business name"
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
-        />
-        <input
-          name="email" type="email" required placeholder="Email"
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
-        />
-        <input
-          name="password" type="password" required placeholder="Password" minLength={8}
-          className="w-full border border-slate-300 rounded-md px-3 py-2"
-        />
-        <button type="submit" className="w-full bg-orange-500 text-white rounded-md py-2 font-medium">
-          Start free trial
-        </button>
+    <main>
+      <h1 className="page-title">Create your VoiceHub account</h1>
+      <p className="page-lead">Free trial, no card needed. You can build an agent and try it in the browser straight away.</p>
+      <form action={signUp} className="mt-8 space-y-4">
+        <Field label="Business name"><input name="businessName" required autoComplete="organization" className="h-11 w-full border px-3.5" /></Field>
+        <Field label="Work email"><input name="email" type="email" required autoComplete="email" className="h-11 w-full border px-3.5" /></Field>
+        <Field label="Password" hint="At least 8 characters."><input name="password" type="password" required minLength={8} autoComplete="new-password" className="h-11 w-full border px-3.5" /></Field>
+        <button type="submit" className="btn-accent h-11 w-full">Start free trial</button>
       </form>
+      <p className="mt-6 text-sm text-ink-muted">Already have an account? <Link href="/signin" className="link">Sign in</Link></p>
     </main>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}
+    </label>
   );
 }

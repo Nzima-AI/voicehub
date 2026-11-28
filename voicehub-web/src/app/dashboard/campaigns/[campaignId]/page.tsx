@@ -60,14 +60,14 @@ export default async function CampaignDetailPage({ params }: { params: { campaig
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold text-teal-900">{campaign.name}</h1>
+        <h1 className="page-title">{campaign.name}</h1>
         <StatusBadge status={campaign.status} />
       </div>
-      <p className="text-sm text-slate-500 mb-2">
+      <p className="text-sm text-ink-muted mb-2">
         {campaign.agent.name} · calling from {campaign.callerNumber.e164} · up to{' '}
         {campaign.maxConcurrentCalls} concurrent · {campaign.callWindowStart}–{campaign.callWindowEnd} SA time
       </p>
-      <p className="text-xs text-slate-400 mb-6">
+      <p className="text-xs text-ink-muted mb-6">
         {campaign.consentAcknowledged
           ? `Consent acknowledged by ${campaign.consentAcknowledgedBy ?? 'unknown'} on ${campaign.consentAcknowledgedAt?.toLocaleString('en-ZA') ?? '—'} — audit record only, not a legal review.`
           : 'No consent acknowledgement on record for this campaign.'}
@@ -94,7 +94,7 @@ export default async function CampaignDetailPage({ params }: { params: { campaig
           {campaign.status !== 'COMPLETED' && (
             <form action={setStatus}>
               <input type="hidden" name="status" value="COMPLETED" />
-              <button type="submit" className="bg-slate-200 text-slate-700 rounded-md px-4 py-2 text-sm font-medium">
+              <button type="submit" className="bg-slate-200 text-ink-soft rounded-md px-4 py-2 text-sm font-medium">
                 Mark complete
               </button>
             </form>
@@ -109,14 +109,14 @@ export default async function CampaignDetailPage({ params }: { params: { campaig
         <StatCard label="Do-not-contact opt-outs" value={String(counts.DO_NOT_CONTACT ?? 0)} />
       </div>
 
-      <div className="flex gap-4 text-sm text-slate-500 mb-4">
+      <div className="flex gap-4 text-sm text-ink-muted mb-4">
         {Object.entries(counts).map(([status, count]) => (
           <span key={status}>{status}: <strong className="text-teal-900">{count}</strong></span>
         ))}
       </div>
 
-      <table className="w-full text-sm bg-white rounded-lg overflow-hidden border border-slate-200">
-        <thead className="bg-slate-100 text-left">
+      <table className="data-table">
+        <thead>
           <tr>
             <th className="p-3">Name</th>
             <th className="p-3">Company</th>
@@ -128,9 +128,9 @@ export default async function CampaignDetailPage({ params }: { params: { campaig
         </thead>
         <tbody>
           {campaign.leads.map((lead) => (
-            <tr key={lead.id} className="border-t border-slate-100">
+            <tr key={lead.id} className="border-t border-line">
               <td className="p-3">{lead.name ?? '—'}</td>
-              <td className="p-3 text-slate-500">{lead.company ?? '—'}</td>
+              <td className="p-3 text-ink-muted">{lead.company ?? '—'}</td>
               <td className="p-3 font-mono">{lead.phone}</td>
               <td className="p-3"><LeadStatusBadge status={lead.status} /></td>
               <td className="p-3">{lead.attempts}</td>
@@ -152,7 +152,7 @@ export default async function CampaignDetailPage({ params }: { params: { campaig
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    DRAFT: 'bg-slate-100 text-slate-500',
+    DRAFT: 'bg-slate-100 text-ink-muted',
     RUNNING: 'bg-green-100 text-green-700',
     PAUSED: 'bg-amber-100 text-amber-700',
     COMPLETED: 'bg-blue-100 text-blue-700',
@@ -162,8 +162,8 @@ function StatusBadge({ status }: { status: string }) {
 
 function LeadStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    PENDING: 'bg-slate-100 text-slate-500',
-    QUEUED: 'bg-slate-100 text-slate-500',
+    PENDING: 'bg-slate-100 text-ink-muted',
+    QUEUED: 'bg-slate-100 text-ink-muted',
     CALLING: 'bg-blue-100 text-blue-700',
     COMPLETED: 'bg-green-100 text-green-700',
     NO_ANSWER: 'bg-amber-100 text-amber-700',
@@ -175,10 +175,10 @@ function LeadStatusBadge({ status }: { status: string }) {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4">
-      <div className="text-xs text-slate-500 mb-1">{label}</div>
-      <div className="text-xl font-bold text-teal-900">{value}</div>
-      {sub && <div className="text-xs text-slate-400 mt-1">{sub}</div>}
+    <div className="panel p-4">
+      <div className="text-xs text-ink-muted mb-1">{label}</div>
+      <div className="page-title">{value}</div>
+      {sub && <div className="text-xs text-ink-muted mt-1">{sub}</div>}
     </div>
   );
 }

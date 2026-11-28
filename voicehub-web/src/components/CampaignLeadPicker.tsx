@@ -114,35 +114,35 @@ export default function CampaignLeadPicker({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
-        <h2 className="font-semibold text-teal-900 mb-3">1. Search Apollo for leads</h2>
+      <div className="panel p-5">
+        <h2 className="panel-title mb-3">1. Search Apollo for leads</h2>
         <div className="grid gap-3 md:grid-cols-3 mb-3">
           <input
             placeholder="Job titles, comma-separated" value={titles}
             onChange={(e) => setTitles(e.target.value)}
-            className="border border-slate-300 rounded-md px-3 py-2 text-sm"
+            className="border px-3 py-2 text-sm"
           />
           <input
             placeholder="Locations, comma-separated" value={locations}
             onChange={(e) => setLocations(e.target.value)}
-            className="border border-slate-300 rounded-md px-3 py-2 text-sm"
+            className="border px-3 py-2 text-sm"
           />
           <input
             placeholder="Keywords (industry, etc.)" value={keywords}
             onChange={(e) => setKeywords(e.target.value)}
-            className="border border-slate-300 rounded-md px-3 py-2 text-sm"
+            className="border px-3 py-2 text-sm"
           />
         </div>
         <button
           type="button" onClick={runSearch} disabled={loading}
-          className="bg-teal-900 text-white rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="btn-primary disabled:opacity-50"
         >
           {loading ? 'Searching...' : 'Search'}
         </button>
         {searchError && <p className="text-sm text-red-600 mt-2">{searchError}</p>}
 
         {results.length > 0 && (
-          <div className="mt-4 max-h-64 overflow-y-auto border border-slate-100 rounded-md">
+          <div className="mt-4 max-h-64 overflow-y-auto border border-line rounded-md">
             {results.map((lead) => (
               <div key={lead.apolloPersonId} className="flex items-center gap-3 p-2 border-b border-slate-50 text-sm">
                 <input
@@ -152,11 +152,11 @@ export default function CampaignLeadPicker({
                 />
                 <span className="flex-1">
                   <span className="font-medium">{lead.name}</span>
-                  {lead.title && <span className="text-slate-500"> — {lead.title}</span>}
-                  {lead.company && <span className="text-slate-400"> at {lead.company}</span>}
+                  {lead.title && <span className="text-ink-muted"> — {lead.title}</span>}
+                  {lead.company && <span className="text-ink-muted"> at {lead.company}</span>}
                 </span>
                 {lead.phone ? (
-                  <span className="font-mono text-xs text-slate-400">{lead.phone}</span>
+                  <span className="font-mono text-xs text-ink-muted">{lead.phone}</span>
                 ) : (
                   <button
                     type="button" onClick={() => revealPhone(lead.apolloPersonId)}
@@ -171,48 +171,48 @@ export default function CampaignLeadPicker({
           </div>
         )}
         {results.length === 0 && !loading && (
-          <p className="text-xs text-slate-400 mt-3">
+          <p className="text-xs text-ink-muted mt-3">
             Leads without a phone number can have one revealed individually — this may use Apollo credits
             depending on your plan, so it's not done automatically for the whole list.
           </p>
         )}
       </div>
 
-      <form action={handleSubmit} className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-        <h2 className="font-semibold text-teal-900 mb-1">2. Configure the campaign</h2>
-        <p className="text-sm text-slate-500 mb-3">{selectedLeads.length} lead(s) selected above.</p>
+      <form action={handleSubmit} className="panel p-5 space-y-4">
+        <h2 className="panel-title mb-1">2. Configure the campaign</h2>
+        <p className="text-sm text-ink-muted mb-3">{selectedLeads.length} lead(s) selected above.</p>
 
         <label className="block">
-          <span className="block text-sm font-medium text-slate-700 mb-1">Campaign name</span>
-          <input name="name" required className="w-full border border-slate-300 rounded-md px-3 py-2" />
+          <span className="block text-sm font-medium text-ink-soft mb-1">Campaign name</span>
+          <input name="name" required className="w-full border px-3 py-2" />
         </label>
 
         <label className="block">
-          <span className="block text-sm font-medium text-slate-700 mb-1">Agent to place the calls</span>
-          <select name="agentId" required className="w-full border border-slate-300 rounded-md px-3 py-2">
+          <span className="block text-sm font-medium text-ink-soft mb-1">Agent to place the calls</span>
+          <select name="agentId" required className="w-full border px-3 py-2">
             {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
 
         <label className="block">
-          <span className="block text-sm font-medium text-slate-700 mb-1">Caller ID (your number)</span>
-          <select name="callerNumberId" required className="w-full border border-slate-300 rounded-md px-3 py-2">
+          <span className="block text-sm font-medium text-ink-soft mb-1">Caller ID (your number)</span>
+          <select name="callerNumberId" required className="w-full border px-3 py-2">
             {numbers.map((n) => <option key={n.id} value={n.id}>{n.label ?? n.e164} ({n.e164})</option>)}
           </select>
         </label>
 
         <div className="grid grid-cols-3 gap-3">
           <label className="block">
-            <span className="block text-sm font-medium text-slate-700 mb-1">Max concurrent calls</span>
-            <input name="maxConcurrentCalls" type="number" min={1} max={20} defaultValue={2} className="w-full border border-slate-300 rounded-md px-3 py-2" />
+            <span className="block text-sm font-medium text-ink-soft mb-1">Max concurrent calls</span>
+            <input name="maxConcurrentCalls" type="number" min={1} max={20} defaultValue={2} className="w-full border px-3 py-2" />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium text-slate-700 mb-1">Calls start (SA time)</span>
-            <input name="callWindowStart" type="time" defaultValue="09:00" className="w-full border border-slate-300 rounded-md px-3 py-2" />
+            <span className="block text-sm font-medium text-ink-soft mb-1">Calls start (SA time)</span>
+            <input name="callWindowStart" type="time" defaultValue="09:00" className="w-full border px-3 py-2" />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium text-slate-700 mb-1">Calls end (SA time)</span>
-            <input name="callWindowEnd" type="time" defaultValue="17:00" className="w-full border border-slate-300 rounded-md px-3 py-2" />
+            <span className="block text-sm font-medium text-ink-soft mb-1">Calls end (SA time)</span>
+            <input name="callWindowEnd" type="time" defaultValue="17:00" className="w-full border px-3 py-2" />
           </label>
         </div>
 

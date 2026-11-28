@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import AgentForm from '@/components/AgentForm';
+import { logActivity } from '@/lib/activity';
 import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 
 export default async function EditAgentPage({ params }: { params: { agentId: string } }) {
@@ -50,6 +51,7 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
       },
     });
 
+    await logActivity(accountId, session?.user?.email ?? null, 'agent_updated', { agentName: String(formData.get('name')) });
     redirect('/dashboard/agents');
   }
 
@@ -58,9 +60,10 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-teal-900">Edit agent</h1>
+        <h1 className="page-title">Edit agent</h1>
         <div className="flex gap-4 text-sm">
           <a href={`/dashboard/agents/${agent.id}/tools`} className="text-teal-700 font-medium">Manage tools →</a>
+          <a href={`/dashboard/agents/${agent.id}/keywords`} className="text-teal-700 font-medium">Keyword replies →</a>
           <a href={`/dashboard/agents/${agent.id}/widget`} className="text-teal-700 font-medium">Web widget →</a>
           <a href="/dashboard/knowledge-bases" className="text-teal-700 font-medium">Knowledge bases →</a>
         </div>

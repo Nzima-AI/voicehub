@@ -46,29 +46,29 @@ export default async function EditKnowledgeBasePage({ params }: { params: { kbId
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl font-bold text-teal-900">{kb.name}</h1>
+        <h1 className="page-title">{kb.name}</h1>
         <span className={`text-xs px-2 py-1 rounded-full ${kb.indexedAt ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
           {kb.indexedAt ? `Indexed · ${kb._count.chunks} chunks` : 'Not indexed — using keyword fallback'}
         </span>
       </div>
-      <p className="text-xs text-slate-400 mb-6">Used by {kb._count.agents} agent{kb._count.agents === 1 ? '' : 's'}</p>
+      <p className="text-xs text-ink-muted mb-6">Used by {kb._count.agents} agent{kb._count.agents === 1 ? '' : 's'}</p>
 
       {canManage ? (
         <>
-          <form action={updateKnowledgeBase} className="space-y-4 max-w-2xl bg-white border border-slate-200 rounded-lg p-6 mb-4">
+          <form action={updateKnowledgeBase} className="space-y-4 max-w-2xl panel p-6 mb-4">
             <label className="block">
-              <span className="block text-sm font-medium text-slate-700 mb-1">Name</span>
-              <input name="name" required defaultValue={kb.name} className="w-full border border-slate-300 rounded-md px-3 py-2" />
+              <span className="block text-sm font-medium text-ink-soft mb-1">Name</span>
+              <input name="name" required defaultValue={kb.name} className="w-full border px-3 py-2" />
             </label>
             <label className="block">
-              <span className="block text-sm font-medium text-slate-700 mb-1">Content</span>
+              <span className="block text-sm font-medium text-ink-soft mb-1">Content</span>
               <textarea
                 name="rawContext" required rows={16} defaultValue={kb.rawContext}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+                className="w-full border px-3 py-2 font-mono text-sm"
               />
             </label>
-            <p className="text-xs text-slate-400">Saving re-indexes automatically — this can take a few seconds for longer content.</p>
-            <button type="submit" className="bg-teal-900 text-white rounded-md px-5 py-2 font-medium">
+            <p className="text-xs text-ink-muted">Saving re-indexes automatically — this can take a few seconds for longer content.</p>
+            <button type="submit" className="btn-primary">
               Save and re-index
             </button>
           </form>
@@ -78,7 +78,7 @@ export default async function EditKnowledgeBasePage({ params }: { params: { kbId
           </form>
         </>
       ) : (
-        <div className="max-w-2xl bg-white border border-slate-200 rounded-lg p-6 whitespace-pre-wrap text-sm">
+        <div className="max-w-2xl panel p-6 whitespace-pre-wrap text-sm">
           {kb.rawContext}
         </div>
       )}

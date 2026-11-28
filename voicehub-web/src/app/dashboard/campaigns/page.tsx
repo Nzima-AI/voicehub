@@ -16,7 +16,7 @@ export default async function CampaignsListPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-teal-900">Outbound campaigns</h1>
+        <h1 className="page-title">Outbound campaigns</h1>
         <div className="flex gap-3">
           <Link href="/dashboard/settings/apollo" className="text-sm text-teal-700 font-medium self-center">
             Apollo settings
@@ -32,18 +32,18 @@ export default async function CampaignsListPage() {
           <Link
             key={c.id}
             href={`/dashboard/campaigns/${c.id}`}
-            className="block bg-white border border-slate-200 rounded-lg p-4 hover:border-teal-700"
+            className="block panel p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
           >
             <div className="flex items-center justify-between">
               <div>
-                <span className="font-semibold text-teal-900">{c.name}</span>
-                <span className="text-sm text-slate-400 ml-2">{c.agent.name} · {c._count.leads} leads</span>
+                <span className="panel-title">{c.name}</span>
+                <span className="text-sm text-ink-muted ml-2">{c.agent.name} · {c._count.leads} leads</span>
               </div>
               <StatusBadge status={c.status} />
             </div>
           </Link>
         ))}
-        {campaigns.length === 0 && <p className="text-slate-400 text-sm">No campaigns yet.</p>}
+        {campaigns.length === 0 && <p className="text-ink-muted text-sm">No campaigns yet.</p>}
       </div>
     </div>
   );
@@ -51,7 +51,7 @@ export default async function CampaignsListPage() {
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    DRAFT: 'bg-slate-100 text-slate-500',
+    DRAFT: 'bg-slate-100 text-ink-muted',
     RUNNING: 'bg-green-100 text-green-700',
     PAUSED: 'bg-amber-100 text-amber-700',
     COMPLETED: 'bg-blue-100 text-blue-700',

@@ -24,8 +24,8 @@ export default async function NewCampaignPage() {
   if (!apolloConnection) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-teal-900 mb-4">New campaign</h1>
-        <p className="text-slate-600">
+        <h1 className="page-title mb-4">New campaign</h1>
+        <p className="text-ink-soft">
           Connect your Apollo.io account first —{' '}
           <a href="/dashboard/settings/apollo" className="text-teal-700 font-medium">go to Settings</a>.
         </p>
@@ -36,8 +36,8 @@ export default async function NewCampaignPage() {
   if (agents.length === 0 || numbers.length === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-teal-900 mb-4">New campaign</h1>
-        <p className="text-slate-600">
+        <h1 className="page-title mb-4">New campaign</h1>
+        <p className="text-ink-soft">
           You need at least one active agent and one phone number before creating a campaign.
         </p>
       </div>
@@ -86,7 +86,7 @@ export default async function NewCampaignPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-6">New outbound campaign</h1>
+      <h1 className="page-title mb-6">New outbound campaign</h1>
       <CampaignLeadPicker
         action={createCampaign}
         agents={agents.map((a) => ({ id: a.id, name: a.name }))}

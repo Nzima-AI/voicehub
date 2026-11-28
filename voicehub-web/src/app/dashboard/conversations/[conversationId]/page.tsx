@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { ArrowLeft, Robot, User, UserCircle, Ticket } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
-import { hasRole } from '@/lib/rbac';
+import { getWorkspace } from '@/lib/workspace';
 import { sendWhatsappMessage } from '@/lib/whatsapp';
 import { ChatTurn, trimTurns } from '@/lib/textChatEngine';
 import { handOffConversation } from '@/lib/handoff';
+import { logActivity } from '@/lib/activity';
 import { ConversationStatusBadge, contactLabel } from '@/components/ConversationStatusBadge';
+import ReplyBox from '@/components/ReplyBox';
 
 export default async function ConversationPage({
   params,
@@ -17,30 +18,31 @@ export default async function ConversationPage({
   params: { conversationId: string };
   searchParams: { error?: string };
 }) {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
-  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
-  const canManage = hasRole(role, 'AGENT_MANAGER');
+  const ws = await getWorkspace();
+  const { accountId } = ws;
+  const canManage = ws.can('AGENT_MANAGER');
   const path = `/dashboard/conversations/${params.conversationId}`;
 
-  const conversation = await db.conversation.findFirst({
-    where: { id: params.conversationId, accountId }, // scoped — can't open another tenant's thread
-    include: {
-      agent: { select: { name: true } },
-      tickets: { orderBy: { createdAt: 'desc' } },
-    },
-  });
+  const [conversation, savedReplies] = await Promise.all([
+    db.conversation.findFirst({
+      where: { id: params.conversationId, accountId }, // scoped — can't open another tenant's thread
+      include: { agent: { select: { id: true, name: true } }, tickets: { orderBy: { createdAt: 'desc' } } },
+    }),
+    db.savedReply.findMany({ where: { accountId }, orderBy: { title: 'asc' }, select: { id: true, title: true, body: true } }),
+  ]);
   if (!conversation) notFound();
 
   const turns = (conversation.turns as unknown as ChatTurn[]) ?? [];
+  const contact = contactLabel(conversation.channel, conversation.externalContactId);
 
   async function sendReply(formData: FormData) {
     'use server';
-    if (!canManage) throw new Error('Insufficient permissions.');
+    const w = await getWorkspace();
+    if (!w.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
     const text = String(formData.get('text') ?? '').trim();
     if (!text) return;
 
-    const current = await db.conversation.findFirst({ where: { id: params.conversationId, accountId } });
+    const current = await db.conversation.findFirst({ where: { id: params.conversationId, accountId: w.accountId } });
     if (!current) notFound();
 
     if (current.channel === 'WHATSAPP') {
@@ -55,7 +57,7 @@ export default async function ConversationPage({
 
     // Replying takes the thread off the AI if it wasn't already.
     if (current.status !== 'HUMAN') {
-      await handOffConversation({ conversationId: current.id, accountId, reason: 'Staff joined the conversation' });
+      await handOffConversation({ conversationId: current.id, accountId: w.accountId, reason: 'Staff joined the conversation' });
     }
 
     const updated = trimTurns([
@@ -63,24 +65,27 @@ export default async function ConversationPage({
       { role: 'staff', text, t: Date.now() },
     ]);
     await db.conversation.update({ where: { id: current.id }, data: { turns: updated as any } });
+    await logActivity(w.accountId, w.email, 'conversation_reply', { contact: current.externalContactId });
     revalidatePath(path);
   }
 
   async function setStatus(formData: FormData) {
     'use server';
-    if (!canManage) throw new Error('Insufficient permissions.');
+    const w = await getWorkspace();
+    if (!w.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
     const status = String(formData.get('status'));
     if (status !== 'AI' && status !== 'CLOSED') return;
 
-    await db.conversation.updateMany({ where: { id: params.conversationId, accountId }, data: { status } });
+    await db.conversation.updateMany({ where: { id: params.conversationId, accountId: w.accountId }, data: { status } });
     if (status === 'CLOSED') {
       await db.supportTicket.updateMany({
-        where: { conversationId: params.conversationId, accountId, status: { not: 'RESOLVED' } },
+        where: { conversationId: params.conversationId, accountId: w.accountId, status: { not: 'RESOLVED' } },
         data: { status: 'RESOLVED' },
       });
     }
+    await logActivity(w.accountId, w.email, status === 'CLOSED' ? 'conversation_closed' : 'conversation_returned_to_ai', { contact: params.conversationId });
     revalidatePath(path);
-    revalidatePath('/dashboard/conversations');
+    revalidatePath('/dashboard', 'layout');
   }
 
   const errorText =
@@ -91,83 +96,96 @@ export default async function ConversationPage({
         : null;
 
   return (
-    <div className="max-w-3xl">
-      <Link href="/dashboard/conversations" className="text-sm text-slate-500 hover:underline">← Conversations</Link>
+    <div className="max-w-5xl">
+      <Link href="/dashboard/conversations" className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={14} />Conversations</Link>
 
-      <div className="flex items-start justify-between mt-2 mb-6 gap-4">
+      <div data-rise className="mb-6 mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-teal-900">{contactLabel(conversation.channel, conversation.externalContactId)}</h1>
-          <div className="text-sm text-slate-500 mt-1">
-            {conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} · {conversation.agent.name} ·{' '}
+          <h1 className="page-title">{contact}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <span>{conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'}</span>·
+            <Link href={`/dashboard/agents/${conversation.agent.id}`} className="link">{conversation.agent.name}</Link>·
             <ConversationStatusBadge status={conversation.status} />
           </div>
-          {conversation.status === 'HUMAN' && conversation.handoffReason && (
-            <div className="text-sm text-amber-700 mt-2">Handed over: {conversation.handoffReason}</div>
-          )}
         </div>
-
         {canManage && (
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-2">
             {conversation.status === 'HUMAN' && (
-              <form action={setStatus}>
-                <input type="hidden" name="status" value="AI" />
-                <button className="text-sm border border-slate-300 rounded-md px-3 py-1.5">Hand back to AI</button>
-              </form>
+              <form action={setStatus}><input type="hidden" name="status" value="AI" /><button className="btn-ghost btn-sm"><Robot size={14} />Hand back to AI</button></form>
             )}
             {conversation.status !== 'CLOSED' && (
-              <form action={setStatus}>
-                <input type="hidden" name="status" value="CLOSED" />
-                <button className="text-sm border border-slate-300 rounded-md px-3 py-1.5">Close</button>
-              </form>
+              <form action={setStatus}><input type="hidden" name="status" value="CLOSED" /><button className="btn-ghost btn-sm">Close</button></form>
             )}
           </div>
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3 mb-4">
-        {turns.map((t, i) => (
-          <div key={i} className={t.role === 'user' ? 'text-left' : 'text-right'}>
-            <div className="text-xs text-slate-400 mb-0.5">
-              {t.role === 'user' ? 'Customer' : t.role === 'staff' ? 'Team' : 'AI agent'} ·{' '}
-              {new Date(t.t).toLocaleString('en-ZA')}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.7fr_1fr]">
+        <div className="space-y-4">
+          {conversation.status === 'HUMAN' && conversation.handoffReason && (
+            <div data-rise className="flex items-start gap-3 rounded-2xl border border-orange-500/30 bg-orange-50 px-4 py-3 text-sm">
+              <UserCircle size={20} className="mt-px shrink-0 text-orange-600" />
+              <div><span className="font-medium">Waiting for your team.</span> <span className="text-ink-soft">{conversation.handoffReason}</span></div>
             </div>
-            <div
-              className={`inline-block max-w-[80%] text-sm px-3 py-2 rounded-lg whitespace-pre-wrap text-left ${
-                t.role === 'user' ? 'bg-slate-100' : t.role === 'staff' ? 'bg-teal-900 text-white' : 'bg-blue-50'
-              }`}
-            >
-              {t.text}
+          )}
+
+          <section data-rise className="panel space-y-4 p-5">
+            {turns.map((t, i) => {
+              const mine = t.role !== 'user';
+              return (
+                <div key={i} className={`flex gap-2.5 ${mine ? 'flex-row-reverse' : ''}`}>
+                  <span className={`mt-5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${t.role === 'user' ? 'bg-canvas text-ink-soft' : t.role === 'staff' ? 'bg-orange-500 text-teal-950' : 'bg-teal-900 text-white'}`}>
+                    {t.role === 'user' ? <User size={14} /> : t.role === 'staff' ? <UserCircle size={15} /> : <Robot size={14} />}
+                  </span>
+                  <div className={`max-w-[78%] ${mine ? 'text-right' : ''}`}>
+                    <div className="mb-1 text-xs text-ink-muted">
+                      {t.role === 'user' ? 'Customer' : t.role === 'staff' ? 'Your team' : conversation.agent.name} · {new Date(t.t).toLocaleString('en-ZA', { timeStyle: 'short', dateStyle: 'short', timeZone: 'Africa/Johannesburg' })}
+                    </div>
+                    <div className={`inline-block whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-left text-[15px] leading-relaxed ${
+                      t.role === 'user' ? 'rounded-tl-md bg-canvas' : t.role === 'staff' ? 'rounded-tr-md bg-teal-900 text-white' : 'rounded-tr-md bg-teal-50'
+                    }`}>
+                      {t.text}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {turns.length === 0 && <div className="text-sm text-ink-muted">No messages yet.</div>}
+          </section>
+
+          {errorText && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorText}</div>}
+
+          {canManage && (
+            <div data-rise>
+              <ReplyBox
+                action={sendReply}
+                savedReplies={savedReplies}
+                placeholder={conversation.status === 'HUMAN' ? 'Reply to the customer…' : 'Replying pauses the AI on this thread…'}
+              />
             </div>
-          </div>
-        ))}
-        {turns.length === 0 && <div className="text-sm text-slate-400">No messages yet.</div>}
-      </div>
+          )}
+        </div>
 
-      {errorText && <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-md p-3 mb-3">{errorText}</div>}
-
-      {canManage && (
-        <form action={sendReply} className="flex gap-2 mb-8">
-          <textarea
-            name="text" required rows={2}
-            className="flex-1 border border-slate-300 rounded-md px-3 py-2 text-sm"
-            placeholder={conversation.status === 'HUMAN' ? 'Reply to the customer…' : 'Replying pauses the AI on this thread…'}
-          />
-          <button type="submit" className="bg-teal-900 text-white rounded-md px-5 py-2 text-sm font-medium self-end">Send</button>
-        </form>
-      )}
-
-      {conversation.tickets.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-slate-700 mb-2">Tickets from this conversation</h2>
-          <ul className="text-sm space-y-1">
+        <aside data-rise className="panel h-fit p-5">
+          <h2 className="panel-title">Tickets</h2>
+          <ul className="mt-3 space-y-2">
             {conversation.tickets.map((t) => (
-              <li key={t.id} className="text-slate-600">
-                {t.subject} <span className="text-xs text-slate-400">· {t.status.replace('_', ' ')}</span>
+              <li key={t.id} className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5 text-sm">
+                <Ticket size={16} className="mt-0.5 shrink-0 text-ink-muted" />
+                <div className="min-w-0">
+                  <div className="font-medium">{t.subject}</div>
+                  <div className="text-xs text-ink-muted">{t.priority.toLowerCase()} · {t.status.replace('_', ' ').toLowerCase()}</div>
+                </div>
               </li>
             ))}
+            {conversation.tickets.length === 0 && <li className="text-sm text-ink-muted">No tickets from this conversation.</li>}
           </ul>
-        </div>
-      )}
+          <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-ink-muted">Started</dt><dd>{conversation.createdAt.toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg' })}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink-muted">Messages</dt><dd className="tabular-nums">{turns.length}</dd></div>
+          </dl>
+        </aside>
+      </div>
     </div>
   );
 }

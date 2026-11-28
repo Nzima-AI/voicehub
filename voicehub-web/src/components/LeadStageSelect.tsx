@@ -16,7 +16,7 @@ export default function LeadStageSelect({
         name="stage"
         defaultValue={currentStage}
         onChange={(e) => e.target.form?.requestSubmit()}
-        className="border border-slate-300 rounded-md px-2 py-1 text-xs"
+        className="border px-2 py-1 text-xs"
       >
         <option value="new">New</option>
         <option value="contacted">Contacted</option>

@@ -55,9 +55,9 @@ export default function NumberBuyer({ agents }: { agents: AgentOption[] }) {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-5">
-      <h2 className="font-semibold text-teal-900 mb-1">Buy a new number</h2>
-      <p className="text-xs text-slate-400 mb-3">
+    <div className="panel p-5">
+      <h2 className="panel-title mb-1">Buy a new number</h2>
+      <p className="text-xs text-ink-muted mb-3">
         Purchased directly through Twilio and configured automatically — no manual console step needed.
       </p>
 
@@ -65,18 +65,18 @@ export default function NumberBuyer({ agents }: { agents: AgentOption[] }) {
         <input
           placeholder="Area code (optional, e.g. 11 for Johannesburg)" value={areaCode}
           onChange={(e) => setAreaCode(e.target.value)}
-          className="border border-slate-300 rounded-md px-3 py-2 text-sm flex-1"
+          className="border px-3 py-2 text-sm flex-1"
         />
         <select
           value={agentId} onChange={(e) => setAgentId(e.target.value)}
-          className="border border-slate-300 rounded-md px-3 py-2 text-sm"
+          className="border px-3 py-2 text-sm"
         >
           <option value="">No agent yet (assign later)</option>
           {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <button
           type="button" onClick={search} disabled={loading}
-          className="bg-teal-900 text-white rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="btn-primary disabled:opacity-50"
         >
           {loading ? 'Searching...' : 'Search'}
         </button>
@@ -85,11 +85,11 @@ export default function NumberBuyer({ agents }: { agents: AgentOption[] }) {
       {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
 
       {results.length > 0 && (
-        <div className="border border-slate-100 rounded-md divide-y divide-slate-50">
+        <div className="border border-line rounded-md divide-y divide-slate-50">
           {results.map((n) => (
             <div key={n.phoneNumber} className="flex items-center justify-between p-2 text-sm">
               <span className="font-mono">{n.phoneNumber}</span>
-              <span className="text-slate-400">{n.locality ?? n.friendlyName}</span>
+              <span className="text-ink-muted">{n.locality ?? n.friendlyName}</span>
               <button
                 type="button" onClick={() => buy(n.phoneNumber)} disabled={purchasing === n.phoneNumber}
                 className="bg-orange-500 text-white text-xs rounded-md px-3 py-1 disabled:opacity-50"

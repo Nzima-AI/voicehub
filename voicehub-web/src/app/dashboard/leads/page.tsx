@@ -33,14 +33,14 @@ export default async function LeadsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-teal-900 mb-2">Leads</h1>
-      <p className="text-sm text-slate-500 mb-6">
-        Saved automatically by any agent using the <code className="bg-slate-100 px-1 rounded">create_lead</code> tool
+      <h1 className="page-title mb-2">Leads</h1>
+      <p className="text-sm text-ink-muted mb-6">
+        Saved automatically by any agent using the <code className="rounded bg-white px-1 font-mono text-[13px]">create_lead</code> tool
         — enabled by default on the Sales/Outbound agent template, or add it under any agent's Tools page.
       </p>
 
-      <table className="w-full text-sm bg-white rounded-lg overflow-hidden border border-slate-200">
-        <thead className="bg-slate-100 text-left">
+      <table className="data-table">
+        <thead>
           <tr>
             <th className="p-3">Name</th>
             <th className="p-3">Phone</th>
@@ -52,11 +52,11 @@ export default async function LeadsPage() {
         </thead>
         <tbody>
           {leads.map((lead) => (
-            <tr key={lead.id} className="border-t border-slate-100">
+            <tr key={lead.id} className="border-t border-line">
               <td className="p-3">{lead.name ?? '—'}</td>
               <td className="p-3 font-mono">{lead.phone ?? '—'}</td>
-              <td className="p-3 text-slate-500 max-w-xs truncate">{lead.notes ?? '—'}</td>
-              <td className="p-3 text-slate-400">{lead.call?.agent?.name ?? '—'}</td>
+              <td className="p-3 text-ink-muted max-w-xs truncate">{lead.notes ?? '—'}</td>
+              <td className="p-3 text-ink-muted">{lead.call?.agent?.name ?? '—'}</td>
               <td className="p-3">
                 {canManage ? (
                   <LeadStageSelect leadId={lead.id} currentStage={lead.stage} action={updateStage} />
@@ -64,11 +64,11 @@ export default async function LeadsPage() {
                   <StageBadge stage={lead.stage} />
                 )}
               </td>
-              <td className="p-3 text-slate-400 text-xs">{lead.createdAt.toLocaleString('en-ZA')}</td>
+              <td className="p-3 text-ink-muted text-xs">{lead.createdAt.toLocaleString('en-ZA')}</td>
             </tr>
           ))}
           {leads.length === 0 && (
-            <tr><td colSpan={6} className="p-3 text-slate-400">No leads yet.</td></tr>
+            <tr><td colSpan={6} className="p-3 text-ink-muted">No leads yet.</td></tr>
           )}
         </tbody>
       </table>
@@ -78,7 +78,7 @@ export default async function LeadsPage() {
 
 function StageBadge({ stage }: { stage: string }) {
   const styles: Record<string, string> = {
-    new: 'bg-slate-100 text-slate-500',
+    new: 'bg-slate-100 text-ink-muted',
     contacted: 'bg-blue-100 text-blue-700',
     qualified: 'bg-amber-100 text-amber-700',
     won: 'bg-green-100 text-green-700',
