@@ -1,0 +1,192 @@
+/*
+ * VoiceHub landing page motion (GSAP + ScrollTrigger), added on top of the
+ * design kit's own layer (hero entrance, card loops, the liquid headline).
+ * Everything here is skipped under reduced motion, so the page stays whole.
+ */
+(function () {
+  if (!window.gsap || !window.ScrollTrigger) return;
+  const gsap = window.gsap;
+  gsap.registerPlugin(window.ScrollTrigger);
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  document.documentElement.classList.add('vh-motion');
+  if (reduce) return;
+
+  const ease = 'power3.out';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  // Wrap each word of an element in a mask, keeping inner spans (the grey run-on).
+  function splitWords(el) {
+    if (el.dataset.vhSplit) return $$('.vh-w > span', el);
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach((child) => {
+        if (child.nodeType === 3) {
+          const parts = child.textContent.split(/(\s+)/);
+          const frag = document.createDocumentFragment();
+          parts.forEach((p) => {
+            if (!p) return;
+            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
+            const outer = document.createElement('span');
+            outer.className = 'vh-w';
+            const inner = document.createElement('span');
+            inner.textContent = p;
+            outer.appendChild(inner);
+            frag.appendChild(outer);
+          });
+          child.replaceWith(frag);
+        } else if (child.nodeType === 1) {
+          walk(child);
+        }
+      });
+    };
+    walk(el);
+    el.dataset.vhSplit = '1';
+    return $$('.vh-w > span', el);
+  }
+
+  const reveal = (targets, vars, trigger) =>
+    gsap.from(targets, {
+      y: 28, opacity: 0, duration: 0.9, ease, stagger: 0.08,
+      ...vars,
+      scrollTrigger: { trigger: trigger || targets[0] || targets, start: 'top 82%', once: true },
+    });
+
+  /* ---------- hero: the skyline backdrop, the call panel, a cursor glow ---------- */
+  const hero = $('.hero');
+  const backdrop = $('.vh-backdrop img');
+  if (hero && backdrop) {
+    gsap.fromTo(backdrop, { scale: 1.14, opacity: 0 }, { scale: 1.04, opacity: 0.34, duration: 2.4, ease: 'power2.out' });
+    gsap.to('.vh-backdrop', { yPercent: 14, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
+    if (finePointer) {
+      const bx = gsap.quickTo(backdrop, 'x', { duration: 1.6, ease: 'power3' });
+      const by = gsap.quickTo(backdrop, 'y', { duration: 1.6, ease: 'power3' });
+      hero.addEventListener('pointermove', (e) => {
+        const r = hero.getBoundingClientRect();
+        bx(((e.clientX - r.left) / r.width - 0.5) * -22);
+        by(((e.clientY - r.top) / r.height - 0.5) * -14);
+      });
+    }
+  }
+  const media = $('.hero__media');
+  if (media) {
+    gsap.from(media, { y: 40, opacity: 0, rotateX: 8, transformPerspective: 1200, transformOrigin: '50% 100%', duration: 1.3, ease: 'power4.out', delay: 0.35 });
+    gsap.to(media, { yPercent: -6, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
+  }
+  const float = $('.ly-float');
+  if (float) {
+    gsap.from(float, { x: -30, y: 20, opacity: 0, scale: 0.92, duration: 1, ease: 'back.out(1.6)', delay: 1.15 });
+    gsap.to(float, { y: -8, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.2 });
+  }
+  const glow = $('.vh-glow');
+  if (hero && glow && finePointer) {
+    const gx = gsap.quickTo(glow, 'x', { duration: 0.9, ease: 'power3' });
+    const gy = gsap.quickTo(glow, 'y', { duration: 0.9, ease: 'power3' });
+    hero.addEventListener('pointerenter', () => gsap.to(glow, { opacity: 1, duration: 0.6 }));
+    hero.addEventListener('pointerleave', () => gsap.to(glow, { opacity: 0, duration: 0.8 }));
+    hero.addEventListener('pointermove', (e) => {
+      const r = hero.getBoundingClientRect();
+      gx(e.clientX - r.left - 300);
+      gy(e.clientY - r.top - 300);
+    });
+  }
+
+  /* ---------- the nav gains a soft blur once the page moves ---------- */
+  const nav = $('header.nav');
+  if (nav) {
+    window.ScrollTrigger.create({
+      start: 40,
+      onUpdate: (self) => nav.classList.toggle('vh-scrolled', self.scroll() > 40),
+    });
+  }
+
+  /* ---------- section headings: word by word ---------- */
+  $$('main section:not(.hero) h2, footer.closing h2').forEach((h) => {
+    if (h.classList.contains('mo-lt__type')) return; // the liquid headline has its own moment
+    const words = splitWords(h);
+    gsap.from(words, {
+      yPercent: 110, duration: 0.9, ease: 'power4.out', stagger: 0.045,
+      scrollTrigger: { trigger: h, start: 'top 85%', once: true },
+    });
+  });
+  const liquid = $('.mo-lt__type');
+  if (liquid) {
+    gsap.from(liquid, { y: 60, opacity: 0, letterSpacing: '0.02em', duration: 1.4, ease: 'power4.out', scrollTrigger: { trigger: liquid, start: 'top 85%', once: true } });
+  }
+
+  /* ---------- lines and blocks under the headings ---------- */
+  $$('main section:not(.hero) .section-head > p, #inbox .stack-4, #integrations .stack-6 > :not(h2), #questions .span-5 > :not(h2), footer.closing .section-head > p').forEach((el) =>
+    reveal(el, { y: 18, duration: 0.8, delay: 0.15 }, el)
+  );
+
+  /* ---------- the inbox window rises and tilts into place ---------- */
+  const app = $('.app.ui');
+  if (app) {
+    gsap.fromTo(app,
+      { rotateX: 14, y: 80, scale: 0.94, opacity: 0.4, transformPerspective: 1400, transformOrigin: '50% 0%' },
+      { rotateX: 0, y: 0, scale: 1, opacity: 1, ease: 'none', scrollTrigger: { trigger: app, start: 'top 95%', end: 'top 45%', scrub: 0.8 } });
+  }
+
+  /* ---------- cards, channels, diagram, plans, questions ---------- */
+  const groups = [
+    ['#features .grid', '.card'],
+    ['.channel-row', 'li'],
+    ['#pricing .grid', '.card--plan'],
+    ['.faq', '.faq__item'],
+    ['.closing__links .grid', ':scope > div'],
+  ];
+  groups.forEach(([parentSel, childSel]) => {
+    $$(parentSel).forEach((parent) => {
+      const kids = $$(childSel, parent);
+      if (kids.length) reveal(kids, { y: 40, stagger: 0.12, duration: 1 }, parent);
+    });
+  });
+  const diagram = $('#integrations .frame--split');
+  if (diagram) {
+    gsap.from(diagram, { scale: 0.92, opacity: 0, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: diagram, start: 'top 82%', once: true } });
+  }
+  const faqPic = $('.faq-code');
+  if (faqPic) reveal(faqPic, { y: 30, scale: 0.97, duration: 1 }, faqPic);
+  const bigBtn = $('.closing__cta .btn--xl');
+  if (bigBtn) {
+    gsap.from(bigBtn, { scaleX: 0.6, opacity: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: bigBtn, start: 'top 90%', once: true } });
+  }
+
+  /* ---------- prices count up once ---------- */
+  $$('#pricing .price .t-stat').forEach((el) => {
+    const final = el.textContent;
+    const n = Number(final.replace(/[^\d]/g, ''));
+    if (!n) return;
+    const obj = { v: 0 };
+    gsap.to(obj, {
+      v: n, duration: 1.4, ease: 'power2.out',
+      scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+      onUpdate: () => { el.textContent = 'R' + Math.round(obj.v).toLocaleString('en-US'); },
+      onComplete: () => { el.textContent = final; },
+    });
+  });
+
+  /* ---------- hover: a light that follows the pointer, and a slight tilt ---------- */
+  if (finePointer) {
+    $$('#features .card .panel, .card--plan, .app.ui, #integrations .frame--split, .faq-code').forEach((el) => {
+      el.classList.add('vh-spot');
+      const tilt = el.matches('.app.ui') ? 2 : 5;
+      const rx = gsap.quickTo(el, 'rotateX', { duration: 0.6, ease: 'power3' });
+      const ry = gsap.quickTo(el, 'rotateY', { duration: 0.6, ease: 'power3' });
+      gsap.set(el, { transformPerspective: 1000 });
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        el.style.setProperty('--mx', `${px * 100}%`);
+        el.style.setProperty('--my', `${py * 100}%`);
+        rx((0.5 - py) * tilt);
+        ry((px - 0.5) * tilt);
+      });
+      el.addEventListener('pointerleave', () => { rx(0); ry(0); });
+    });
+  }
+
+  // Fonts and images change heights after load; keep the triggers honest.
+  window.addEventListener('load', () => window.ScrollTrigger.refresh());
+})();

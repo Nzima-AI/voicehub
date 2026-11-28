@@ -1,0 +1,20 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f167206142.jpg",
+   "files": [
+    "photo-f167206142-500.jpg",
+    "photo-f167206142-960.jpg",
+    "photo-f167206142.jpg"
+   ],
+   "id": "f167206142",
+   "alt": "Johannesburg-city-skyline-night",
+   "by": "Frankbel",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Johannesburg-city-skyline-night.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

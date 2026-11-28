@@ -76,6 +76,28 @@
     .app > .app__pane--list { display: none; }
     .app > .app__pane + .app__pane { border-top: 0; }
   }
+  /* hero backdrop: the Johannesburg skyline, faint, fading into the page so the words stay first */
+  .hero { position: relative; isolation: isolate; overflow: hidden; }
+  .vh-backdrop { position: absolute; inset: -6% 0 0; z-index: 0; pointer-events: none; }
+  .vh-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; opacity: .34; filter: saturate(.75) blur(.5px); will-change: transform; }
+  .vh-backdrop::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, var(--p-bg) 0%, rgba(6,26,27,.78) 34%, rgba(6,26,27,.25) 70%, rgba(6,26,27,.55) 100%), linear-gradient(180deg, rgba(6,26,27,.55) 0%, transparent 30%, transparent 62%, var(--p-bg) 100%); }
+  .vh-glow { position: absolute; left: 0; top: 0; z-index: 0; width: 600px; height: 600px; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(closest-side, rgba(242,146,74,.16), rgba(242,146,74,.05) 55%, transparent 72%); }
+  .hero > .wrap { position: relative; z-index: 1; }
+  /* section headings reveal word by word */
+  .vh-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+  .vh-w > span { display: inline-block; will-change: transform; }
+  /* a light that follows the pointer across cards and frames */
+  .vh-spot { position: relative; }
+  .vh-spot::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.12), transparent 60%); }
+  .vh-spot:hover::before { opacity: 1; }
+  .card--plan.vh-spot:hover { border-color: rgba(242,146,74,.45); }
+  /* the nav once the page has moved */
+  header.nav { transition: background-color .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
+  header.nav.vh-scrolled { background-color: rgba(6,26,27,.72); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 10px 30px -20px rgba(0,0,0,.6); }
+  @media (prefers-reduced-motion: reduce) { .vh-glow { display: none; } }
   /* the split's float card hides where it would sit on the call's panel */
   @media (min-width: 1024px) and (max-width: 1279px) { .hero--split .ly-float { display: none; } }
   /* the plans' channel icons and the statement's three channels */
@@ -126,6 +148,10 @@
 
 <main id="top">
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="vh-backdrop" aria-hidden="true">
+      <img src="/landing/assets/img/photo-f167206142.jpg" srcset="/landing/assets/img/photo-f167206142-960.jpg 960w, /landing/assets/img/photo-f167206142.jpg 1280w" sizes="100vw" alt="" fetchpriority="high" decoding="async" data-source="stand-in" data-subject="Johannesburg skyline at night">
+    </div>
+    <div class="vh-glow" aria-hidden="true"></div>
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>From R499 a month, 300 call minutes included</p>
@@ -489,6 +515,7 @@
       <div class="footer__legal">
         <span>&copy; 2026 Nzima AI Solutions</span>
         <span>Product names and logos are trademarks of their owners</span>
+        <a class="credits" href="https://commons.wikimedia.org/wiki/File:Johannesburg-city-skyline-night.jpg">Skyline photograph by Frankbel via Wikimedia Commons, CC BY-SA 4.0</a>
       </div>
     </div>
   </div>
@@ -498,5 +525,8 @@
 <script type="module" src="/landing/assets/motion/motion.js"></script>
 <script type="module" src="/landing/assets/layout/layout.js"></script>
 <script type="module" src="/landing/assets/diagrams/mount.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="/landing/landing-motion.js"></script>
 </body>
 </html>
