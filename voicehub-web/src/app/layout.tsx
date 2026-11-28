@@ -1,9 +1,5 @@
 import type { Metadata } from 'next';
-import { Schibsted_Grotesk, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-
-const text = Schibsted_Grotesk({ subsets: ['latin'], variable: '--font-text', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', weight: ['400', '500'] });
 
 export const metadata: Metadata = {
   title: 'VoiceHub — AI customer service agents',
@@ -11,9 +7,19 @@ export const metadata: Metadata = {
   icons: { icon: '/landing/favicon.svg' },
 };
 
+// Fonts load from Google's stylesheet, the same faces as the landing page.
+// (next/font's build-time Google fetch crashed the Vercel build on these faces.)
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${text.variable} ${mono.variable}`}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

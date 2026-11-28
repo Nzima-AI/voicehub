@@ -5,6 +5,8 @@
 :root {
   --vh-teal: #0b3b3c;
   --vh-orange: #f2924a;
+  --font-text: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 @layer base {
