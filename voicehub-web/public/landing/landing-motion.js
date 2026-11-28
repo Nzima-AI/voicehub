@@ -239,7 +239,7 @@
         .from(words, { y: 16, opacity: 0, duration: 0.7, ease, stagger: 0.06 }, i * 0.12 + 0.35);
     });
   }
-  const bizLine = $('.biz-head p');
+  const bizLine = $('.biz-head > p');
   if (bizLine) reveal(bizLine, { y: 18, duration: 0.8, delay: 0.2 }, bizLine);
 
   /* ---------- the hero's service logos arrive after the buttons ---------- */
@@ -266,6 +266,24 @@
   if (mark) {
     gsap.fromTo(mark, { yPercent: 40, letterSpacing: '-0.1em', opacity: 0 }, { yPercent: 0, letterSpacing: '-0.06em', opacity: 1, ease: 'none',
       scrollTrigger: { trigger: mark, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
+  }
+
+  /* ---------- the page-wide finish: eyebrows, inbox cards, photo notes ---------- */
+  $$('main section:not(.hero) .vh-eyebrow, footer.closing .vh-eyebrow').forEach((el) =>
+    gsap.fromTo(el, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease, scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
+  [['.vh-float--queue', -40, 0, 6], ['.vh-float--handed', 40, 0, -6]].forEach(([sel, x, y, bob]) => {
+    const el = $(sel);
+    if (!el) return;
+    gsap.fromTo(el, { x, y: 20, opacity: 0, scale: 0.92 }, { x: 0, y, opacity: 1, scale: 1, duration: 1, ease: 'back.out(1.6)', delay: 0.5,
+      scrollTrigger: { trigger: '.vh-appwrap', start: 'top 70%', once: true },
+      onComplete: () => gsap.to(el, { y: bob, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 }) });
+  });
+  const inboxAura = $('.vh-appwrap .vh-aura');
+  if (inboxAura) gsap.to(inboxAura, { scale: 1.1, opacity: 0.7, duration: 4.5, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  const notes = $$('.vh-photo-note');
+  if (notes.length) {
+    gsap.fromTo(notes, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease, stagger: 0.14, delay: 0.9, clearProps: 'transform',
+      scrollTrigger: { trigger: '.biz', start: 'top 80%', once: true } });
   }
 
   // Fonts and images change heights after load; keep the triggers honest.

@@ -122,7 +122,7 @@
   .app.ui, .card--plan, #integrations .frame--split, .faq-code, .hero__media { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 30px 80px -40px rgba(0,0,0,.65); }
   /* businesses: four photographs, the words under each */
   .biz-head { align-items: end; }
-  .biz-head p { color: var(--p-ink); opacity: .78; font-size: var(--t-lead); line-height: 1.5; }
+  .biz-head > p { color: var(--p-ink); opacity: .78; font-size: var(--t-lead); line-height: 1.5; }
   .biz { margin-top: var(--s-8); }
   .biz-card { display: grid; gap: 10px; align-content: start; }
   .biz-card__media { position: relative; margin: 0 0 8px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-lg); background: var(--p-surface);
@@ -206,6 +206,53 @@
   @media (max-width: 639px) { .vh-console { min-height: 0; padding: 14px 0; align-items: start; } .vh-call { width: calc(100% - 28px); padding: 14px 16px; border-radius: 18px; } .vh-wave { height: 24px; margin: 10px 0 10px; } .vh-turn:nth-child(n+2), .vh-actions, .vh-float--ticket, .vh-facts { display: none; } .vh-orb { width: 36px; height: 36px; } }
   @media (max-width: 639px) { .hero .vh-mag { display: flex; width: 100%; } .hero .vh-mag .btn { width: 100%; } .vh-pill { font-size: 12.5px; padding: 5px 12px 5px 9px; } }
   @media (prefers-reduced-motion: reduce) { .vh-orb i, .vh-wave i, .vh-call__live i { animation: none; } .vh-wave i { transform: scaleY(.6); } }
+  /* ---- the hero's finish, carried through the page ---- */
+  .vh-accent, .vh-accent .vh-w > span { background-image: linear-gradient(100deg, #f7b27a 0%, #f2924a 45%, #e0703a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .vh-eyebrow { display: inline-flex; align-items: center; gap: 9px; width: fit-content; margin: 0 0 var(--s-5); padding: 5px 13px 5px 10px; border-radius: 999px; font-size: 13px; color: rgba(238,244,242,.78);
+    background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.07); }
+  .vh-eyebrow .vh-pulse { width: 6px; height: 6px; }
+  /* a warm aura behind each section's main visual */
+  .vh-aura { position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(30px);
+    background: radial-gradient(closest-side, rgba(242,146,74,.22), rgba(242,146,74,.06) 55%, transparent 75%); }
+  .vh-appwrap { position: relative; margin-top: var(--s-8); margin-bottom: 26px; display: flex; }
+  .vh-appwrap > .app.ui { margin-top: 0; flex: 1; position: relative; z-index: 1; }
+  .vh-appwrap > .vh-aura { inset: -8% 15% 20%; }
+  .vh-float--queue { left: 40px; bottom: -26px; display: flex; align-items: center; gap: 12px; z-index: 4; }
+  .vh-float__count { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-weight: 500; color: #061a1b; background: linear-gradient(150deg, #f7b27a, #f2924a); }
+  .vh-float--handed { right: 48px; top: -34px; width: 250px; z-index: 4; }
+  
+  @media (max-width: 1023px) { .vh-float--queue, .vh-float--handed { display: none; } }
+  /* features: the card grounds in the hero's teal, a glow under each panel */
+  #features .panel { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 30px 70px -40px rgba(0,0,0,.8); }
+  #features .card h3 { font-weight: 500; }
+  /* channels: the big statement sits on a warm glow */
+  #channels .wrap { position: relative; }
+  #channels .wrap::before { content: ""; position: absolute; left: -10%; top: -10%; width: 70%; height: 80%; z-index: -1; pointer-events: none; border-radius: 50%; filter: blur(40px);
+    background: radial-gradient(closest-side, rgba(242,146,74,.14), transparent 75%); }
+  /* businesses: a glass note on each photograph */
+  .vh-photo-note { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px;
+    font-size: 12.5px; line-height: 1.35; color: #eef4f2; background: rgba(6,26,27,.62); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .vh-photo-note i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--p-accent); box-shadow: 0 0 10px var(--p-accent); }
+  .biz-card:hover .vh-photo-note { transform: translateY(-4px); }
+  /* integrations: the diagram on a glow, behind glass */
+  #integrations .frame--split { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.08), 0 40px 90px -45px rgba(0,0,0,.85), 0 0 120px -40px rgba(242,146,74,.35); }
+  /* checked lists, as in the hero */
+  .vh-checks { list-style: none; padding: 0; margin: 0; }
+  .vh-checks li { position: relative; padding-left: 26px; }
+  .vh-checks li::before { content: ""; position: absolute; left: 0; top: .28em; width: 16px; height: 16px; border-radius: 50%; background: rgba(242,146,74,.14); box-shadow: inset 0 0 0 1px rgba(242,146,74,.42); }
+  .vh-checks li::after { content: ""; position: absolute; left: 6px; top: calc(.28em + 3.5px); width: 4px; height: 7px; border: solid var(--p-accent); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  /* pricing: the recommended plan on a glow, its tag as a pill */
+  .card--plan > .vh-plan-tag { display: inline-flex; width: fit-content; margin: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #061a1b !important; background: linear-gradient(120deg, #f7b27a, #f2924a); }
+  .card--plan.is-featured { background: linear-gradient(180deg, rgba(242,146,74,.09), rgba(242,146,74,0) 45%), var(--card, rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px rgba(242,146,74,.55), 0 40px 90px -40px rgba(242,146,74,.4); }
+  /* questions: answers lift a little on hover */
+  .faq__item { transition: transform .35s ease, border-color .35s ease; }
+  .faq__item:hover { transform: translateX(4px); }
+  /* the close: a glass band on a glow */
+  .closing__cta { position: relative; padding: var(--s-8) var(--s-8) var(--s-7); border-radius: 28px; isolation: isolate;
+    background: linear-gradient(160deg, rgba(19,64,65,.55), rgba(6,26,27,.4)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.1); }
+  .closing__cta::before { content: ""; position: absolute; inset: 10% 20% -10%; z-index: -1; border-radius: 50%; filter: blur(50px); background: radial-gradient(closest-side, rgba(242,146,74,.28), transparent 75%); }
+  @media (max-width: 639px) { .closing__cta { padding: var(--s-6) var(--s-5); border-radius: 20px; } }
   /* the split's float card hides where it would sit on the call's panel */
   @media (min-width: 1024px) and (max-width: 1279px) { .hero--split .ly-float { display: none; } }
   /* the plans' channel icons and the statement's three channels */
@@ -321,13 +368,17 @@
   <section class="section" id="inbox" aria-labelledby="inbox-h">
     <div class="wrap">
       <div class="grid">
-        <h2 class="span-5" id="inbox-h">Calls and chats in one inbox</h2>
+        <div class="span-5"><p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>The inbox</p><h2 id="inbox-h">Calls and chats in <span class="vh-accent">one inbox</span></h2></div>
         <div class="span-6 start-7 stack-4">
           <p>Calls, WhatsApp threads and web chats sit side by side. When the agent hands over, the thread waits under Needs a person until your team replies.</p>
           <a class="link" href="#features">See what the agent handles</a>
         </div>
       </div>
-      <div class="ui app fill" role="img" aria-label="The VoiceHub inbox: a list of conversations beside an open thread where the agent raises a refund ticket" data-ui-pause-host>
+      <div class="vh-appwrap fill">
+        <div class="vh-aura" aria-hidden="true"></div>
+        <div class="vh-float vh-float--queue" aria-hidden="true"><span class="vh-float__count">3</span><div><div class="vh-float__title">Need a person</div><div class="vh-float__sub">Oldest waiting 19 minutes</div></div></div>
+        <div class="vh-float vh-float--handed" aria-hidden="true"><div class="vh-float__row"><span class="vh-float__tag"><i></i>Handed to accounts</span><span>1m</span></div><div class="vh-float__title">Pieter van Wyk, double charge</div></div>
+      <div class="ui app" role="img" aria-label="The VoiceHub inbox: a list of conversations beside an open thread where the agent raises a refund ticket" data-ui-pause-host>
         <div class="app__pane app__pane--list">
           <div class="ui ui-panel ui-win" data-ui="window" data-open="With AI" data-work="Working" data-done="Closed">
             <div class="ui-win__bar">
@@ -401,6 +452,7 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
   </section>
 
@@ -408,13 +460,14 @@
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="features-h">What the agent does on its own. <span class="muted">Four jobs it takes off your team.</span></h2>
+          <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>What it does</p>
+          <h2 id="features-h">What the agent does <span class="vh-accent">on its own</span>. <span class="muted">Four jobs it takes off your team.</span></h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6 m-nolift">
             <h3>Answers customers from your FAQs</h3>
             <p>Upload your price list or FAQs and the agent quotes them, naming the document it used.</p>
-            <div class="panel" data-fx="silk-folds" data-fx-seed="21" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#c6d3df","surface":"#d6e0e9","ink":"#25303a","accent":"#7f9fbd","tone":1}'>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="21" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#0f3536","surface":"#1a4c4d","ink":"#eef4f2","accent":"#3b8a86"}'>
               <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:16px" data-ui-loop>
                 <div class="ui ui-panel ui-chat" data-ui="chat">
                   <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Web chat</div><span class="ui-chat__online">Online</span><span class="ui-spacer"></span></div>
@@ -438,7 +491,7 @@
           <article class="card card--row card--open span-6 m-nolift">
             <h3>Turns calls into tickets and leads</h3>
             <p>Complaints become tickets and interested callers become leads, each linked to the call or chat.</p>
-            <div class="panel" data-fx="silk-folds" data-fx-seed="34" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="34" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#0f3536","surface":"#1a4c4d","ink":"#eef4f2","accent":"#3b8a86"}'>
               <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
                 <div class="ui ui-notify" data-ui="notify">
                   <ul class="ui-notify__list" data-notify-list>
@@ -457,7 +510,7 @@
           <article class="card card--row card--open span-6 m-nolift">
             <h3>Keeps to your business hours</h3>
             <p>Outside your hours the agent greets callers with your after-hours message and takes their details.</p>
-            <div class="panel" data-fx="silk-folds" data-fx-seed="47" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}'>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="47" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#0f3536","surface":"#1a4c4d","ink":"#eef4f2","accent":"#3b8a86"}'>
               <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
                 <div class="ui ui-panel ui-toggles" data-ui="toggles">
                   <div class="ui-head">
@@ -479,7 +532,7 @@
           <article class="card card--row card--open span-6 m-nolift">
             <h3>Calls your lead lists</h3>
             <p>Campaigns dial leads inside your calling window and skip every number on your do-not-contact list.</p>
-            <div class="panel" data-fx="silk-folds" data-fx-seed="58" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#c6d3df","surface":"#d6e0e9","ink":"#25303a","accent":"#7f9fbd","tone":1}'>
+            <div class="panel" data-fx="silk-folds" data-fx-seed="58" data-fx-params='{"drift":0}' data-fx-palette='{"bg":"#0f3536","surface":"#1a4c4d","ink":"#eef4f2","accent":"#3b8a86"}'>
               <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
                 <div class="ui ui-panel ui-checks" data-ui="checklist">
                   <div class="ui-checks__head"><div class="ui-title">Spring promotion campaign</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 of 5</div></div>
@@ -517,27 +570,27 @@
   <section class="section" id="businesses" aria-labelledby="businesses-h">
     <div class="wrap">
       <div class="grid biz-head">
-        <h2 class="span-6" id="businesses-h">Built for businesses that live on the phone</h2>
+        <div class="span-6"><p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Who it is for</p><h2 id="businesses-h">Built for businesses that live on <span class="vh-accent">the phone</span></h2></div>
         <p class="span-5 start-8">From a café taking bookings to a guesthouse answering at midnight, the agent learns your prices, hours and policies and answers in your name.</p>
       </div>
       <div class="grid biz">
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"></figure>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"><span class="vh-photo-note" aria-hidden="true"><i></i>Booking request · Sat 19:00, table for 4</span></figure>
             <h3>Cafés and restaurants</h3>
             <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"></figure>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"><span class="vh-photo-note" aria-hidden="true"><i></i>Lead saved · quote for two throws</span></figure>
             <h3>Shops and homeware</h3>
             <p>Checks stock and delivery dates, and saves a lead when someone asks for a quote.</p>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"></figure>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"><span class="vh-photo-note" aria-hidden="true"><i></i>WhatsApp sent · delivery on Thursday</span></figure>
             <h3>Grocers and delis</h3>
             <p>Confirms orders and delivery days on WhatsApp, and hands complaints to your team.</p>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"></figure>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"><span class="vh-photo-note" aria-hidden="true"><i></i>Message taken · 23:40, check-in Friday</span></figure>
             <h3>Guesthouses and lodges</h3>
             <p>Answers late booking calls and takes the guest’s details for the morning.</p>
           </article>
@@ -549,9 +602,10 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-6">
-          <h2 id="integrations-h">Calls run on Twilio, Deepgram and Cartesia</h2>
+          <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Under the hood</p>
+          <h2 id="integrations-h">Calls run on <span class="vh-accent">Twilio, Deepgram and Cartesia</span></h2>
           <p class="t-lead">Calls arrive on a Twilio number. Deepgram turns speech into text, Groq or OpenAI writes the reply, and Cartesia speaks it.</p>
-          <ul class="stack-3">
+          <ul class="stack-3 vh-checks">
             <li>WhatsApp through Meta&rsquo;s Cloud API</li>
             <li>Billing in Rand through PayFast</li>
             <li>Lead lists imported from Apollo</li>
@@ -568,7 +622,8 @@
   <section class="section" id="pricing" aria-labelledby="pricing-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="pricing-h">Pricing. <span class="muted">In Rand, billed monthly through PayFast.</span></h2>
+        <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Plans</p>
+        <h2 id="pricing-h"><span class="vh-accent">Pricing</span>. <span class="muted">In Rand, billed monthly through PayFast.</span></h2>
       </div>
       <div class="grid">
         <article class="card card--plan span-4">
@@ -578,16 +633,17 @@
           <p class="price"><span class="t-stat">R499</span><span class="muted">/ month</span></p>
           <p class="t-small muted">300 call minutes included</p>
           <a class="btn btn--secondary" href="/signup">Get Starter</a>
-          <ul class="stack-2"><li>1 agent</li><li>1 phone number</li><li>Web chat widget</li></ul>
+          <ul class="stack-2 vh-checks"><li>1 agent</li><li>1 phone number</li><li>Web chat widget</li></ul>
         </article>
         <article class="card card--plan span-4 is-featured">
           <div class="plan-icons" aria-label="Channels"><span class="vh-ic" role="img" aria-label="Twilio" style="--ic:url(/landing/assets/icons/twilio.svg)"></span><span class="vh-ic" role="img" aria-label="WhatsApp" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span></div>
+          <p class="vh-plan-tag">Adds WhatsApp</p>
           <h3>Growth</h3>
           <p>For teams answering on WhatsApp too.</p>
           <p class="price"><span class="t-stat">R1,499</span><span class="muted">/ month</span></p>
           <p class="t-small muted">1,500 call minutes included</p>
           <a class="btn btn--primary" href="/signup">Get Growth</a>
-          <ul class="stack-2"><li>3 agents</li><li>WhatsApp channel</li><li>Leads and tickets</li></ul>
+          <ul class="stack-2 vh-checks"><li>3 agents</li><li>WhatsApp channel</li><li>Leads and tickets</li></ul>
         </article>
         <article class="card card--plan span-4">
           <div class="plan-icons" aria-label="Channels"><span class="vh-ic" role="img" aria-label="Twilio" style="--ic:url(/landing/assets/icons/twilio.svg)"></span><span class="vh-ic" role="img" aria-label="WhatsApp" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span></div>
@@ -596,7 +652,7 @@
           <p class="price"><span class="t-stat">R4,999</span><span class="muted">/ month</span></p>
           <p class="t-small muted">6,000 call minutes included</p>
           <a class="btn btn--secondary" href="/signup">Get Business</a>
-          <ul class="stack-2"><li>Unlimited agents</li><li>Warm transfer over SIP</li><li>Outbound campaigns</li></ul>
+          <ul class="stack-2 vh-checks"><li>Unlimited agents</li><li>Warm transfer over SIP</li><li>Outbound campaigns</li></ul>
         </article>
       </div>
       <p class="t-small" style="margin-top:var(--s-6)">Minutes past the allowance cost R0.58 each. Enterprise and reseller plans are priced on request.</p>
@@ -607,6 +663,7 @@
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-4">
+          <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Before you start</p>
           <h2 id="questions-h">Questions</h2>
           <p class="muted">About numbers, handover and your systems.</p>
           <a class="link" href="mailto:hello@nzimasolutions.co.za">Email us</a>
@@ -655,7 +712,8 @@
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">Put an agent on your phone line</h2>
+        <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Free trial</p>
+        <h2 id="close-h">Put an agent on your <span class="vh-accent">phone line</span></h2>
         <p>Free trial, no card needed.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
