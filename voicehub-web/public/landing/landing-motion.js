@@ -74,11 +74,6 @@
     gsap.from(media, { y: 40, opacity: 0, rotateX: 8, transformPerspective: 1200, transformOrigin: '50% 100%', duration: 1.3, ease: 'power4.out', delay: 0.35 });
     gsap.to(media, { yPercent: -6, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
   }
-  const float = $('.ly-float');
-  if (float) {
-    gsap.from(float, { x: -30, y: 20, opacity: 0, scale: 0.92, duration: 1, ease: 'back.out(1.6)', delay: 1.15 });
-    gsap.to(float, { y: -8, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.2 });
-  }
   const glow = $('.vh-glow');
   if (hero && glow && finePointer) {
     const gx = gsap.quickTo(glow, 'x', { duration: 0.9, ease: 'power3' });
@@ -91,6 +86,52 @@
       gy(e.clientY - r.top - 300);
     });
   }
+
+  /* ---------- hero console: the call plays out, then starts again ---------- */
+  const consoleEl = $('.vh-console');
+  if (consoleEl) {
+    const timer = $('[data-vh-timer]');
+    if (timer) {
+      let secs = 102;
+      setInterval(() => { secs++; timer.textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`; }, 1000);
+    }
+    const turns = $$('.vh-turn', consoleEl);
+    const actions = $$('.vh-actions li', consoleEl);
+    const texts = turns.map((t) => $('p', t).textContent);
+    const type = (el, text, dur) => {
+      const o = { n: 0 };
+      return gsap.to(o, { n: text.length, duration: dur, ease: 'none', onUpdate: () => { el.textContent = text.slice(0, Math.round(o.n)); } });
+    };
+    const play = () => {
+      const tl = gsap.timeline({ delay: 0.4, onComplete: () => gsap.delayedCall(3.2, reset) });
+      turns.forEach((t, i) => {
+        const p = $('p', t);
+        tl.fromTo(t, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease }, i === 0 ? 0 : '+=0.35');
+        if (t.classList.contains('vh-turn--agent')) {
+          tl.add(() => { p.textContent = ''; }, '<').add(type(p, texts[i], texts[i].length / 42), '<0.1');
+          const act = i === 1 ? [actions[0]] : i === 3 ? [actions[1], actions[2]] : [];
+          act.forEach((a2, k) => tl.fromTo(a2, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2)' }, k === 0 ? '-=0.2' : '+=0.25'));
+        }
+      });
+    };
+    const reset = () => {
+      gsap.to([...turns, ...actions], { opacity: 0, duration: 0.5, onComplete: play });
+    };
+    // first time: start from an empty conversation once the hero has arrived
+    gsap.set([...turns, ...actions], { opacity: 0 });
+    gsap.delayedCall(1.4, play);
+  }
+  const ticket = $('.vh-float--ticket'), lead = $('.vh-float--lead');
+  if (ticket) {
+    gsap.fromTo(ticket, { x: -30, y: 20, opacity: 0, scale: 0.92 }, { x: 0, y: 0, opacity: 1, scale: 1, duration: 1, ease: 'back.out(1.6)', delay: 1.6 });
+    gsap.to(ticket, { y: -8, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.7 });
+  }
+  if (lead) {
+    gsap.fromTo(lead, { x: 30, y: -10, opacity: 0, scale: 0.92 }, { x: 0, y: 0, opacity: 1, scale: 1, duration: 1, ease: 'back.out(1.6)', delay: 2.1 });
+    gsap.to(lead, { y: 8, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 3.2 });
+  }
+  const aura = $('.vh-console__aura');
+  if (aura) gsap.to(aura, { scale: 1.12, opacity: 0.75, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
 
   /* ---------- the nav gains a soft blur once the page moves ---------- */
   const nav = $('header.nav');

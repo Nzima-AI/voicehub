@@ -149,6 +149,63 @@
     transition: box-shadow .35s ease, transform .35s ease; }
   .vh-ic::before { content: ""; width: 22px; height: 22px; background: var(--p-accent); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
   .channel-row li:hover .vh-ic, .card--plan:hover .vh-ic { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(242,146,74,.5), inset 0 1px 0 rgba(255,255,255,.08), 0 14px 30px -12px rgba(242,146,74,.6); }
+  /* ---- hero, refined ---- */
+  .vh-accent { background: linear-gradient(100deg, #f7b27a 0%, #f2924a 45%, #e0703a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .vh-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: var(--s-6) 0 0; padding: 0; list-style: none; font-size: 15px; color: rgba(238,244,242,.78); }
+  .vh-facts li { display: inline-flex; align-items: center; gap: 8px; }
+  .vh-facts i { width: 16px; height: 16px; border-radius: 50%; background: rgba(242,146,74,.16); box-shadow: inset 0 0 0 1px rgba(242,146,74,.45); position: relative; }
+  .vh-facts i::after { content: ""; position: absolute; left: 5px; top: 3.5px; width: 4px; height: 7px; border: solid var(--p-accent); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+  .vh-stack { gap: 22px; margin-top: var(--s-7); padding-top: var(--s-6); border-top: 1px solid rgba(238,244,242,.08); width: fit-content; }
+  .vh-logo { display: inline-block; width: 20px; height: 20px; background: rgba(238,244,242,.42); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; transition: background-color .35s ease, transform .35s ease; }
+  .vh-logo--wide { width: 52px; height: 16px; }
+  .vh-logo:hover { background: var(--p-accent); transform: translateY(-2px); }
+  /* the console: a live call on the teal glass */
+  .vh-console { display: grid; place-items: center; isolation: isolate; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 50px 120px -50px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+  .vh-console__aura { position: absolute; inset: 12% 10%; z-index: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(242,146,74,.32), rgba(242,146,74,.08) 55%, transparent 75%); filter: blur(20px); }
+  .vh-call { position: relative; z-index: 2; width: min(420px, 84%); padding: 22px 22px 18px; border-radius: 24px; color: #eef4f2;
+    background: linear-gradient(170deg, rgba(14,44,45,.86), rgba(6,24,25,.9)); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.12), 0 40px 80px -30px rgba(0,0,0,.75); }
+  .vh-call__head { display: flex; align-items: center; gap: 12px; }
+  .vh-orb { position: relative; width: 44px; height: 44px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(242,146,74,.5), 0 0 24px rgba(242,146,74,.45); overflow: hidden; }
+  .vh-orb i { position: absolute; inset: -30%; background: conic-gradient(from 0deg, #f2924a, #0f4a4b, #f7c79c, #0b3b3c, #f2924a); filter: blur(6px); animation: vh-spin 6s linear infinite; }
+  @keyframes vh-spin { to { transform: rotate(360deg); } }
+  .vh-call__who { display: grid; line-height: 1.3; min-width: 0; }
+  .vh-call__who b { font-weight: 500; font-size: 15px; }
+  .vh-call__who span { font-size: 13px; color: rgba(238,244,242,.55); }
+  .vh-call__live { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; font: 500 12px/1 var(--font-mono); color: rgba(238,244,242,.8); background: rgba(255,255,255,.06); }
+  .vh-call__live i { width: 6px; height: 6px; border-radius: 50%; background: #ff6b5a; box-shadow: 0 0 0 0 rgba(255,107,90,.6); animation: vh-rec 1.8s ease-out infinite; }
+  @keyframes vh-rec { 70%, 100% { box-shadow: 0 0 0 7px rgba(255,107,90,0); } }
+  .vh-wave { display: flex; align-items: center; gap: 3px; height: 34px; margin: 18px 0 16px; }
+  .vh-wave i { flex: 1; height: 100%; border-radius: 2px; background: linear-gradient(180deg, #f7b27a, #f2924a); opacity: .85; transform-origin: center; transform: scaleY(.18);
+    animation: vh-bar 1.1s ease-in-out infinite; animation-delay: calc(var(--d) * -1.1s); }
+  @keyframes vh-bar { 0%, 100% { transform: scaleY(.15); } 50% { transform: scaleY(1); } }
+  .vh-turns { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .vh-turn span { display: block; margin-bottom: 3px; font-size: 11.5px; letter-spacing: .02em; color: rgba(238,244,242,.45); }
+  .vh-turn p { margin: 0; font-size: 14.5px; line-height: 1.5; color: rgba(238,244,242,.72); }
+  .vh-turn--agent { padding-left: 12px; border-left: 2px solid rgba(242,146,74,.7); }
+  .vh-turn--agent p { color: #eef4f2; }
+  .vh-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 14px 0 0; list-style: none; border-top: 1px solid rgba(255,255,255,.08); }
+  .vh-actions li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px; font-size: 12.5px; color: #eef4f2; background: rgba(242,146,74,.12); box-shadow: inset 0 0 0 1px rgba(242,146,74,.3); }
+  .vh-actions i { width: 12px; height: 12px; border-radius: 50%; background: var(--p-accent); position: relative; }
+  .vh-actions i::after { content: ""; position: absolute; left: 4px; top: 2px; width: 3px; height: 6px; border: solid #061a1b; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .vh-float { position: absolute; z-index: 3; padding: 12px 14px; border-radius: 16px; color: #eef4f2;
+    background: rgba(8,30,31,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 24px 50px -24px rgba(0,0,0,.8); }
+  .vh-float--ticket { left: 22px; bottom: 26px; width: 250px; }
+  .vh-float--lead { right: 22px; top: 26px; display: flex; align-items: center; gap: 10px; }
+  .vh-float__row { display: flex; justify-content: space-between; font-size: 12.5px; color: rgba(238,244,242,.55); }
+  .vh-float__tag { display: inline-flex; align-items: center; gap: 6px; color: rgba(238,244,242,.8); }
+  .vh-float__tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--p-accent); }
+  .vh-float__title { margin-top: 4px; font-size: 14.5px; font-weight: 500; }
+  .vh-float--lead .vh-float__title { margin: 0; }
+  .vh-float__sub { font-size: 12.5px; color: rgba(238,244,242,.55); }
+  .vh-ic--sm { width: 32px; height: 32px; border-radius: 10px; }
+  .vh-ic--sm::before { width: 16px; height: 16px; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .vh-float--lead { display: none; } .vh-call { width: 88%; } }
+  @media (max-width: 1023px) { .vh-console { min-height: 520px; } .vh-float--lead { display: none; } .vh-facts { margin-top: var(--s-5); } }
+  @media (max-width: 639px) { .vh-console { min-height: 0; padding: 14px 0; align-items: start; } .vh-call { width: calc(100% - 28px); padding: 14px 16px; border-radius: 18px; } .vh-wave { height: 24px; margin: 10px 0 10px; } .vh-turn:nth-child(n+2), .vh-actions, .vh-float--ticket, .vh-facts { display: none; } .vh-orb { width: 36px; height: 36px; } }
+  @media (max-width: 639px) { .hero .vh-mag { display: flex; width: 100%; } .hero .vh-mag .btn { width: 100%; } .vh-pill { font-size: 12.5px; padding: 5px 12px 5px 9px; } }
+  @media (prefers-reduced-motion: reduce) { .vh-orb i, .vh-wave i, .vh-call__live i { animation: none; } .vh-wave i { transform: scaleY(.6); } }
   /* the split's float card hides where it would sit on the call's panel */
   @media (min-width: 1024px) and (max-width: 1279px) { .hero--split .ly-float { display: none; } }
   /* the plans' channel icons and the statement's three channels */
@@ -207,45 +264,55 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <p class="hero__kicker vh-pill"><span class="vh-pulse" aria-hidden="true"></span>From R499 a month, 300 call minutes included</p>
-        <h1 id="hero-h">AI customer service agents for South Africa</h1>
+        <h1 id="hero-h">AI customer service agents for <span class="vh-accent">South Africa</span></h1>
         <p class="hero__lead">One agent answers calls, WhatsApp and web chat, raises tickets, and hands customers to your team when they need a person.</p>
         <div class="btn-row">
           <span class="vh-mag"><a class="btn btn--primary" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></span>
           <a class="btn btn--secondary" href="#pricing">See pricing</a>
         </div>
+        <ul class="vh-facts">
+          <li><i aria-hidden="true"></i>Billed in Rand</li>
+          <li><i aria-hidden="true"></i>Hands over to a person</li>
+          <li><i aria-hidden="true"></i>WhatsApp built in</li>
+        </ul>
         <div class="vh-stack" aria-label="Runs on">
           <span class="vh-stack__label">Runs on</span>
-          <img data-icon="twilio" src="/landing/assets/icons/twilio.svg" alt="Twilio" width="22" height="22">
-          <img data-icon="whatsapp" src="/landing/assets/icons/whatsapp.svg" alt="WhatsApp" width="22" height="22">
-          <img data-icon="deepgram" src="/landing/assets/icons/deepgram.svg" alt="Deepgram" width="20" height="22">
-          <img data-icon="openai" src="/landing/assets/icons/openai.svg" alt="OpenAI" width="22" height="22">
-          <img data-icon="cartesia-icon" src="/landing/assets/icons/cartesia-icon.svg" alt="Cartesia" width="22" height="20">
-          <img data-icon="groq" src="/landing/assets/icons/groq.svg" alt="Groq" width="46" height="13">
+          <span class="vh-logo" role="img" aria-label="Twilio" style="--ic:url(/landing/assets/icons/twilio.svg)"></span>
+          <span class="vh-logo" role="img" aria-label="WhatsApp" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span>
+          <span class="vh-logo" role="img" aria-label="Deepgram" style="--ic:url(/landing/assets/icons/deepgram.svg)"></span>
+          <span class="vh-logo" role="img" aria-label="OpenAI" style="--ic:url(/landing/assets/icons/openai.svg)"></span>
+          <span class="vh-logo" role="img" aria-label="Cartesia" style="--ic:url(/landing/assets/icons/cartesia-icon.svg)"></span>
+          <span class="vh-logo vh-logo--wide" role="img" aria-label="Groq" style="--ic:url(/landing/assets/icons/groq.svg)"></span>
         </div>
       </div>
-      <div class="hero__media span-6 start-7" data-visual data-fx="fluted-glass" data-fx-seed="11" data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'>
-        <div class="stage stage--fade-b">
-          <div class="at-rise to-edge fit" style="--fit-max:300px;--ay:56px;--ay-sm:24px">
-            <div class="ui ui-panel ui-voice" data-ui="voice" role="img" aria-label="A live call: the VoiceHub agent tells a caller when their order arrives">
-              <div class="ui-voice__top">
-                <span class="ui-chip ui-chip--ink">On a call</span>
-                <span class="ui-spacer"></span>
-                <span class="ui-voice__time" data-voice-time>01:42</span>
-              </div>
-              <div class="ui-voice__orb" data-voice-orb></div>
-              <div class="ui-voice__who"><span class="ui-voice__name">Front desk agent</span><span class="ui-voice__with">with Sipho Ndlovu</span></div>
-              <div class="ui-voice__cap" data-voice-cap>Your order left our Midrand depot this morning and arrives tomorrow.</div>
-              <div class="ui-voice__bar">
-                <span class="ui-voice__btn" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></svg></span>
-                <span class="ui-voice__wave" aria-hidden="true"><i style="--h:4"></i><i style="--h:7"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:16"></i><i style="--h:11"></i><i style="--h:20"></i><i style="--h:14"></i><i style="--h:8"></i><i style="--h:17"></i><i style="--h:12"></i><i style="--h:6"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:13"></i><i style="--h:7"></i><i style="--h:15"></i><i style="--h:9"></i><i style="--h:5"></i><i style="--h:11"></i><i style="--h:7"></i><i style="--h:4"></i></span>
-                <span class="ui-voice__btn ui-voice__end" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.2 9.6c3.4-2.6 8.2-2.6 11.6 0l-1.1 1.9-2.5-.9V8.9a7.5 7.5 0 0 0-4.4 0v1.7l-2.5.9z"/></svg></span>
-              </div>
-            </div>
+      <div class="hero__media vh-console span-6 start-7" data-visual data-fx="fluted-glass" data-fx-seed="11" data-fx-palette='{"bg":"#0d2e2f","surface":"#134041","ink":"#eef4f2","accent":"#f2924a"}'>
+        <div class="vh-console__aura" aria-hidden="true"></div>
+        <div class="vh-call" role="img" aria-label="A live call: the VoiceHub agent finds a caller's order, updates the delivery address and confirms it on WhatsApp">
+          <div class="vh-call__head">
+            <span class="vh-orb" aria-hidden="true"><i></i></span>
+            <div class="vh-call__who"><b>Front desk agent</b><span>On a call with Sipho Ndlovu</span></div>
+            <span class="vh-call__live"><i></i><span data-vh-timer>01:42</span></span>
           </div>
+          <div class="vh-wave" aria-hidden="true"><i style="--d:0.00"></i><i style="--d:0.37"></i><i style="--d:0.74"></i><i style="--d:0.11"></i><i style="--d:0.48"></i><i style="--d:0.85"></i><i style="--d:0.22"></i><i style="--d:0.59"></i><i style="--d:0.96"></i><i style="--d:0.33"></i><i style="--d:0.70"></i><i style="--d:0.07"></i><i style="--d:0.44"></i><i style="--d:0.81"></i><i style="--d:0.18"></i><i style="--d:0.55"></i><i style="--d:0.92"></i><i style="--d:0.29"></i><i style="--d:0.66"></i><i style="--d:0.03"></i><i style="--d:0.40"></i><i style="--d:0.77"></i><i style="--d:0.14"></i><i style="--d:0.51"></i><i style="--d:0.88"></i><i style="--d:0.25"></i><i style="--d:0.62"></i><i style="--d:0.99"></i><i style="--d:0.36"></i><i style="--d:0.73"></i><i style="--d:0.10"></i><i style="--d:0.47"></i><i style="--d:0.84"></i><i style="--d:0.21"></i></div>
+          <ol class="vh-turns">
+            <li class="vh-turn vh-turn--caller"><span>Caller</span><p>Hi, where is my order 4471?</p></li>
+            <li class="vh-turn vh-turn--agent"><span>Agent</span><p>It left our Midrand depot this morning and arrives tomorrow before 17:00.</p></li>
+            <li class="vh-turn vh-turn--caller"><span>Caller</span><p>Can it come to my office in Sandton instead?</p></li>
+            <li class="vh-turn vh-turn--agent"><span>Agent</span><p>Done. I have changed the address and sent you a confirmation on WhatsApp.</p></li>
+          </ol>
+          <ul class="vh-actions">
+            <li><i aria-hidden="true"></i>Order looked up</li>
+            <li><i aria-hidden="true"></i>Address updated</li>
+            <li><i aria-hidden="true"></i>WhatsApp sent</li>
+          </ul>
         </div>
-        <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">Ticket raised</span><span>now</span></div>
-          <div class="ly-float__title">Refund request, order 2281</div>
+        <div class="vh-float vh-float--ticket">
+          <div class="vh-float__row"><span class="vh-float__tag"><i></i>Ticket raised</span><span>now</span></div>
+          <div class="vh-float__title">Refund request, order 2281</div>
+        </div>
+        <div class="vh-float vh-float--lead">
+          <span class="vh-ic vh-ic--sm" aria-hidden="true" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span>
+          <div><div class="vh-float__title">Lead saved</div><div class="vh-float__sub">Lerato, quote for three units</div></div>
         </div>
       </div>
     </div></div>
