@@ -172,7 +172,6 @@
   /* ---------- cards, channels, diagram, plans, questions ---------- */
   const groups = [
     ['#features .grid', '.card'],
-    ['.channel-row', 'li'],
     ['.faq', '.faq__item'],
     ['.closing__links .grid', ':scope > div'],
   ];
@@ -186,8 +185,6 @@
   if (diagram) {
     gsap.from(diagram, { scale: 0.92, opacity: 0, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: diagram, start: 'top 82%', once: true } });
   }
-  const faqPic = $('.faq-code');
-  if (faqPic) reveal(faqPic, { y: 30, scale: 0.97, duration: 1 }, faqPic);
   const bigBtn = $('.closing__cta .btn--xl');
   if (bigBtn) {
     gsap.from(bigBtn, { scaleX: 0.6, opacity: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: bigBtn, start: 'top 90%', once: true } });
@@ -290,6 +287,38 @@
     gsap.fromTo(notes, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease, stagger: 0.14, delay: 0.9, clearProps: 'transform',
       scrollTrigger: { trigger: '.biz', start: 'top 80%', once: true } });
   }
+
+  /* ---------- channels, the call flow, and the second call timer ---------- */
+  const chans = $$('.vh-chan');
+  if (chans.length) {
+    gsap.fromTo(chans, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease, stagger: 0.12, clearProps: 'transform',
+      scrollTrigger: { trigger: '.vh-chans', start: 'top 85%', once: true } });
+    $$('.vh-chan__demo .vh-bubble, .vh-chan__demo .vh-widget').forEach((b, k) =>
+      gsap.fromTo(b, { y: 10, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.8)', delay: 0.6 + (k % 2) * 0.35,
+        scrollTrigger: { trigger: '.vh-chans', start: 'top 80%', once: true } }));
+  }
+  const timer2 = $('[data-vh-timer2]');
+  if (timer2) { let t = 48; setInterval(() => { t++; timer2.textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; }, 1000); }
+  const steps = $$('.vh-pipe__step');
+  if (steps.length) {
+    gsap.fromTo(steps, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease, stagger: 0.14, clearProps: 'transform',
+      scrollTrigger: { trigger: '.vh-pipe', start: 'top 85%', once: true } });
+    const spark = $('.vh-pipe__line i');
+    if (spark) {
+      gsap.fromTo(spark, { left: '-90px', opacity: 0 }, { left: '100%', opacity: 1, duration: 3.2, ease: 'power1.inOut', repeat: -1, repeatDelay: 0.8,
+        keyframes: { opacity: [0, 1, 1, 0] } });
+      // each step lights up as the spark passes it
+      steps.forEach((st, k) => {
+        const tile = $('.vh-ic', st);
+        gsap.timeline({ repeat: -1, repeatDelay: 0.8, delay: 0.25 + k * 0.72 })
+          .to(tile, { boxShadow: '0 0 0 1px rgba(242,146,74,.8), 0 0 26px rgba(242,146,74,.7)', duration: 0.35 })
+          .to(tile, { boxShadow: '0 0 0 1px rgba(242,146,74,.22), 0 10px 24px -14px rgba(242,146,74,.45)', duration: 0.8 }, '+=0.2')
+          .to({}, { duration: Math.max(0, 3.2 - 1.35) });
+      });
+    }
+  }
+  $$('.vh-facts-rows li').forEach((li, k) =>
+    gsap.fromTo(li, { x: -16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease, delay: 0.15 + k * 0.08, clearProps: 'transform', scrollTrigger: { trigger: '.vh-facts-rows', start: 'top 88%', once: true } }));
 
   // Fonts and images change heights after load; keep the triggers honest.
   window.addEventListener('load', () => window.ScrollTrigger.refresh());
