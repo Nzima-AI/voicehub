@@ -521,6 +521,28 @@
   .vh-widget { margin-top: auto; padding: 9px 16px; font-size: 12.5px; box-shadow: 0 10px 24px -12px rgba(242,146,74,.7); }
   @media (prefers-reduced-motion: reduce) { .vh-fwave i { animation: none; transform: scaleY(.7); } }
   @media (max-width: 639px) { .vh-chan { padding: 22px; } .vh-chan__demo { height: 152px; } }
+
+  /* ---------- refined business cards: a lighter shell, a hairline note, the uses as one quiet line ---------- */
+  .biz-card { display: flex; flex-direction: column; padding: 6px; border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .biz-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), 0 30px 60px -36px rgba(0,0,0,.8); }
+  .biz-card__media { border-radius: 18px; }
+  .biz-card__media::after { background: linear-gradient(180deg, rgba(6,26,27,0) 50%, rgba(6,26,27,.6) 100%); }
+  .biz-card:hover .biz-card__media img { transform: scale(1.03); }
+  .vh-photo-note { left: 12px; bottom: 12px; gap: 10px; padding: 7px 14px 7px 7px; border-radius: 12px; background: rgba(6,26,27,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .biz-card:hover .vh-photo-note { transform: translateY(-2px); }
+  .vh-photo-note__ic { width: 24px; height: 24px; border-radius: 8px; color: var(--p-accent); background: rgba(242,146,74,.14); box-shadow: inset 0 0 0 1px rgba(242,146,74,.32); }
+  .vh-photo-note__ic svg { width: 11px; height: 11px; }
+  .vh-photo-note__txt b { font-size: 12px; }
+  .vh-photo-note__txt small { font-size: 11px; color: rgba(238,244,242,.55); }
+  .biz-card__body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 22px 18px 18px; }
+  .biz-card__body h3 { font-size: 18px; letter-spacing: -0.015em; }
+  .biz-card__body p { font-size: 14.5px; line-height: 1.55; color: rgba(238,244,242,.58); opacity: 1; }
+  .biz-tags { display: flex; flex-wrap: wrap; gap: 4px 0; margin: auto 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .biz-card__body p + .biz-tags { margin-top: auto; }
+  .biz-card__body p { margin-bottom: 20px; }
+  .biz-tags li { padding: 0; border-radius: 0; font-size: 12.5px; color: rgba(238,244,242,.5); background: none; box-shadow: none !important; transition: color .3s ease; }
+  .biz-tags li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 9px 0 10px; border-radius: 50%; vertical-align: middle; background: rgba(242,146,74,.6); }
+  .biz-card:hover .biz-tags li { color: rgba(238,244,242,.75); }
 </style>
 </head>
 <body>
@@ -850,7 +872,7 @@
             <div class="biz-card__body">
               <h3>Cafés and restaurants</h3>
               <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
-              <ul class="biz-tags"><li>Bookings</li><li>Opening hours</li><li>Menu questions</li></ul>
+              <ul class="biz-tags"><li>Bookings</li><li>Opening hours</li><li>Menus</li></ul>
             </div>
           </article>
           <article class="biz-card span-3">
