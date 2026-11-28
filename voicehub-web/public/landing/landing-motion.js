@@ -187,6 +187,46 @@
     });
   }
 
+  /* ---------- businesses: each photograph wipes open as it arrives ---------- */
+  const bizCards = $$('.biz-card');
+  if (bizCards.length) {
+    const tl = gsap.timeline({ scrollTrigger: { trigger: '.biz', start: 'top 80%', once: true } });
+    bizCards.forEach((card, i) => {
+      const fig = $('.biz-card__media', card), img = $('img', card), words = $$(':scope > :not(figure)', card);
+      tl.fromTo(fig, { clipPath: 'inset(100% 0% 0% 0% round 20px)' }, { clipPath: 'inset(0% 0% 0% 0% round 20px)', duration: 1.2, ease: 'expo.out' }, i * 0.12)
+        .fromTo(img, { scale: 1.3 }, { scale: 1.02, duration: 1.6, ease: 'expo.out', clearProps: 'transform' }, i * 0.12)
+        .from(words, { y: 16, opacity: 0, duration: 0.7, ease, stagger: 0.06 }, i * 0.12 + 0.35);
+    });
+  }
+  const bizLine = $('.biz-head p');
+  if (bizLine) reveal(bizLine, { y: 18, duration: 0.8, delay: 0.2 }, bizLine);
+
+  /* ---------- the hero's service logos arrive after the buttons ---------- */
+  const stack = $$('.vh-stack > *');
+  // explicit end values: the kit's hero entrance hides this column at load, so a plain .from would end at 0
+  if (stack.length) gsap.fromTo(stack, { y: 10, opacity: 0 }, { y: 0, opacity: (i, el) => (el.tagName === 'IMG' ? 0.5 : 1), duration: 0.6, ease, stagger: 0.07, delay: 1.5, clearProps: 'opacity,transform' });
+
+  /* ---------- the main buttons lean toward the pointer ---------- */
+  if (finePointer) {
+    $$('.vh-mag').forEach((m) => {
+      const mx = gsap.quickTo(m, 'x', { duration: 0.5, ease: 'power3' });
+      const my = gsap.quickTo(m, 'y', { duration: 0.5, ease: 'power3' });
+      m.addEventListener('pointermove', (e) => {
+        const r = m.getBoundingClientRect();
+        mx((e.clientX - r.left - r.width / 2) * 0.25);
+        my((e.clientY - r.top - r.height / 2) * 0.35);
+      });
+      m.addEventListener('pointerleave', () => { mx(0); my(0); });
+    });
+  }
+
+  /* ---------- the name at the foot rises and opens as the page ends ---------- */
+  const mark = $('.vh-wordmark');
+  if (mark) {
+    gsap.fromTo(mark, { yPercent: 40, letterSpacing: '-0.1em', opacity: 0 }, { yPercent: 0, letterSpacing: '-0.06em', opacity: 1, ease: 'none',
+      scrollTrigger: { trigger: mark, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 } });
+  }
+
   // Fonts and images change heights after load; keep the triggers honest.
   window.addEventListener('load', () => window.ScrollTrigger.refresh());
 })();

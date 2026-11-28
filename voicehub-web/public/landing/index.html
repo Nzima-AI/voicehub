@@ -98,6 +98,51 @@
   header.nav { transition: background-color .35s ease, backdrop-filter .35s ease, box-shadow .35s ease; }
   header.nav.vh-scrolled { background-color: rgba(6,26,27,.72); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 10px 30px -20px rgba(0,0,0,.6); }
   @media (prefers-reduced-motion: reduce) { .vh-glow { display: none; } }
+  /* ---- finishing touches ---- */
+  /* a fine film grain over the whole page, so the dark ground never looks flat */
+  body::after { content: ""; position: fixed; inset: -50%; z-index: 100; pointer-events: none; opacity: .045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  /* the hero's price line as a glass pill with a live dot */
+  .vh-pill { display: inline-flex; align-items: center; gap: 10px; width: fit-content; padding: 6px 14px 6px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.08); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .vh-pill .dot { display: none; }
+  .vh-pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--p-accent); }
+  .vh-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--p-accent); animation: vh-ping 2.4s ease-out infinite; }
+  @keyframes vh-ping { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+  .vh-mag { display: inline-flex; will-change: transform; }
+  /* the services it runs on, muted until the pointer reaches them */
+  .vh-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: var(--s-8); }
+  .vh-stack__label { font-size: 13px; color: var(--p-muted); margin-right: 4px; }
+  .vh-stack img { height: 20px; width: auto; filter: grayscale(1) brightness(1.6); opacity: .5; transition: filter .35s ease, opacity .35s ease, transform .35s ease; }
+  .vh-stack img:hover { filter: none; opacity: 1; transform: translateY(-2px); }
+  .vh-stack img[data-icon="openai"], .vh-stack img[data-icon="deepgram"] { filter: invert(1) grayscale(1); }
+  .vh-stack img[data-icon="openai"]:hover, .vh-stack img[data-icon="deepgram"]:hover { filter: invert(1); }
+  @media (max-width: 1023px) { .vh-stack { display: none; } }
+  /* a hairline of light along the top edge of frames and cards */
+  .app.ui, .card--plan, #integrations .frame--split, .faq-code, .hero__media { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 30px 80px -40px rgba(0,0,0,.65); }
+  /* businesses: four photographs, the words under each */
+  .biz-head { align-items: end; }
+  .biz-head p { color: var(--p-ink); opacity: .78; font-size: var(--t-lead); line-height: 1.5; }
+  .biz { margin-top: var(--s-8); }
+  .biz-card { display: grid; gap: 10px; align-content: start; }
+  .biz-card__media { position: relative; margin: 0 0 8px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r-lg); background: var(--p-surface);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 24px 60px -36px rgba(0,0,0,.8); }
+  .biz-card__media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 55%, rgba(6,26,27,.45)); }
+  .biz-card__media img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.1s cubic-bezier(.2,.8,.2,1), filter .6s ease; filter: saturate(.92); }
+  .biz-card:hover .biz-card__media img { transform: scale(1.07); filter: saturate(1.05); }
+  .biz-card h3 { font: 500 var(--t-card)/1.3 var(--font-text); letter-spacing: -0.01em; margin: 0; }
+  .biz-card p { margin: 0; color: var(--p-ink); opacity: .74; font-size: 16px; line-height: 1.55; max-width: 34ch; }
+  @media (max-width: 1023px) { .biz .biz-card { grid-column: span 6; } }
+  @media (max-width: 639px) { #businesses { --hm: 3; } .biz .biz-card { grid-column: 1 / -1; } .biz-card__media { aspect-ratio: 4 / 3; } }
+  @media (min-width: 640px) and (max-width: 1023px) { #businesses { --h: 2; } }
+  /* the name set large at the foot of the page, fading into the ground */
+  .vh-wordmark { margin: var(--s-8) 0 0; font: var(--display-weight) clamp(72px, 17vw, 260px)/.8 var(--font-display); letter-spacing: -0.06em; white-space: nowrap;
+    background: linear-gradient(180deg, rgba(238,244,242,.16), rgba(238,244,242,0) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; user-select: none; }
+  .vh-credits summary { cursor: pointer; list-style: none; }
+  /* the footer grows to hold the wordmark instead of squeezing its rows into one screen */
+  footer.closing { height: auto !important; min-height: 100svh; }
+  footer.closing > .wrap { height: auto !important; display: flex !important; flex-direction: column; gap: var(--s-9); }
+  .vh-credits ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; opacity: .8; }
   /* the split's float card hides where it would sit on the call's panel */
   @media (min-width: 1024px) and (max-width: 1279px) { .hero--split .ly-float { display: none; } }
   /* the plans' channel icons and the statement's three channels */
@@ -132,13 +177,14 @@
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#inbox">Inbox</a></div>
       <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
+      <div class="nav__item"><a class="nav__link" href="#businesses">Businesses</a></div>
       <div class="nav__item"><a class="nav__link" href="#integrations">Integrations</a></div>
       <div class="nav__item"><a class="nav__link" href="#pricing">Pricing</a></div>
       <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
       <a class="nav__link" href="/signin">Sign in</a>
-      <a class="btn btn--primary" href="/signup">Start free trial</a>
+      <span class="vh-mag"><a class="btn btn--primary" href="/signup">Start free trial</a></span>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -154,12 +200,21 @@
     <div class="vh-glow" aria-hidden="true"></div>
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>From R499 a month, 300 call minutes included</p>
+        <p class="hero__kicker vh-pill"><span class="vh-pulse" aria-hidden="true"></span>From R499 a month, 300 call minutes included</p>
         <h1 id="hero-h">AI customer service agents for South Africa</h1>
         <p class="hero__lead">One agent answers calls, WhatsApp and web chat, raises tickets, and hands customers to your team when they need a person.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <span class="vh-mag"><a class="btn btn--primary" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></span>
           <a class="btn btn--secondary" href="#pricing">See pricing</a>
+        </div>
+        <div class="vh-stack" aria-label="Runs on">
+          <span class="vh-stack__label">Runs on</span>
+          <img data-icon="twilio" src="/landing/assets/icons/twilio.svg" alt="Twilio" width="22" height="22">
+          <img data-icon="whatsapp" src="/landing/assets/icons/whatsapp.svg" alt="WhatsApp" width="22" height="22">
+          <img data-icon="deepgram" src="/landing/assets/icons/deepgram.svg" alt="Deepgram" width="20" height="22">
+          <img data-icon="openai" src="/landing/assets/icons/openai.svg" alt="OpenAI" width="22" height="22">
+          <img data-icon="cartesia-icon" src="/landing/assets/icons/cartesia-icon.svg" alt="Cartesia" width="22" height="20">
+          <img data-icon="groq" src="/landing/assets/icons/groq.svg" alt="Groq" width="46" height="13">
         </div>
       </div>
       <div class="hero__media span-6 start-7" data-visual data-fx="fluted-glass" data-fx-seed="11" data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","accent":"#a8794a"}'>
@@ -386,6 +441,37 @@
     </div>
   </section>
 
+  <section class="section" id="businesses" aria-labelledby="businesses-h">
+    <div class="wrap">
+      <div class="grid biz-head">
+        <h2 class="span-6" id="businesses-h">Built for businesses that live on the phone</h2>
+        <p class="span-5 start-8">From a café taking bookings to a guesthouse answering at midnight, the agent learns your prices, hours and policies and answers in your name.</p>
+      </div>
+      <div class="grid biz">
+          <article class="biz-card span-3">
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"></figure>
+            <h3>Cafés and restaurants</h3>
+            <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
+          </article>
+          <article class="biz-card span-3">
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"></figure>
+            <h3>Shops and homeware</h3>
+            <p>Checks stock and delivery dates, and saves a lead when someone asks for a quote.</p>
+          </article>
+          <article class="biz-card span-3">
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"></figure>
+            <h3>Grocers and delis</h3>
+            <p>Confirms orders and delivery days on WhatsApp, and hands complaints to your team.</p>
+          </article>
+          <article class="biz-card span-3">
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"></figure>
+            <h3>Guesthouses and lodges</h3>
+            <p>Answers late booking calls and takes the guest’s details for the morning.</p>
+          </article>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="integrations" aria-labelledby="integrations-h">
     <div class="wrap">
       <div class="grid">
@@ -507,7 +593,7 @@
           <a class="footer__mark" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>VoiceHub</a>
           <p class="footer__lede">AI agents for calls, WhatsApp and web chat, by Nzima AI Solutions.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#inbox">Inbox</a></li><li><a href="#features">Features</a></li><li><a href="#channels">Channels</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#inbox">Inbox</a></li><li><a href="#features">Features</a></li><li><a href="#channels">Channels</a></li><li><a href="#businesses">Businesses</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Plans</h3><ul><li><a href="#pricing">Pricing</a></li><li><a href="#questions">Questions</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Platform</h3><ul><li><a href="#integrations">Integrations</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/signin">Sign in</a></li><li><a href="mailto:hello@nzimasolutions.co.za">Email us</a></li></ul></div>
@@ -515,8 +601,17 @@
       <div class="footer__legal">
         <span>&copy; 2026 Nzima AI Solutions</span>
         <span>Product names and logos are trademarks of their owners</span>
-        <a class="credits" href="https://commons.wikimedia.org/wiki/File:Johannesburg-city-skyline-night.jpg">Skyline photograph by Frankbel via Wikimedia Commons, CC BY-SA 4.0</a>
+        <details class="vh-credits"><summary>Photographs via Wikimedia Commons</summary>
+          <ul>
+            <li><a href="https://commons.wikimedia.org/wiki/File:Johannesburg-city-skyline-night.jpg">Johannesburg skyline at night</a> by Frankbel, CC BY-SA 4.0</li>
+            <li><a href="https://commons.wikimedia.org/wiki/File:Machine_pouring_coffee_(Unsplash).jpg">Espresso machine</a> by Gold Coast Media Lab, CC0</li>
+            <li><a href="https://commons.wikimedia.org/wiki/File:Kelly_Sikkema_2016-03-09_(Unsplash).jpg">Wool blankets</a> by Kelly Sikkema, CC0</li>
+            <li><a href="https://commons.wikimedia.org/wiki/File:Healthy_Harvest_(Unsplash).jpg">Basket of vegetables</a> by Brooke Cagle, CC0</li>
+            <li><a href="https://commons.wikimedia.org/wiki/File:Bedroom_window_(Unsplash).jpg">Bedroom window</a> by Viktoria Hall-Waldhauser, CC0</li>
+          </ul>
+        </details>
       </div>
+      <p class="vh-wordmark" aria-hidden="true">VoiceHub</p>
     </div>
   </div>
 </footer>
