@@ -11,6 +11,9 @@ import { clearSample, hasSample, loadSample } from '@/lib/sample';
 import { CountUp, Bars } from '@/components/motion';
 import { contactLabel, ChannelDot } from '@/components/ConversationStatusBadge';
 
+// Loading the sample workspace writes a month of rows; give it room on Vercel.
+export const maxDuration = 60;
+
 const DAY = 86_400_000;
 const SA = 'Africa/Johannesburg';
 

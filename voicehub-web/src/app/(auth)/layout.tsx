@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { PhoneCall, WhatsappLogo, Globe, ArrowsLeftRight } from '@phosphor-icons/react/dist/ssr';
 import { Logo } from '@/components/shell/Sidebar';
 
@@ -7,7 +6,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
       <div className="flex flex-col px-6 py-8 sm:px-12">
-        <Link href="/" className="flex items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></Link>
+        <a href="/" className="flex items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></a>
         <div className="flex flex-1 items-center">
           <div className="w-full max-w-sm">{children}</div>
         </div>

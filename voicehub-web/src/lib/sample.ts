@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { db } from './db';
 
 /**
@@ -98,55 +99,58 @@ export async function loadSample(accountId: string) {
       });
     }
   }
+  // Written in a few bulk inserts (ids made here so transcripts and tickets can
+  // point at their rows): one row at a time ran past the serverless time limit.
+  const callRows: any[] = [], transcriptRows: any[] = [], ticketRows: any[] = [];
   let refunds = 0;
   for (const [n, c] of calls.entries()) {
+    const id = randomUUID();
+    const callSid = `SAMPLE${accountId.slice(-6)}${n}`;
     const total = Math.round(c.durationMin * 0.98 * 100) / 100;
-    const call = await db.call.create({
-      data: {
-        accountId, agentId: c.agentId, isSample: true, callSid: `SAMPLE${accountId.slice(-6)}${n}`,
-        fromNumber: c.fromNumber, toNumber: '+27870000000', durationMin: c.durationMin, escalated: c.escalated, createdAt: c.createdAt,
-        costBreakdown: { total_cost_zar: total, provider_cost_zar: Math.round(total * 0.6 * 100) / 100, platform_fee_zar: Math.round(total * 0.4 * 100) / 100 },
-        transcript: {
-          create: {
-            turns: [
-              { role: 'assistant', text: 'Hi, thanks for calling. How can I help today?', t: c.createdAt.getTime() },
-              { role: 'user', text: c.line[0], t: c.createdAt.getTime() + 6000 },
-              { role: 'assistant', text: c.line[1], t: c.createdAt.getTime() + 11000 },
-              ...(c.line[2] ? [{ role: 'user', text: c.line[2], t: c.createdAt.getTime() + 19000 }] : []),
-            ],
-          },
-        },
-      },
+    callRows.push({
+      id, accountId, agentId: c.agentId, isSample: true, callSid,
+      fromNumber: c.fromNumber, toNumber: '+27870000000', durationMin: c.durationMin, escalated: c.escalated, createdAt: c.createdAt,
+      costBreakdown: { total_cost_zar: total, provider_cost_zar: Math.round(total * 0.6 * 100) / 100, platform_fee_zar: Math.round(total * 0.4 * 100) / 100 },
+    });
+    transcriptRows.push({
+      callId: id,
+      turns: [
+        { role: 'assistant', text: 'Hi, thanks for calling. How can I help today?', t: c.createdAt.getTime() },
+        { role: 'user', text: c.line[0], t: c.createdAt.getTime() + 6000 },
+        { role: 'assistant', text: c.line[1], t: c.createdAt.getTime() + 11000 },
+        ...(c.line[2] ? [{ role: 'user', text: c.line[2], t: c.createdAt.getTime() + 19000 }] : []),
+      ],
     });
     if (c.line[0].includes('charged twice') && refunds < 3 && n % 2 === 0) {
       refunds++;
-      await db.supportTicket.create({
-        data: { accountId, isSample: true, callSid: call.callSid, name: PEOPLE[n % PEOPLE.length][0], phone: c.fromNumber, subject: 'Refund for a double charge', description: 'Two card payments of R1,240 for one order.', priority: 'HIGH', createdAt: c.createdAt },
+      ticketRows.push({ accountId, isSample: true, callSid, name: PEOPLE[n % PEOPLE.length][0], phone: c.fromNumber, subject: 'Refund for a double charge', description: 'Two card payments of R1,240 for one order.', priority: 'HIGH', createdAt: c.createdAt });
+    }
+  }
+
+  const convoRows: any[] = [];
+  for (const [n, t] of CHAT_THREADS.entries()) {
+    const [name, wa] = PEOPLE[(n * 5) % PEOPLE.length];
+    const at = now - (n * 3 + 1) * 3_600_000;
+    const id = randomUUID();
+    convoRows.push({
+      id, accountId, agentId: frontDesk.id, isSample: true, channel: t.channel,
+      externalContactId: t.channel === 'WHATSAPP' ? wa : `sess_sample_${n}_${accountId.slice(-6)}`,
+      turns: t.text.map((text, k) => ({ role: k % 2 === 0 ? 'user' : 'assistant', text, t: at + k * 40_000 })),
+      status: t.status, handoffReason: t.reason ?? null, handedOffAt: t.status === 'HUMAN' ? new Date(at + 40_000) : null,
+      createdAt: new Date(at), updatedAt: new Date(at + 40_000 * t.text.length),
+    });
+    if (t.status === 'HUMAN') {
+      ticketRows.push({
+        accountId, isSample: true, conversationId: id, name, phone: t.channel === 'WHATSAPP' ? `+${wa}` : null,
+        subject: `${t.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} handover: ${t.reason}`, description: t.reason, createdAt: new Date(at + 40_000),
       });
     }
   }
 
-  for (const [n, t] of CHAT_THREADS.entries()) {
-    const [name, wa] = PEOPLE[(n * 5) % PEOPLE.length];
-    const at = now - (n * 3 + 1) * 3_600_000;
-    const turns = t.text.map((text, k) => ({ role: k % 2 === 0 ? 'user' : 'assistant', text, t: at + k * 40_000 }));
-    const convo = await db.conversation.create({
-      data: {
-        accountId, agentId: frontDesk.id, isSample: true, channel: t.channel,
-        externalContactId: t.channel === 'WHATSAPP' ? wa : `sess_sample_${n}_${accountId.slice(-6)}`,
-        turns, status: t.status, handoffReason: t.reason ?? null, handedOffAt: t.status === 'HUMAN' ? new Date(at + 40_000) : null,
-        createdAt: new Date(at), updatedAt: new Date(at + 40_000 * t.text.length),
-      },
-    });
-    if (t.status === 'HUMAN') {
-      await db.supportTicket.create({
-        data: {
-          accountId, isSample: true, conversationId: convo.id, name, phone: t.channel === 'WHATSAPP' ? `+${wa}` : null,
-          subject: `${t.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} handover: ${t.reason}`, description: t.reason, createdAt: new Date(at + 40_000),
-        },
-      });
-    }
-  }
+  await db.call.createMany({ data: callRows });
+  await db.transcript.createMany({ data: transcriptRows });
+  await db.conversation.createMany({ data: convoRows });
+  await db.supportTicket.createMany({ data: ticketRows });
 
   await db.lead.createMany({
     data: [
