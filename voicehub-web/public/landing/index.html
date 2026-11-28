@@ -430,6 +430,97 @@
   #features .panel { --p-h: 300px; }
   @media (min-width: 640px) and (max-width: 1023px) { #features .panel { --p-h: calc(100svh - 520px); } }
   @media (max-width: 639px) { #features .panel { --p-h: 140px; } #features .ui-chat__day { display: none; } #features .stage { --fade-h: 40px; } }
+
+  /* ---------- refined inbox: quiet statuses, natural punctuation, the reply box at the foot ---------- */
+  /* the kit's tabular figures give Schibsted's commas and stops a digit's width; only counts keep them */
+  .ui { font-feature-settings: "cv11" 1; }
+  .ui :is(.ui-win__age, .ui-win__nav em, .ui-kbd), .vh-float__count { font-variant-numeric: tabular-nums; }
+  [data-vh-timer2] { font: 500 11.5px/1 var(--font-mono); color: rgba(238,244,242,.7); }
+  #inbox .app.ui { border-radius: 20px; border-color: rgba(255,255,255,.07); background: linear-gradient(180deg, #0b2627 0%, #081c1d 100%); }
+  #inbox .ui-win__bar { height: 52px; padding: 0 16px; background: transparent; border-bottom-color: rgba(255,255,255,.06); }
+  #inbox .ui-dots i { background: rgba(255,255,255,.12); }
+  #inbox .ui-win__search { height: 30px; border-radius: 9px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  #inbox .ui-win__search .ui-kbd { border-radius: 5px; font-size: 11.5px; }
+  #inbox .ui-win__side { gap: 2px; padding: 12px 10px; border-right-color: rgba(255,255,255,.06); }
+  #inbox .ui-win__nav { height: 34px; padding: 0 10px; border-radius: 9px; white-space: nowrap; font-size: 13px; color: rgba(238,244,242,.55); transition: background-color .25s ease, color .25s ease; }
+  #inbox .ui-win__nav:hover { color: #eef4f2; background: rgba(255,255,255,.03); }
+  #inbox .ui-win__nav.is-on { color: #eef4f2; font-weight: 500; background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  #inbox .ui-win__nav.is-on em { color: var(--p-accent); }
+  #inbox .ui-win__nav em { font-size: 12px; }
+  #inbox .ui-win__label { margin: 14px 10px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(238,244,242,.32); }
+  #inbox .ui-win__hash { color: rgba(238,244,242,.25); }
+  #inbox .ui-win__row { height: 64px; padding: 0 18px; transition: background-color .3s ease; }
+  #inbox .ui-win__row + .ui-win__row { box-shadow: inset 0 1px 0 rgba(255,255,255,.045); }
+  #inbox .ui-win__row:hover { background: rgba(255,255,255,.025); }
+  #inbox .ui-win__row.is-sel { background: linear-gradient(90deg, rgba(242,146,74,.07), rgba(242,146,74,0) 70%); box-shadow: inset 2px 0 0 var(--p-accent); }
+  #inbox .ui-win__who { font-size: 13.5px; color: #eef4f2; }
+  #inbox .ui-win__sub { font-size: 12.5px; color: rgba(238,244,242,.45); }
+  #inbox .ui-avatar { width: 30px; height: 30px; font-size: 11px; letter-spacing: .02em; }
+  #inbox .ui-win__row .ui-avatar { width: 30px; height: 30px; }
+  #inbox .ui-win__st { height: auto; padding: 0; gap: 7px; font-size: 12px; font-weight: 450; color: rgba(238,244,242,.5); background: none !important; box-shadow: none !important; }
+  #inbox .ui-win__st::before { width: 6px; height: 6px; opacity: .55; }
+  #inbox .ui-win__st.is-you { color: #f7c59c; }
+  #inbox .ui-win__st.is-you::before { background: var(--p-accent); opacity: 1; box-shadow: 0 0 0 3px rgba(242,146,74,.16); }
+  #inbox .ui-win__st.is-work { color: #eef4f2; }
+  #inbox .ui-win__st.is-done { color: rgba(238,244,242,.32); }
+  #inbox .ui-win__st.is-done::before { opacity: .4; }
+  /* the open thread: the reply box sits at the foot of the pane, never mid-air */
+  #inbox .app__pane--open > .ui-chat { height: 100%; }
+  #inbox .app__pane--open::after { display: none; }
+  #inbox .ui-chat .ui-head { height: 52px; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  #inbox .ui-chat .ui-title { font-size: 13.5px; font-weight: 500; }
+  #inbox .ui-chat__online { margin-left: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; color: #f7c59c; background: rgba(242,146,74,.08); box-shadow: inset 0 0 0 1px rgba(242,146,74,.2); }
+  #inbox .ui-chat__online::before { background: var(--p-accent); opacity: 1; }
+  #inbox .ui-chat__body { flex: 1 1 auto; min-height: 0; overflow: hidden; gap: 14px; padding: 20px 28px; }
+  #inbox .ui-chat__day { font-size: 11.5px; letter-spacing: .04em; color: rgba(238,244,242,.35); }
+  #inbox .ui-msg { font-size: 13.5px; line-height: 21px; }
+  #inbox .ui-msg--me { max-width: 330px; padding: 9px 14px; border-radius: 16px 16px 4px 16px; color: #eef4f2; background: rgba(255,255,255,.055); box-shadow: none; }
+  #inbox .ui-msg--bot { max-width: 400px; }
+  #inbox .ui-msg__col { color: rgba(238,244,242,.72); }
+  #inbox .ui-chat__src { height: 26px; padding: 0 10px 0 8px; border-radius: 999px; font-size: 12px; font-weight: 450; color: rgba(238,244,242,.6); background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  #inbox .vh-sys { display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: rgba(238,244,242,.38); }
+  #inbox .vh-sys::before, #inbox .vh-sys::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.09)); }
+  #inbox .vh-sys::after { background: linear-gradient(90deg, rgba(255,255,255,.09), transparent); }
+  #inbox .vh-sys span { display: inline-flex; align-items: center; gap: 7px; }
+  #inbox .vh-sys span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--p-accent); }
+  #inbox .ui-chat__input { height: 48px; margin: 0 20px 20px; padding: 0 6px 0 16px; border-radius: 14px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: rgba(238,244,242,.38); transition: box-shadow .3s ease; }
+  #inbox .app:hover .ui-chat__input { box-shadow: inset 0 0 0 1px rgba(242,146,74,.3); }
+  #inbox .ui-chat__send { width: 36px; height: 36px; border-radius: 10px; color: #061a1b; background: linear-gradient(150deg, #f7b27a, #f2924a); }
+  #inbox button.ui-pause.ui-pause { width: 28px; height: 28px; top: 12px; right: 16px; bottom: auto; border-color: rgba(255,255,255,.1); background: #0b2627; color: rgba(238,244,242,.7); box-shadow: none; }
+  #inbox .vh-float--queue { left: 32px; bottom: -30px; padding: 10px 16px 10px 10px; border-radius: 14px; }
+  #inbox .vh-float__count { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+  #inbox .vh-float__title { font-size: 13.5px; }
+  #inbox .vh-float__sub { font-size: 12px; }
+  @media (min-width: 1024px) { #inbox .ui-win__body { grid-template-columns: 176px minmax(0, 1fr); } }
+  #inbox .ui-chat__online { white-space: nowrap; }
+  @media (max-width: 639px) { #inbox .ui-chat .ui-head { padding: 0 14px; } #inbox .ui-chat .ui-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #inbox .ui-chat__body { gap: 12px; padding: 16px; } #inbox .ui-chat__input { margin: 0 14px 14px; } #inbox .vh-sys { display: none; } }
+
+  /* ---------- refined channels: hairline tiles, a fine waveform, previews on one baseline ---------- */
+  .vh-chan { padding: 28px; border-radius: 24px; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .vh-chan:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), 0 30px 60px -36px rgba(0,0,0,.8); }
+  .vh-chan .vh-ic { width: 40px; height: 40px; border-radius: 11px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  .vh-chan .vh-ic::before { width: 19px; height: 19px; }
+  .vh-chan:hover .vh-ic { box-shadow: inset 0 0 0 1px rgba(242,146,74,.4); }
+  .vh-chan__live { padding: 0; gap: 8px; font-size: 12px; color: rgba(238,244,242,.5); background: none; box-shadow: none; }
+  .vh-chan__live i { box-shadow: 0 0 0 3px rgba(242,146,74,.15); }
+  .vh-chan h3 { margin: 30px 0 8px; font-size: 18px; letter-spacing: -0.015em; }
+  .vh-chan > p { font-size: 14.5px; color: rgba(238,244,242,.58); }
+  .vh-chan > p + .vh-chan__demo { margin-top: auto; }
+  .vh-chan > p { margin-bottom: 28px; }
+  .vh-chan__demo { justify-content: flex-start; gap: 10px; height: 168px; min-height: 0; padding: 16px; border-radius: 16px; background: rgba(2,14,15,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+  .vh-chan__label { display: flex; justify-content: space-between; margin-bottom: 4px; font: 500 11px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: rgba(238,244,242,.32); }
+  .vh-chan__demo--call .vh-chan__label span:last-child { color: var(--p-accent); }
+  .vh-fwave { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+  .vh-fwave i { width: 2px; height: calc(var(--a) * 72%); border-radius: 2px; background: linear-gradient(180deg, #f7b27a, #f2924a); transform-origin: center;
+    animation: vh-fbar 1.4s ease-in-out infinite; animation-delay: calc(var(--d) * -1.4s); }
+  @keyframes vh-fbar { 0%, 100% { transform: scaleY(.25); opacity: .45; } 50% { transform: scaleY(1); opacity: 1; } }
+  .vh-bubble { max-width: 84%; padding: 9px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45; }
+  .vh-bubble--in { background: rgba(255,255,255,.06); color: rgba(238,244,242,.85); }
+  .vh-bubble--out { color: #f9d9bd; background: rgba(242,146,74,.12); box-shadow: inset 0 0 0 1px rgba(242,146,74,.22); }
+  .vh-widget { margin-top: auto; padding: 9px 16px; font-size: 12.5px; box-shadow: 0 10px 24px -12px rgba(242,146,74,.7); }
+  @media (prefers-reduced-motion: reduce) { .vh-fwave i { animation: none; transform: scaleY(.7); } }
+  @media (max-width: 639px) { .vh-chan { padding: 22px; } .vh-chan__demo { height: 152px; } }
 </style>
 </head>
 <body>
@@ -537,7 +628,6 @@
       <div class="vh-appwrap fill">
         <div class="vh-aura" aria-hidden="true"></div>
         <div class="vh-float vh-float--queue" aria-hidden="true"><span class="vh-float__count">3</span><div><div class="vh-float__title">Need a person</div><div class="vh-float__sub">Oldest waiting 19 minutes</div></div></div>
-        <div class="vh-float vh-float--handed" aria-hidden="true"><div class="vh-float__row"><span class="vh-float__tag"><i></i>Handed to accounts</span><span>1m</span></div><div class="vh-float__title">Pieter van Wyk, double charge</div></div>
       <div class="ui app" role="img" aria-label="The VoiceHub inbox: a list of conversations beside an open thread where the agent raises a refund ticket" data-ui-pause-host>
         <div class="app__pane app__pane--list">
           <div class="ui ui-panel ui-win" data-ui="window" data-open="With AI" data-work="Working" data-done="Closed">
@@ -598,9 +688,7 @@
                   </span>
                 </span>
               </div>
-              <div class="ui-msg ui-msg--me">
-                <span class="ui-msg__text">Thanks, I will hold for them.</span>
-              </div>
+              <div class="vh-sys"><span>Handed to accounts with a summary</span></div>
               <div class="ui-msg ui-msg--me">
                 <span class="ui-msg__text">Can they email me the proof of refund?</span>
               </div>
@@ -724,13 +812,14 @@
           <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/twilio.svg)"></span><span class="vh-chan__live"><i></i>On a call · <span data-vh-timer2>00:48</span></span></div>
           <h3>Calls on a Twilio number</h3>
           <p>Callers reach the agent on a South African number, any hour of the day.</p>
-          <div class="vh-chan__demo vh-chan__demo--call" aria-hidden="true"><div class="vh-wave vh-wave--sm"><i style="--d:0.00"></i><i style="--d:0.29"></i><i style="--d:0.58"></i><i style="--d:0.87"></i><i style="--d:0.16"></i><i style="--d:0.45"></i><i style="--d:0.74"></i><i style="--d:0.03"></i><i style="--d:0.32"></i><i style="--d:0.61"></i><i style="--d:0.90"></i><i style="--d:0.19"></i><i style="--d:0.48"></i><i style="--d:0.77"></i><i style="--d:0.06"></i><i style="--d:0.35"></i><i style="--d:0.64"></i><i style="--d:0.93"></i><i style="--d:0.22"></i><i style="--d:0.51"></i><i style="--d:0.80"></i><i style="--d:0.09"></i></div></div>
+          <div class="vh-chan__demo vh-chan__demo--call" aria-hidden="true"><div class="vh-chan__label"><span>Front desk agent</span><span>Speaking</span></div><div class="vh-fwave"><i style="--d:0.32;--a:0.45"></i><i style="--d:0.65;--a:0.40"></i><i style="--d:0.54;--a:0.59"></i><i style="--d:0.06;--a:0.68"></i><i style="--d:0.04;--a:0.63"></i><i style="--d:0.07;--a:0.41"></i><i style="--d:0.42;--a:0.89"></i><i style="--d:0.12;--a:0.50"></i><i style="--d:0.63;--a:0.97"></i><i style="--d:0.58;--a:0.61"></i><i style="--d:0.98;--a:0.38"></i><i style="--d:0.86;--a:0.54"></i><i style="--d:0.14;--a:0.43"></i><i style="--d:0.31;--a:0.88"></i><i style="--d:0.18;--a:0.73"></i><i style="--d:0.64;--a:0.59"></i><i style="--d:0.55;--a:0.39"></i><i style="--d:0.06;--a:0.48"></i><i style="--d:0.68;--a:0.63"></i><i style="--d:0.31;--a:0.73"></i><i style="--d:0.45;--a:0.54"></i><i style="--d:0.79;--a:0.80"></i><i style="--d:0.24;--a:0.72"></i><i style="--d:0.53;--a:0.92"></i><i style="--d:0.73;--a:0.54"></i><i style="--d:0.98;--a:0.43"></i><i style="--d:0.42;--a:0.84"></i><i style="--d:0.15;--a:0.67"></i><i style="--d:0.04;--a:0.78"></i><i style="--d:0.76;--a:0.72"></i><i style="--d:0.88;--a:0.55"></i><i style="--d:0.70;--a:0.74"></i><i style="--d:0.58;--a:0.65"></i><i style="--d:0.84;--a:0.96"></i><i style="--d:0.47;--a:0.78"></i><i style="--d:0.06;--a:0.81"></i><i style="--d:0.65;--a:1.00"></i><i style="--d:0.82;--a:0.53"></i><i style="--d:0.39;--a:0.78"></i><i style="--d:0.02;--a:0.65"></i><i style="--d:0.17;--a:0.43"></i><i style="--d:0.06;--a:0.85"></i><i style="--d:0.13;--a:0.51"></i><i style="--d:0.39;--a:0.92"></i></div></div>
         </article>
         <article class="vh-chan">
           <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span><span class="vh-chan__live"><i></i>Your business number</span></div>
           <h3>WhatsApp on your business number</h3>
           <p>Customers message the number they already have saved, and the agent replies.</p>
           <div class="vh-chan__demo" aria-hidden="true">
+            <div class="vh-chan__label"><span>WhatsApp</span><span>Now</span></div>
             <span class="vh-bubble vh-bubble--in">Is my order ready to collect?</span>
             <span class="vh-bubble vh-bubble--out">Yes, it is ready from 14:00 at our Rosebank shop.</span>
           </div>
@@ -740,6 +829,7 @@
           <h3>Web chat on your site</h3>
           <p>Paste one line into your website and the same agent answers visitors there.</p>
           <div class="vh-chan__demo" aria-hidden="true">
+            <div class="vh-chan__label"><span>Your website</span><span>Widget</span></div>
             <span class="vh-bubble vh-bubble--in">Do you deliver to Soshanguve?</span>
             <span class="vh-widget"><span class="vh-widget__dot"></span>Chat with us</span>
           </div>

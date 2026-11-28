@@ -273,7 +273,7 @@
   /* ---------- the page-wide finish: eyebrows, inbox cards, photo notes ---------- */
   $$('main section:not(.hero) .vh-eyebrow, footer.closing .vh-eyebrow').forEach((el) =>
     gsap.fromTo(el, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease, scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
-  [['.vh-float--queue', -40, 0, 6], ['.vh-float--handed', 40, 0, -6]].forEach(([sel, x, y, bob]) => {
+  [['.vh-float--queue', -40, 0, 6]].forEach(([sel, x, y, bob]) => {
     const el = $(sel);
     if (!el) return;
     gsap.fromTo(el, { x, y: 20, opacity: 0, scale: 0.92 }, { x: 0, y, opacity: 1, scale: 1, duration: 1, ease: 'back.out(1.6)', delay: 0.5,
