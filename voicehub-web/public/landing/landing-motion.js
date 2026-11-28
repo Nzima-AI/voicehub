@@ -308,12 +308,12 @@
       gsap.fromTo(spark, { left: '-90px', opacity: 0 }, { left: '100%', opacity: 1, duration: 3.2, ease: 'power1.inOut', repeat: -1, repeatDelay: 0.8,
         keyframes: { opacity: [0, 1, 1, 0] } });
       // each step lights up as the spark passes it
+      // a class, not a tweened box-shadow: GSAP blurs mismatched shadow lists into a large glow
       steps.forEach((st, k) => {
-        const tile = $('.vh-ic', st);
         gsap.timeline({ repeat: -1, repeatDelay: 0.8, delay: 0.25 + k * 0.72 })
-          .to(tile, { boxShadow: '0 0 0 1px rgba(242,146,74,.8), 0 0 26px rgba(242,146,74,.7)', duration: 0.35 })
-          .to(tile, { boxShadow: '0 0 0 1px rgba(242,146,74,.22), 0 10px 24px -14px rgba(242,146,74,.45)', duration: 0.8 }, '+=0.2')
-          .to({}, { duration: Math.max(0, 3.2 - 1.35) });
+          .call(() => st.classList.add('is-lit'))
+          .call(() => st.classList.remove('is-lit'), null, 0.9)
+          .to({}, { duration: 3.2 - 0.9 });
       });
     }
   }
