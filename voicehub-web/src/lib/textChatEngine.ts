@@ -2,11 +2,11 @@ import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef } from './toolSchem
 import { executeAgentTool } from './toolDispatch';
 import { selectRelevantContext, retrieveRelevantChunks } from './knowledgeBase';
 import { AgentToolConfig } from '@/types/tool';
+import { resolveLlm } from './llmProviders';
 
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-
+/** 'staff' is a team member replying after a handover — sent to the model as an assistant turn. */
 export interface ChatTurn {
-  role: 'user' | 'assistant';
+  role: 'user' | 'assistant' | 'staff';
   text: string;
   t: number;
 }
@@ -21,6 +21,7 @@ interface AgentForChat {
   id: string;
   accountId: string;
   systemPrompt: string;
+  llmProvider?: string | null;
   llmModel: string;
   tools: unknown;
   knowledgeBaseId?: string | null;
@@ -38,7 +39,7 @@ export async function generateChatReply(
   agent: AgentForChat,
   history: ChatTurn[],
   userMessage: string,
-  callSid?: string
+  conversationId?: string
 ): Promise<string> {
   const tools = (agent.tools as unknown as AgentToolConfig[]) ?? [];
   const toolDefs = toOpenAiFunctionDefs(tools);
@@ -66,20 +67,22 @@ export async function generateChatReply(
         ? `${agent.systemPrompt}\n\nReference knowledge (use only if relevant, never invent facts not here):\n${relevantKb}`
         : agent.systemPrompt,
     },
-    ...history.map((t) => ({ role: t.role, content: t.text })),
+    ...history.map((t) => ({ role: t.role === 'staff' ? 'assistant' : t.role, content: t.text })),
     { role: 'user', content: userMessage },
   ];
 
+  const llm = resolveLlm(agent.llmProvider, agent.llmModel);
+
   // Cap tool-calling rounds so a misbehaving tool can't loop forever.
   for (let round = 0; round < 4; round++) {
-    const res = await fetch(GROQ_URL, {
+    const res = await fetch(llm.url, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        Authorization: `Bearer ${llm.apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: agent.llmModel,
+        model: llm.model,
         messages,
         tools: toolDefs.length ? toolDefs : undefined,
         tool_choice: toolDefs.length ? 'auto' : undefined,
@@ -105,7 +108,7 @@ export async function generateChatReply(
           toolName: tc.function.name,
           args,
           accountId: agent.accountId,
-          callSid,
+          conversationId,
         });
         messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result) });
       }

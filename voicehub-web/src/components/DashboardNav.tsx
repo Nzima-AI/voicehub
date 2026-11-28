@@ -14,6 +14,7 @@ export default function DashboardNav({ accountName }: { accountName: string }) {
         <Link href="/dashboard/numbers" className="block px-3 py-2 rounded-md hover:bg-teal-700">Numbers</Link>
         <Link href="/dashboard/campaigns" className="block px-3 py-2 rounded-md hover:bg-teal-700">Campaigns</Link>
         <Link href="/dashboard/leads" className="block px-3 py-2 rounded-md hover:bg-teal-700">Leads</Link>
+        <Link href="/dashboard/conversations" className="block px-3 py-2 rounded-md hover:bg-teal-700">Conversations</Link>
         <Link href="/dashboard/tickets" className="block px-3 py-2 rounded-md hover:bg-teal-700">Tickets</Link>
         <Link href="/dashboard/billing" className="block px-3 py-2 rounded-md hover:bg-teal-700">Billing</Link>
       </nav>

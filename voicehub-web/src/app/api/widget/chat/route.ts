@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { generateChatReply, ChatTurn, trimTurns } from '@/lib/textChatEngine';
+import { handleInboundText } from '@/lib/inboundText';
 import { checkRateLimit } from '@/lib/rateLimit';
 
 const CORS_HEADERS = {
@@ -69,29 +69,9 @@ export async function POST(req: NextRequest) {
     update: {},
   });
 
-  const history = (conversation.turns as unknown as ChatTurn[]) ?? [];
+  const { reply, handedOff } = await handleInboundText(agent, conversation, message);
 
-  const replyText = await generateChatReply(
-    {
-      id: agent.id,
-      accountId: agent.accountId,
-      systemPrompt: agent.systemPrompt,
-      llmModel: agent.llmModel,
-      tools: agent.tools,
-      knowledgeBaseId: agent.knowledgeBaseId,
-      knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
-    },
-    history,
-    message
-  );
-
-  const updatedTurns = trimTurns([
-    ...history,
-    { role: 'user', text: message, t: Date.now() },
-    { role: 'assistant', text: replyText, t: Date.now() },
-  ]);
-
-  await db.conversation.update({ where: { id: conversation.id }, data: { turns: updatedTurns as any } });
-
-  return NextResponse.json({ reply: replyText }, { headers: CORS_HEADERS });
+  // reply is null while a person owns the thread — the widget then polls
+  // /api/widget/messages for staff replies.
+  return NextResponse.json({ reply, handedOff }, { headers: CORS_HEADERS });
 }

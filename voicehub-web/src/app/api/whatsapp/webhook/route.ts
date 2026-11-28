@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sendWhatsappMessage, toE164 } from '@/lib/whatsapp';
-import { generateChatReply, ChatTurn, trimTurns } from '@/lib/textChatEngine';
+import { handleInboundText } from '@/lib/inboundText';
 import { verifyWhatsappSignature } from '@/lib/hmac';
 import { checkRateLimit } from '@/lib/rateLimit';
 
@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
  * business number the message was sent to (reusing PhoneNumber.e164 — the
  * same table voice numbers live in, since a tenant can point one number at
  * both channels), runs it through the shared text-chat engine, and sends
- * the reply straight back over WhatsApp.
+ * the reply straight back over WhatsApp. Once handed over to a person, the
+ * AI stays quiet and staff reply from /dashboard/conversations.
  */
 export async function POST(req: NextRequest) {
   const rawBody = await req.text();
@@ -70,36 +71,15 @@ export async function POST(req: NextRequest) {
 
   const conversation = await db.conversation.upsert({
     where: { agentId_channel_externalContactId: { agentId: agent.id, channel: 'WHATSAPP', externalContactId: fromWaId } },
-    create: { accountId: phoneNumber.accountId, agentId: agent.id, channel: 'WHATSAPP', externalContactId: fromWaId, turns: [] },
-    update: {},
+    create: {
+      accountId: phoneNumber.accountId, agentId: agent.id, channel: 'WHATSAPP', externalContactId: fromWaId,
+      turns: [], whatsappPhoneNumberId: phoneNumberId,
+    },
+    update: { whatsappPhoneNumberId: phoneNumberId },
   });
 
-  const history = (conversation.turns as unknown as ChatTurn[]) ?? [];
-
-  const replyText = await generateChatReply(
-    {
-      id: agent.id,
-      accountId: phoneNumber.accountId,
-      systemPrompt: agent.systemPrompt,
-      llmModel: agent.llmModel,
-      tools: agent.tools,
-      knowledgeBaseId: agent.knowledgeBaseId,
-      knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
-    },
-    history,
-    userText
-  );
-
-  const now = Date.now();
-  const updatedTurns: ChatTurn[] = trimTurns([
-    ...history,
-    { role: 'user', text: userText, t: now },
-    { role: 'assistant', text: replyText, t: Date.now() },
-  ]);
-
-  await db.conversation.update({ where: { id: conversation.id }, data: { turns: updatedTurns as any } });
-
-  await sendWhatsappMessage(phoneNumberId, fromWaId, replyText);
+  const { reply } = await handleInboundText(agent, conversation, userText);
+  if (reply) await sendWhatsappMessage(phoneNumberId, fromWaId, reply);
 
   return NextResponse.json({ ok: true });
 }

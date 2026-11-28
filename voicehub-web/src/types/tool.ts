@@ -8,7 +8,7 @@ export interface ToolParameter {
 }
 
 export type ToolHandler =
-  | { type: 'builtin'; builtinName: 'create_lead' | 'mark_do_not_contact' | 'create_ticket' }
+  | { type: 'builtin'; builtinName: 'create_lead' | 'mark_do_not_contact' | 'create_ticket' | 'handoff_to_human' }
   | { type: 'webhook'; webhookUrl: string }
   | { type: 'static'; staticResponse: string }; // raw JSON string, parsed at execution time
 

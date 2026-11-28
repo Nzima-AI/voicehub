@@ -34,6 +34,13 @@
   var HISTORY_KEY = 'voicehub_widget_history_' + TOKEN;
   var history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
 
+  // Set while a team member owns the conversation: the AI is paused and we
+  // poll for their replies instead. lastStaffT is the newest one shown.
+  var HANDOFF_KEY = 'voicehub_widget_handoff_' + TOKEN;
+  var handedOff = localStorage.getItem(HANDOFF_KEY) === '1';
+  var lastStaffT = Number(localStorage.getItem(HANDOFF_KEY + '_t') || Date.now());
+  var pollTimer = null;
+
   // --- DOM scaffolding -----------------------------------------------
   var bubble = document.createElement('button');
   bubble.setAttribute('aria-label', 'Open chat');
@@ -78,12 +85,20 @@
   document.body.appendChild(panel);
 
   function renderMessage(role, text) {
+    if (role === 'staff') {
+      var label = document.createElement('div');
+      label.textContent = 'Team member';
+      label.style.cssText = 'font-size:11px;color:#888;margin:0 0 2px 2px;';
+      messages.appendChild(label);
+    }
     var row = document.createElement('div');
     row.style.cssText =
       'margin-bottom:8px;max-width:85%;padding:8px 10px;border-radius:8px;word-wrap:break-word;' +
       (role === 'user'
         ? 'background:' + ACCENT + ';color:#fff;margin-left:auto;'
-        : 'background:#f1f1f1;color:#222;');
+        : role === 'staff'
+          ? 'background:#fff;color:#222;border:1px solid ' + ACCENT + ';'
+          : 'background:#f1f1f1;color:#222;');
     row.textContent = text;
     messages.appendChild(row);
     messages.scrollTop = messages.scrollHeight;
@@ -95,10 +110,45 @@
 
   history.forEach(function (turn) { renderMessage(turn.role, turn.text); });
 
+  function setHandedOff(value) {
+    handedOff = value;
+    localStorage.setItem(HANDOFF_KEY, value ? '1' : '0');
+    if (value) startPolling(); else stopPolling();
+  }
+
+  function pollStaffReplies() {
+    fetch(API_BASE + '/api/widget/messages?token=' + encodeURIComponent(TOKEN) +
+      '&sessionId=' + encodeURIComponent(sessionId) + '&since=' + lastStaffT)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        (data.messages || []).forEach(function (m) {
+          renderMessage('staff', m.text);
+          history.push({ role: 'staff', text: m.text });
+          lastStaffT = Math.max(lastStaffT, m.t);
+        });
+        localStorage.setItem(HANDOFF_KEY + '_t', String(lastStaffT));
+        persistHistory();
+        if (data.status && data.status !== 'HUMAN') setHandedOff(false);
+      })
+      .catch(function () { /* try again on the next tick */ });
+  }
+
+  function startPolling() {
+    if (pollTimer || !opened) return;
+    pollTimer = setInterval(pollStaffReplies, 5000);
+    pollStaffReplies();
+  }
+
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
   var opened = false;
   bubble.addEventListener('click', function () {
     opened = !opened;
     panel.style.display = opened ? 'flex' : 'none';
+    if (opened && handedOff) startPolling(); else stopPolling();
 
     if (opened && history.length === 0) {
       fetch(API_BASE + '/api/widget/config?token=' + encodeURIComponent(TOKEN))
@@ -136,10 +186,18 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         typingRow.remove();
-        var reply = data.reply || 'Sorry, something went wrong — please try again.';
-        renderMessage('assistant', reply);
-        history.push({ role: 'assistant', text: reply });
-        persistHistory();
+        if (data.handedOff && !handedOff) {
+          lastStaffT = Date.now();
+          localStorage.setItem(HANDOFF_KEY + '_t', String(lastStaffT));
+        }
+        // No reply while a team member owns the thread — theirs arrive via polling.
+        if (data.reply || !data.handedOff) {
+          var reply = data.reply || 'Sorry, something went wrong — please try again.';
+          renderMessage('assistant', reply);
+          history.push({ role: 'assistant', text: reply });
+          persistHistory();
+        }
+        setHandedOff(!!data.handedOff);
       })
       .catch(function () {
         typingRow.remove();

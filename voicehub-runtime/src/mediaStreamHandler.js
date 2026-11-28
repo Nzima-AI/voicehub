@@ -86,6 +86,7 @@ class CallSession {
       tools: this.agentConfig.tools || [],
       toolExecutor: (name, args) => this.executeTool(name, args),
       knowledgeBaseContext: this.agentConfig.knowledge_base_context || '',
+      llm: this.agentConfig.llm,
     });
 
     this.tts = openTtsSession({
@@ -152,6 +153,14 @@ class CallSession {
         this.costTracker.addLlmSeconds((Date.now() - llmStart) / 1000);
       },
     });
+
+    // handoff_to_human ran during this turn — transfer only after the model
+    // has finished speaking, so the caller hears its goodbye line first.
+    if (this.pendingHandoffReason && !isCancelled()) {
+      const reason = this.pendingHandoffReason;
+      this.pendingHandoffReason = null;
+      await this.escalateToHuman(reason);
+    }
   }
 
   async speak(text) {
@@ -221,7 +230,7 @@ class CallSession {
     logger.info({ callSid: this.callSid, tool: name, args }, 'Executing tool call');
     // Tools are business logic that lives on the control plane (CRM writes,
     // booking lookups, tenant webhooks, etc.) — the Runtime just relays them.
-    return controlPlaneClient.postCallEvent({
+    const result = await controlPlaneClient.postCallEvent({
       type: 'tool_call',
       call_sid: this.callSid,
       account_id: this.agentConfig.account_id,
@@ -230,6 +239,8 @@ class CallSession {
       tool: name,
       arguments: args,
     });
+    if (result?.handoff) this.pendingHandoffReason = args?.reason || 'Agent handed the call to a person';
+    return result;
   }
 
   hangUp() {

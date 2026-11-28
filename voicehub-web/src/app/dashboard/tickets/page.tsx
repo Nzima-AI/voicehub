@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
+import Link from 'next/link';
 import TicketStatusSelect from '@/components/TicketStatusSelect';
 
 export default async function TicketsPage() {
@@ -34,7 +35,8 @@ export default async function TicketsPage() {
     <div>
       <h1 className="text-2xl font-bold text-teal-900 mb-2">Support tickets</h1>
       <p className="text-sm text-slate-500 mb-6">
-        Raised automatically by inbound agents using the <code className="bg-slate-100 px-1 rounded">create_ticket</code> tool
+        Raised automatically by inbound agents using the <code className="bg-slate-100 px-1 rounded">create_ticket</code> or{' '}
+        <code className="bg-slate-100 px-1 rounded">handoff_to_human</code> tools
         — enable it under a customer-service agent's Tools page, or start from the Customer Service template
         when creating a new agent.
       </p>
@@ -44,6 +46,7 @@ export default async function TicketsPage() {
           <tr>
             <th className="p-3">Subject</th>
             <th className="p-3">Caller</th>
+            <th className="p-3">Source</th>
             <th className="p-3">Priority</th>
             <th className="p-3">Status</th>
             <th className="p-3">Raised</th>
@@ -59,6 +62,17 @@ export default async function TicketsPage() {
               <td className="p-3 text-slate-500">
                 {t.name ?? '—'}{t.phone && <div className="font-mono text-xs">{t.phone}</div>}
               </td>
+              <td className="p-3 text-xs">
+                {t.conversationId ? (
+                  <Link href={`/dashboard/conversations/${t.conversationId}`} className="text-teal-900 hover:underline">
+                    View conversation
+                  </Link>
+                ) : t.callSid ? (
+                  <span className="text-slate-500">Voice call<div className="font-mono text-slate-400">{t.callSid}</div></span>
+                ) : (
+                  <span className="text-slate-400">—</span>
+                )}
+              </td>
               <td className="p-3"><PriorityBadge priority={t.priority} /></td>
               <td className="p-3">
                 {canManage ? (
@@ -71,7 +85,7 @@ export default async function TicketsPage() {
             </tr>
           ))}
           {tickets.length === 0 && (
-            <tr><td colSpan={5} className="p-3 text-slate-400">No tickets yet.</td></tr>
+            <tr><td colSpan={6} className="p-3 text-slate-400">No tickets yet.</td></tr>
           )}
         </tbody>
       </table>

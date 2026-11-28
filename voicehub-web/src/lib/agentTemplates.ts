@@ -20,7 +20,8 @@ export const AGENT_TEMPLATES: Record<string, AgentTemplate> = {
       'Greet the caller, understand what they need, and help directly wherever you can using the knowledge ' +
       'provided to you. If something needs a human — a complaint, a complex account issue, anything you\'re ' +
       'not confident about — raise a support ticket with the create_ticket tool and let the caller know ' +
-      'someone will follow up. Keep responses short and natural, like a real phone conversation.',
+      'someone will follow up. If they ask for a person, or the issue cannot wait, use handoff_to_human ' +
+      'instead. Keep responses short and natural, like a real phone conversation.',
     firstMessage: "Hi, thanks for calling — how can I help you today?",
     businessHoursEnabled: true,
     afterHoursMessage:
@@ -38,6 +39,17 @@ export const AGENT_TEMPLATES: Record<string, AgentTemplate> = {
           { name: 'priority', type: 'string', description: 'LOW, NORMAL, HIGH, or URGENT', required: false },
         ],
         handler: { type: 'builtin', builtinName: 'create_ticket' },
+      },
+      {
+        name: 'handoff_to_human',
+        description:
+          'Pass the customer to a team member when they ask for a person, are upset, or need something you cannot do.',
+        parameters: [
+          { name: 'reason', type: 'string', description: 'Why a person is needed, in one sentence', required: true },
+          { name: 'name', type: 'string', description: "Customer's name, if known", required: false },
+          { name: 'phone', type: 'string', description: 'Contact number, if known', required: false },
+        ],
+        handler: { type: 'builtin', builtinName: 'handoff_to_human' },
       },
     ],
   },

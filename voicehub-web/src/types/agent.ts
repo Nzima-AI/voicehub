@@ -3,6 +3,8 @@ export interface AgentFormValues {
   name: string;
   systemPrompt: string;
   firstMessage: string;
+  llmProvider: string;
+  llmModel: string;
   ttsVoiceId: string;
   escalationSipUri: string;
   escalationTriggerPhrases: string; // comma-separated in the form, split before saving

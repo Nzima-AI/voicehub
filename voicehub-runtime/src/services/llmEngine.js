@@ -3,7 +3,25 @@ const config = require('../config');
 const logger = require('../lib/logger');
 const metrics = require('../lib/metrics');
 
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Same provider keys as voicehub-web/src/lib/llmProviders.ts — Agent.llmProvider
+// picks one; an unknown provider or one with no API key configured falls back
+// to Groq so a half-configured deploy still answers calls.
+const PROVIDERS = {
+  groq: { url: 'https://api.groq.com/openai/v1/chat/completions', apiKey: () => config.llm.groqApiKey, defaultModel: () => config.llm.groqModel },
+  openai: { url: 'https://api.openai.com/v1/chat/completions', apiKey: () => config.llm.openaiApiKey, defaultModel: () => config.llm.openaiModel },
+};
+
+function resolvePrimary(llm = {}) {
+  const requested = PROVIDERS[llm.provider] ? llm.provider : 'groq';
+  const key = PROVIDERS[requested].apiKey() ? requested : 'groq';
+  const provider = PROVIDERS[key];
+  return {
+    name: key,
+    url: provider.url,
+    apiKey: provider.apiKey(),
+    model: key === requested && llm.model ? llm.model : provider.defaultModel(),
+  };
+}
 // A model that keeps calling tools without ever answering would otherwise
 // loop forever while the caller sits in silence.
 const MAX_TOOL_ROUNDS = 4;
@@ -22,8 +40,9 @@ const MAX_TOOL_ROUNDS = 4;
  * its sentence.
  */
 class ConversationSession {
-  constructor({ systemPrompt, tools = [], toolExecutor, knowledgeBaseContext = '' }) {
+  constructor({ systemPrompt, tools = [], toolExecutor, knowledgeBaseContext = '', llm }) {
     this.tools = tools;
+    this.primary = resolvePrimary(llm);
     this.toolExecutor = toolExecutor;
     this.messages = [
       {
@@ -64,7 +83,7 @@ class ConversationSession {
   }
 
   /**
-   * Tries the primary provider (Groq) first. If it fails BEFORE any
+   * Tries the agent's provider (Groq by default) first. If it fails BEFORE any
    * sentence has actually been spoken yet, and a fallback provider is
    * configured (LLM_FALLBACK_BASE_URL/LLM_FALLBACK_API_KEY), retries once
    * against it. Once any content has streamed, a mid-reply provider switch
@@ -89,9 +108,9 @@ class ConversationSession {
 
   async _streamOnce({ onSentence, onToolStart, isCancelled, provider = 'primary', toolRound = 0 }) {
     const isFallback = provider === 'fallback';
-    const url = isFallback ? `${config.llm.fallbackBaseUrl}/chat/completions` : GROQ_URL;
-    const apiKey = isFallback ? config.llm.fallbackApiKey : config.llm.groqApiKey;
-    const model = isFallback ? (config.llm.fallbackModel || config.llm.groqModel) : config.llm.groqModel;
+    const url = isFallback ? `${config.llm.fallbackBaseUrl}/chat/completions` : this.primary.url;
+    const apiKey = isFallback ? config.llm.fallbackApiKey : this.primary.apiKey;
+    const model = isFallback ? (config.llm.fallbackModel || config.llm.groqModel) : this.primary.model;
 
     const res = await fetch(url, {
       method: 'POST',

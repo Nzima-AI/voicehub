@@ -2,6 +2,7 @@ import { db } from './db';
 import { AgentToolConfig } from '@/types/tool';
 import { sendSignedToolWebhook } from './toolWebhook';
 import { retrieveRelevantChunks, selectRelevantContext } from './knowledgeBase';
+import { handOffConversation } from './handoff';
 
 /**
  * Shared tool-execution dispatch — used by the voice runtime's tool_call
@@ -15,12 +16,14 @@ export async function executeAgentTool({
   args,
   accountId,
   callSid,
+  conversationId,
 }: {
   agentId: string;
   toolName: string;
   args: any;
   accountId: string;
   callSid?: string;
+  conversationId?: string;
 }) {
   if (!agentId) {
     return { success: false, error: 'No agentId provided — cannot resolve which tools are configured.' };
@@ -51,7 +54,7 @@ export async function executeAgentTool({
 
   switch (toolConfig.handler.type) {
     case 'builtin':
-      return runBuiltinTool(toolConfig.handler.builtinName, args, { accountId, callSid });
+      return runBuiltinTool(toolConfig.handler.builtinName, args, { accountId, callSid, conversationId });
 
     case 'webhook': {
       const result = await sendSignedToolWebhook(
@@ -80,7 +83,7 @@ export async function executeAgentTool({
 async function runBuiltinTool(
   builtinName: string,
   args: any,
-  ctx: { accountId: string; callSid?: string }
+  ctx: { accountId: string; callSid?: string; conversationId?: string }
 ) {
   switch (builtinName) {
     case 'create_lead': {
@@ -119,6 +122,7 @@ async function runBuiltinTool(
         data: {
           accountId: ctx.accountId,
           callSid: ctx.callSid ?? null,
+          conversationId: ctx.conversationId ?? null,
           name: args?.name ?? null,
           phone: args?.phone ?? null,
           subject: args.subject,
@@ -127,6 +131,32 @@ async function runBuiltinTool(
         },
       });
       return { success: true, ticket_id: ticket.id };
+    }
+    case 'handoff_to_human': {
+      const reason = String(args?.reason ?? 'Customer asked for a person');
+      if (ctx.conversationId) {
+        const ticket = await handOffConversation({
+          conversationId: ctx.conversationId,
+          accountId: ctx.accountId,
+          reason,
+          name: args?.name ?? null,
+          phone: args?.phone ?? null,
+        });
+        return { success: true, ticket_id: ticket?.id, message: 'A team member will take over this conversation.' };
+      }
+      // Voice: the runtime sees handoff=true and runs its warm transfer once
+      // the model has finished speaking (mediaStreamHandler.js).
+      const ticket = await db.supportTicket.create({
+        data: {
+          accountId: ctx.accountId,
+          callSid: ctx.callSid ?? null,
+          name: args?.name ?? null,
+          phone: args?.phone ?? null,
+          subject: `Call handover: ${reason}`.slice(0, 200),
+          description: reason,
+        },
+      });
+      return { success: true, handoff: true, ticket_id: ticket.id };
     }
     default:
       return { success: false, error: `Unknown builtin "${builtinName}".` };

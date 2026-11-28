@@ -1,0 +1,64 @@
+import { Agent, Conversation, KnowledgeBase } from '@prisma/client';
+import { db } from './db';
+import { generateChatReply, ChatTurn, trimTurns } from './textChatEngine';
+import { HANDOFF_REPLY, handOffConversation, matchesTriggerPhrase } from './handoff';
+
+/**
+ * One inbound customer message on a text channel (WhatsApp or webchat),
+ * shared by both webhooks so handover behaves the same on each:
+ *  - with a person (HUMAN): store the message, no AI reply — staff answer
+ *    from /dashboard/conversations
+ *  - CLOSED: a new message reopens the thread with the AI
+ *  - an escalation trigger phrase hands over before the model runs
+ *  - otherwise the AI replies, and may hand over itself via handoff_to_human
+ *
+ * Returns the reply to send back, or null when a person owns the thread.
+ */
+export async function handleInboundText(
+  agent: Agent & { knowledgeBase: KnowledgeBase | null },
+  conversation: Conversation,
+  userText: string
+): Promise<{ reply: string | null; handedOff: boolean }> {
+  const history = (conversation.turns as unknown as ChatTurn[]) ?? [];
+  const userTurn: ChatTurn = { role: 'user', text: userText, t: Date.now() };
+
+  if (conversation.status === 'HUMAN') {
+    await saveTurns(conversation.id, [...history, userTurn]);
+    return { reply: null, handedOff: true };
+  }
+  if (conversation.status === 'CLOSED') {
+    await db.conversation.update({ where: { id: conversation.id }, data: { status: 'AI' } });
+  }
+
+  if (matchesTriggerPhrase(agent.escalation, userText)) {
+    await handOffConversation({ conversationId: conversation.id, accountId: conversation.accountId, reason: userText });
+    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: HANDOFF_REPLY, t: Date.now() }]);
+    return { reply: HANDOFF_REPLY, handedOff: true };
+  }
+
+  const replyText = await generateChatReply(
+    {
+      id: agent.id,
+      accountId: conversation.accountId,
+      systemPrompt: agent.systemPrompt,
+      llmProvider: agent.llmProvider,
+      llmModel: agent.llmModel,
+      tools: agent.tools,
+      knowledgeBaseId: agent.knowledgeBaseId,
+      knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
+    },
+    history,
+    userText,
+    conversation.id
+  );
+
+  await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: replyText, t: Date.now() }]);
+
+  // handoff_to_human may have run during generation.
+  const after = await db.conversation.findUnique({ where: { id: conversation.id }, select: { status: true } });
+  return { reply: replyText, handedOff: after?.status === 'HUMAN' };
+}
+
+async function saveTurns(conversationId: string, turns: ChatTurn[]) {
+  await db.conversation.update({ where: { id: conversationId }, data: { turns: trimTurns(turns) as any } });
+}

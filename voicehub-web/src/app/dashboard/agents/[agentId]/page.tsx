@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import AgentForm from '@/components/AgentForm';
+import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 
 export default async function EditAgentPage({ params }: { params: { agentId: string } }) {
   const session = await getServerSession(authOptions);
@@ -35,6 +36,7 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
         systemPrompt: String(formData.get('systemPrompt')),
         firstMessage: String(formData.get('firstMessage') ?? '') || null,
         ttsVoiceId: String(formData.get('ttsVoiceId') ?? '') || null,
+        ...readLlmFields(formData),
         channels: channels.length ? channels : ['VOICE'],
         knowledgeBaseId,
         businessHoursEnabled: formData.get('businessHoursEnabled') === 'on',
@@ -71,6 +73,8 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
           name: agent.name,
           systemPrompt: agent.systemPrompt,
           firstMessage: agent.firstMessage ?? '',
+          llmProvider: agent.llmProvider,
+          llmModel: agent.llmModel,
           ttsVoiceId: agent.ttsVoiceId ?? '',
           escalationSipUri: escalation.sip_uri ?? '',
           escalationTriggerPhrases: (escalation.trigger_phrases ?? []).join(', '),
@@ -84,4 +88,12 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
       />
     </div>
   );
+}
+
+/** Provider must be one we know how to call; a blank model means the provider's default. */
+function readLlmFields(formData: FormData) {
+  const provider = String(formData.get('llmProvider') ?? 'groq');
+  const llmProvider = isLlmProvider(provider) ? provider : 'groq';
+  const llmModel = String(formData.get('llmModel') ?? '').trim() || LLM_PROVIDERS[llmProvider].defaultModel;
+  return { llmProvider, llmModel };
 }

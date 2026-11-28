@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import AgentForm from '@/components/AgentForm';
+import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 import { AGENT_TEMPLATES } from '@/lib/agentTemplates';
 
 export default async function NewAgentPage({ searchParams }: { searchParams: { template?: string } }) {
@@ -39,6 +40,7 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
         systemPrompt: String(formData.get('systemPrompt')),
         firstMessage: String(formData.get('firstMessage') ?? '') || null,
         ttsVoiceId: String(formData.get('ttsVoiceId') ?? '') || null,
+        ...readLlmFields(formData),
         channels: channels.length ? channels : ['VOICE'],
         knowledgeBaseId,
         businessHoursEnabled: formData.get('businessHoursEnabled') === 'on',
@@ -94,4 +96,12 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
       />
     </div>
   );
+}
+
+/** Provider must be one we know how to call; a blank model means the provider's default. */
+function readLlmFields(formData: FormData) {
+  const provider = String(formData.get('llmProvider') ?? 'groq');
+  const llmProvider = isLlmProvider(provider) ? provider : 'groq';
+  const llmModel = String(formData.get('llmModel') ?? '').trim() || LLM_PROVIDERS[llmProvider].defaultModel;
+  return { llmProvider, llmModel };
 }

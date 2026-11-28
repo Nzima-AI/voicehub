@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AgentFormValues } from '@/types/agent';
+import { LLM_PROVIDERS } from '@/lib/llmProviders';
 
 export default function AgentForm({
   action,
@@ -42,6 +43,26 @@ export default function AgentForm({
         />
       </Field>
 
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="AI provider" hint="Used for calls, WhatsApp and web chat.">
+          <select
+            name="llmProvider" defaultValue={initialValues?.llmProvider ?? 'groq'}
+            className="w-full border border-slate-300 rounded-md px-3 py-2"
+          >
+            {Object.entries(LLM_PROVIDERS).map(([key, p]) => (
+              <option key={key} value={key}>{p.label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Model" hint="Leave blank for the provider's default.">
+          <input
+            name="llmModel" defaultValue={initialValues?.llmModel}
+            className="w-full border border-slate-300 rounded-md px-3 py-2 font-mono text-sm"
+            placeholder="llama-3.3-70b-versatile"
+          />
+        </Field>
+      </div>
+
       <Field label="Cartesia voice ID" hint="Paste a voice ID from your Cartesia voice library.">
         <input
           name="ttsVoiceId" defaultValue={initialValues?.ttsVoiceId}
@@ -58,7 +79,7 @@ export default function AgentForm({
         />
       </Field>
 
-      <Field label="Escalation trigger phrases" hint="Comma-separated. Any match hands the call to a human.">
+      <Field label="Escalation trigger phrases" hint="Comma-separated. Any match hands the call, WhatsApp or web chat to a person.">
         <input
           name="escalationTriggerPhrases" defaultValue={initialValues?.escalationTriggerPhrases}
           className="w-full border border-slate-300 rounded-md px-3 py-2"

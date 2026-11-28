@@ -31,6 +31,8 @@ module.exports = {
     provider: process.env.LLM_PROVIDER || 'groq',
     groqApiKey: process.env.GROQ_API_KEY,
     groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    openaiApiKey: process.env.OPENAI_API_KEY,
+    openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     fallbackBaseUrl: process.env.LLM_FALLBACK_BASE_URL,
     fallbackApiKey: process.env.LLM_FALLBACK_API_KEY,
     fallbackModel: process.env.LLM_FALLBACK_MODEL,

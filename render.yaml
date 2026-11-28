@@ -32,6 +32,9 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      # Only needed for agents set to the OpenAI provider.
+      - key: OPENAI_API_KEY
+        sync: false
       - key: CARTESIA_API_KEY
         sync: false
       - key: CARTESIA_DEFAULT_VOICE_ID

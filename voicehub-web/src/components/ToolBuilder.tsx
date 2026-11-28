@@ -129,6 +129,7 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
             <option value="create_lead">create_lead — save caller details as a CRM lead</option>
             <option value="mark_do_not_contact">mark_do_not_contact — stop calling this number (outbound campaigns)</option>
             <option value="create_ticket">create_ticket — raise a support ticket (inbound customer service)</option>
+            <option value="handoff_to_human">handoff_to_human — pass the conversation or call to a team member</option>
           </select>
         </Field>
       )}
