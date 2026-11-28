@@ -1,6 +1,7 @@
 import { PhoneCall, WhatsappLogo, Globe } from '@phosphor-icons/react/dist/ssr';
 import { Logo } from '@/components/shell/Sidebar';
 import AuthShowcase from '@/components/AuthShowcase';
+import AuthSwitch from '@/components/AuthSwitch';
 
 /** Sign in and sign up: the form on the dark ground, the live call beside it. Same look as the landing page. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -14,11 +15,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <a href="/" className="flex w-fit items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></a>
-        <div className="flex flex-1 items-center py-12">
-          <div className="w-full max-w-[400px]">{children}</div>
+        <div className="flex items-center justify-between gap-4">
+          <a href="/" className="flex w-fit items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></a>
+          <AuthSwitch />
         </div>
-        <p className="text-xs text-white/40">© {new Date().getFullYear()} Nzima AI Solutions</p>
+        <div className="relative flex flex-1 items-center py-12">
+          <div aria-hidden className="pointer-events-none absolute left-[-10%] top-1/2 -z-10 h-[420px] w-[420px] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(242,146,74,.10),transparent_75%)] blur-2xl" />
+          <div className="w-full max-w-[420px]">{children}</div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-white/40">
+          <span>© {new Date().getFullYear()} Nzima AI Solutions</span>
+          <span>Need help? <a href="mailto:hello@nzimasolutions.co.za" className="text-white/60 underline decoration-white/20 underline-offset-4 hover:text-white">Email the team</a></span>
+        </div>
       </div>
 
       <aside className="relative m-3 hidden overflow-hidden rounded-[28px] p-12 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] lg:flex lg:flex-col">
