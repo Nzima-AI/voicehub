@@ -1,38 +1,43 @@
-import { PhoneCall, WhatsappLogo, Globe, ArrowsLeftRight } from '@phosphor-icons/react/dist/ssr';
+import { PhoneCall, WhatsappLogo, Globe } from '@phosphor-icons/react/dist/ssr';
 import { Logo } from '@/components/shell/Sidebar';
+import AuthShowcase from '@/components/AuthShowcase';
 
-/** Sign in and sign up: the form on the left, a glimpse of the product on the right. */
+/** Sign in and sign up: the form on the dark ground, the live call beside it. Same look as the landing page. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
-        <a href="/" className="flex items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></a>
-        <div className="flex flex-1 items-center">
-          <div className="w-full max-w-sm">{children}</div>
-        </div>
-        <p className="text-xs text-ink-muted">© {new Date().getFullYear()} Nzima AI Solutions</p>
+    <div className="auth-dark relative isolate grid min-h-screen overflow-hidden bg-teal-950 text-[#eef4f2] lg:grid-cols-[1fr_1.1fr]">
+      {/* the landing page's skyline, faint, and its grain */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <img src="/landing/assets/img/photo-f167206142.jpg" alt="" className="h-full w-full object-cover opacity-[0.16] saturate-[.7]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#061a1b_0%,rgba(6,26,27,.85)_40%,rgba(6,26,27,.6)_100%),linear-gradient(180deg,rgba(6,26,27,.4),#061a1b)]" />
+        <div className="auth-grain absolute inset-0" />
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-teal-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-96 w-96 rounded-full bg-orange-500/25 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-[30rem] rounded-full bg-teal-700/50 blur-3xl" />
+      <div className="flex flex-col px-6 py-8 sm:px-12 lg:px-16">
+        <a href="/" className="flex w-fit items-center gap-2.5"><Logo /><span className="text-[17px] font-medium tracking-tight">VoiceHub</span></a>
+        <div className="flex flex-1 items-center py-12">
+          <div className="w-full max-w-[400px]">{children}</div>
+        </div>
+        <p className="text-xs text-white/40">© {new Date().getFullYear()} Nzima AI Solutions</p>
+      </div>
+
+      <aside className="relative m-3 hidden overflow-hidden rounded-[28px] p-12 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] lg:flex lg:flex-col">
+        <div aria-hidden className="auth-flutes absolute inset-0 -z-10" />
         <div className="relative">
-          <p className="text-[13px] text-orange-500">From R499 a month, 300 call minutes included</p>
-          <h2 className="mt-3 max-w-md text-[40px] font-normal leading-[1.05] tracking-[-0.035em]">One agent for your calls, WhatsApp and web chat.</h2>
-          <div className="mt-6 flex gap-3 text-white/70">
-            <span className="chip border border-white/15 px-3 py-1"><PhoneCall size={14} />Calls</span>
-            <span className="chip border border-white/15 px-3 py-1"><WhatsappLogo size={14} />WhatsApp</span>
-            <span className="chip border border-white/15 px-3 py-1"><Globe size={14} />Web chat</span>
+          <p className="inline-flex items-center gap-2.5 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)]">
+            <span className="auth-pulse relative h-2 w-2 rounded-full bg-orange-500" />From R499 a month, 300 call minutes included
+          </p>
+          <h2 className="mt-5 max-w-lg text-[44px] font-normal leading-[1.04] tracking-[-0.04em]">
+            One agent for your calls, WhatsApp and <span className="bg-[linear-gradient(100deg,#f7b27a,#f2924a_45%,#e0703a)] bg-clip-text text-transparent">web chat</span>.
+          </h2>
+          <div className="mt-6 flex gap-2.5 text-[13px] text-white/75">
+            {[[PhoneCall, 'Calls'], [WhatsappLogo, 'WhatsApp'], [Globe, 'Web chat']].map(([Icon, label]: any) => (
+              <span key={label} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)]"><Icon size={14} className="text-orange-500" />{label}</span>
+            ))}
           </div>
         </div>
-
-        <div className="relative max-w-md rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur">
-          <div className="flex items-center justify-between text-xs text-white/50"><span>Call · Front desk agent</span><span className="font-mono">01:42</span></div>
-          <p className="mt-3 text-[15px] text-white/70">“I was charged twice for order 2281.”</p>
-          <p className="mt-2 text-[15px] text-white">I can see two payments of R1,240. I have raised a refund ticket and I am passing you to our accounts team.</p>
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-orange-500 px-3 py-2 text-sm font-medium text-teal-950">
-            <ArrowsLeftRight size={16} />Handed to your team with a summary
-          </div>
+        <div className="flex flex-1 items-center justify-center py-14">
+          <AuthShowcase />
         </div>
       </aside>
     </div>

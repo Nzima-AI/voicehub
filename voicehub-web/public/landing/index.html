@@ -373,6 +373,45 @@
   .vh-help h3 { margin: 20px 0 8px; font: 400 24px/1.2 var(--font-display); letter-spacing: -0.02em; }
   .vh-help p { margin: 0; font-size: 15.5px; line-height: 1.55; color: rgba(238,244,242,.68); max-width: 40ch; }
   .vh-help .vh-plan__btn { margin-top: 24px; }
+  /* ---- refinements: business cards, integration rows, questions ---- */
+  .biz-card { gap: 0; padding: 8px; border-radius: 26px; transition: transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.08); }
+  .biz-card:hover { transform: translateY(-6px); box-shadow: inset 0 0 0 1px rgba(242,146,74,.38), inset 0 1px 0 rgba(255,255,255,.1), 0 40px 80px -40px rgba(242,146,74,.35); }
+  .biz-card__media { margin: 0; border-radius: 19px; box-shadow: none; }
+  .biz-card__media img { filter: saturate(.82) contrast(1.06) brightness(.94); }
+  .biz-card:hover .biz-card__media img { filter: saturate(.95) contrast(1.06) brightness(1); }
+  .biz-card__media::after { background: linear-gradient(180deg, rgba(6,26,27,.0) 40%, rgba(6,26,27,.55) 100%), linear-gradient(0deg, rgba(11,59,60,.18), rgba(11,59,60,.18)); }
+  .biz-card__body { display: grid; gap: 8px; padding: 18px 14px 12px; }
+  .biz-card__body h3 { margin: 0; }
+  .biz-card__body p { margin: 0; font-size: 15px; }
+  .biz-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .biz-tags li { padding: 4px 10px; border-radius: 999px; font-size: 12px; color: rgba(238,244,242,.75); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .biz-card:hover .biz-tags li { box-shadow: inset 0 0 0 1px rgba(242,146,74,.3); }
+  .vh-photo-note { left: 10px; right: auto; bottom: 10px; max-width: calc(100% - 20px); gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(6,26,27,.7); }
+  .vh-photo-note__ic { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; color: #061a1b; background: linear-gradient(140deg, #f7b27a, #f2924a); box-shadow: 0 6px 14px -6px rgba(242,146,74,.9); }
+  .vh-photo-note__ic svg { width: 13px; height: 13px; }
+  .vh-photo-note__txt { display: grid; line-height: 1.25; }
+  .vh-photo-note__txt b { font-size: 12.5px; font-weight: 500; color: #eef4f2; }
+  .vh-photo-note__txt small { font-size: 11.5px; color: rgba(238,244,242,.62); }
+  /* integration facts: an icon, a name, what it does and a role */
+  .vh-facts-rows li { gap: 14px; padding: 12px 14px 12px 12px; border-radius: 16px; background: linear-gradient(90deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); }
+  .vh-facts-rows li::before { display: none; }
+  .vh-ic--txt { font: 500 15px/1 var(--font-display); color: var(--p-accent); }
+  .vh-ic--txt::before { display: none; }
+  .vh-row__txt { display: grid; line-height: 1.3; min-width: 0; }
+  .vh-row__txt b { font-weight: 500; font-size: 15.5px; color: #eef4f2; }
+  .vh-row__txt small { font-size: 13.5px; color: rgba(238,244,242,.58); }
+  .vh-row__chip { margin-left: auto; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; color: rgba(238,244,242,.6); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); white-space: nowrap; }
+  .vh-facts-rows li:hover .vh-row__chip { color: var(--p-accent); box-shadow: inset 0 0 0 1px rgba(242,146,74,.4); }
+  /* questions: the number as a small pill beside the question, an accent edge on hover */
+  .faq .faq__item { position: relative; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; padding: 24px 26px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)); }
+  .faq .faq__item::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, #f7b27a, #f2924a); transform: scaleY(0); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  .faq .faq__item:hover::before { transform: scaleY(1); }
+  .vh-faq-n { grid-row: span 2; align-self: start; margin-top: 1px; padding: 6px 9px; border-radius: 10px; font: 500 12px/1 var(--font-mono); color: var(--p-accent);
+    background: rgba(242,146,74,.1); box-shadow: inset 0 0 0 1px rgba(242,146,74,.28); }
+  .faq .faq__item h3 { font-size: 18px; line-height: 1.35; }
+  .faq .faq__item p { font-size: 15.5px; line-height: 1.6; }
   /* the split's float card hides where it would sit on the call's panel */
   @media (min-width: 1024px) and (max-width: 1279px) { .hero--split .ly-float { display: none; } }
   /* the plans' channel icons and the statement's three channels */
@@ -716,24 +755,36 @@
       </div>
       <div class="grid biz">
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"><span class="vh-photo-note" aria-hidden="true"><i></i>Booking request · Sat 19:00, table for 4</span></figure>
-            <h3>Cafés and restaurants</h3>
-            <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Booking request</b><small>Sat 19:00 · table for 4</small></span></span></figure>
+            <div class="biz-card__body">
+              <h3>Cafés and restaurants</h3>
+              <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
+              <ul class="biz-tags"><li>Bookings</li><li>Opening hours</li><li>Menu questions</li></ul>
+            </div>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"><span class="vh-photo-note" aria-hidden="true"><i></i>Lead saved · quote for two throws</span></figure>
-            <h3>Shops and homeware</h3>
-            <p>Checks stock and delivery dates, and saves a lead when someone asks for a quote.</p>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Lead saved</b><small>Quote for two throws</small></span></span></figure>
+            <div class="biz-card__body">
+              <h3>Shops and homeware</h3>
+              <p>Checks stock and delivery dates, and saves a lead when someone asks for a quote.</p>
+              <ul class="biz-tags"><li>Stock checks</li><li>Quotes</li><li>Delivery dates</li></ul>
+            </div>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"><span class="vh-photo-note" aria-hidden="true"><i></i>WhatsApp sent · delivery on Thursday</span></figure>
-            <h3>Grocers and delis</h3>
-            <p>Confirms orders and delivery days on WhatsApp, and hands complaints to your team.</p>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>WhatsApp sent</b><small>Delivery on Thursday</small></span></span></figure>
+            <div class="biz-card__body">
+              <h3>Grocers and delis</h3>
+              <p>Confirms orders and delivery days on WhatsApp, and hands complaints to your team.</p>
+              <ul class="biz-tags"><li>Orders</li><li>Delivery days</li><li>Complaints</li></ul>
+            </div>
           </article>
           <article class="biz-card span-3">
-            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"><span class="vh-photo-note" aria-hidden="true"><i></i>Message taken · 23:40, check-in Friday</span></figure>
-            <h3>Guesthouses and lodges</h3>
-            <p>Answers late booking calls and takes the guest’s details for the morning.</p>
+            <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Message taken</b><small>23:40 · check-in Friday</small></span></span></figure>
+            <div class="biz-card__body">
+              <h3>Guesthouses and lodges</h3>
+              <p>Answers late booking calls and takes the guest’s details for the morning.</p>
+              <ul class="biz-tags"><li>Late calls</li><li>Bookings</li><li>Check-in details</li></ul>
+            </div>
           </article>
       </div>
     </div>
@@ -747,9 +798,9 @@
           <h2 id="integrations-h">Calls run on <span class="vh-accent">Twilio, Deepgram and Cartesia</span></h2>
           <p class="t-lead">Calls arrive on a Twilio number. Deepgram turns speech into text, Groq or OpenAI writes the reply, and Cartesia speaks it.</p>
           <ul class="vh-facts-rows">
-            <li>WhatsApp through Meta&rsquo;s Cloud API</li>
-            <li>Billing in Rand through PayFast</li>
-            <li>Lead lists imported from Apollo</li>
+            <li><span class="vh-ic vh-ic--sm" aria-hidden="true" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span><span class="vh-row__txt"><b>WhatsApp</b><small>Through Meta&rsquo;s Cloud API</small></span><span class="vh-row__chip">Messaging</span></li>
+            <li><span class="vh-ic vh-ic--sm vh-ic--txt" aria-hidden="true">R</span><span class="vh-row__txt"><b>PayFast</b><small>Billing in Rand</small></span><span class="vh-row__chip">Payments</span></li>
+            <li><span class="vh-ic vh-ic--sm" aria-hidden="true" style="--ic:url(/landing/assets/icons/ui-users.svg)"></span><span class="vh-row__txt"><b>Apollo</b><small>Lead lists imported for campaigns</small></span><span class="vh-row__chip">Leads</span></li>
           </ul>
           <a class="link" href="#pricing">Compare the plans</a>
         </div>
@@ -860,10 +911,10 @@
           </div>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><span class="vh-faq-n">01</span><h3>Do I need a new number for calls?</h3><p>No. Buy a South African number under Numbers in the dashboard, or point a Twilio number you already have at your agent.</p></div>
-          <div class="faq__item"><span class="vh-faq-n">02</span><h3>What happens when a customer wants a person?</h3><p>On a call the agent transfers to your team over SIP with a summary. On WhatsApp and web chat the thread moves to Needs a person and the AI stops replying.</p></div>
-          <div class="faq__item"><span class="vh-faq-n">03</span><h3>Which plan includes WhatsApp?</h3><p>Growth and Business. Starter covers calls and the web chat widget.</p></div>
-          <div class="faq__item"><span class="vh-faq-n">04</span><h3>Can the agent use our own systems?</h3><p>Yes. Add a tool that calls your webhook. Every request is signed, so your server can check it came from VoiceHub.</p></div>
+          <div class="faq__item"><span class="vh-faq-n" aria-hidden="true">01</span><h3>Do I need a new number for calls?</h3><p>No. Buy a South African number under Numbers in the dashboard, or point a Twilio number you already have at your agent.</p></div>
+          <div class="faq__item"><span class="vh-faq-n" aria-hidden="true">02</span><h3>What happens when a customer wants a person?</h3><p>On a call the agent transfers to your team over SIP with a summary. On WhatsApp and web chat the thread moves to Needs a person and the AI stops replying.</p></div>
+          <div class="faq__item"><span class="vh-faq-n" aria-hidden="true">03</span><h3>Which plan includes WhatsApp?</h3><p>Growth and Business. Starter covers calls and the web chat widget.</p></div>
+          <div class="faq__item"><span class="vh-faq-n" aria-hidden="true">04</span><h3>Can the agent use our own systems?</h3><p>Yes. Add a tool that calls your webhook. Every request is signed, so your server can check it came from VoiceHub.</p></div>
         </div>
       </div>
     </div>
