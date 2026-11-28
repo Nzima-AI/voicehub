@@ -173,7 +173,6 @@
   const groups = [
     ['#features .grid', '.card'],
     ['.channel-row', 'li'],
-    ['#pricing .grid', '.card--plan'],
     ['.faq', '.faq__item'],
     ['.closing__links .grid', ':scope > div'],
   ];
@@ -194,23 +193,29 @@
     gsap.from(bigBtn, { scaleX: 0.6, opacity: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: bigBtn, start: 'top 90%', once: true } });
   }
 
-  /* ---------- prices count up once ---------- */
-  $$('#pricing .price .t-stat').forEach((el) => {
-    const final = el.textContent;
-    const n = Number(final.replace(/[^\d]/g, ''));
+  /* ---------- plans rise in turn, prices count up, minute meters fill ---------- */
+  const plans = $$('.vh-plan');
+  if (plans.length) {
+    gsap.fromTo(plans, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease, stagger: 0.12, clearProps: 'transform',
+      scrollTrigger: { trigger: '.vh-plans', start: 'top 82%', once: true } });
+  }
+  $$('.vh-price__num').forEach((el) => {
+    const n = Number(el.dataset.count), final = el.textContent;
     if (!n) return;
-    const obj = { v: 0 };
-    gsap.to(obj, {
-      v: n, duration: 1.4, ease: 'power2.out',
-      scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-      onUpdate: () => { el.textContent = 'R' + Math.round(obj.v).toLocaleString('en-US'); },
-      onComplete: () => { el.textContent = final; },
-    });
+    const o = { v: 0 };
+    gsap.to(o, { v: n, duration: 1.5, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+      onUpdate: () => { el.textContent = Math.round(o.v).toLocaleString('en-US'); }, onComplete: () => { el.textContent = final; } });
   });
+  $$('.vh-meter__track i').forEach((bar, k) =>
+    gsap.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: 'expo.out', delay: 0.3 + k * 0.12, scrollTrigger: { trigger: bar, start: 'top 90%', once: true } }));
+  const ent = $('.vh-enterprise');
+  if (ent) reveal(ent, { y: 30, duration: 1 }, ent);
+  $$('.vh-pricing-notes li').forEach((li, k) =>
+    gsap.fromTo(li, { x: 16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease, delay: 0.2 + k * 0.1, scrollTrigger: { trigger: '.vh-pricing-notes', start: 'top 86%', once: true } }));
 
   /* ---------- hover: a light that follows the pointer, and a slight tilt ---------- */
   if (finePointer) {
-    $$('#features .card .panel, .card--plan, .app.ui, #integrations .frame--split, .faq-code').forEach((el) => {
+    $$('#features .card .panel, .vh-plan__inner, .app.ui, #integrations .frame--split, .faq-code').forEach((el) => {
       el.classList.add('vh-spot');
       const tilt = el.matches('.app.ui') ? 2 : 5;
       const rx = gsap.quickTo(el, 'rotateX', { duration: 0.6, ease: 'power3' });
