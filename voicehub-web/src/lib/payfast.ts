@@ -110,11 +110,25 @@ export function buildPayfastCheckoutUrl(params: CheckoutParams): string {
   return `${PAYFAST_BASE_URL}?${query}`;
 }
 
-/** Verifies an incoming ITN payload's signature. Step 1 of 3 — see the other two below. */
+// PHP's urlencode, which PayFast uses on its side: also encodes ! ' ( ) * ~.
+const phpUrlencode = (value: string) =>
+  encodeURIComponent(value)
+    .replace(/[!'()*~]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+    .replace(/%20/g, '+');
+
+/**
+ * Verifies an incoming ITN payload's signature. Step 1 of 3 — see the other two below.
+ * Unlike checkout, PayFast signs an ITN over every field it posts, empty ones
+ * included, in the order posted, so this can't reuse sign(), which skips blanks.
+ */
 export function verifyPayfastItnSignature(payload: Record<string, string>): boolean {
   const { signature, ...rest } = payload;
   if (!signature) return false;
-  return sign(rest) === signature;
+  let base = Object.entries(rest)
+    .map(([key, value]) => `${key}=${phpUrlencode(value.trim())}`)
+    .join('&');
+  if (PAYFAST_PASSPHRASE) base += `&passphrase=${phpUrlencode(PAYFAST_PASSPHRASE.trim())}`;
+  return crypto.createHash('md5').update(base).digest('hex') === signature;
 }
 
 /**

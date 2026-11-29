@@ -18,7 +18,9 @@ export async function POST(req: NextRequest) {
   new URLSearchParams(rawBody).forEach((value, key) => { payload[key] = value; });
 
   // 1. Signature check.
+  console.log('[payfast-itn] received', { payment_status: payload.payment_status, m_payment_id: payload.m_payment_id, fields: Object.keys(payload).length });
   if (!verifyPayfastItnSignature(payload)) {
+    console.error('[payfast-itn] rejected: signature mismatch');
     return new Response('Invalid signature', { status: 403 });
   }
 
@@ -26,6 +28,7 @@ export async function POST(req: NextRequest) {
   // this request actually came from one of their servers.
   const sourceIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? req.ip ?? '';
   if (!(await isValidPayfastSourceIp(sourceIp))) {
+    console.error('[payfast-itn] rejected: source IP', sourceIp);
     return new Response('Untrusted source IP', { status: 403 });
   }
 
@@ -33,6 +36,7 @@ export async function POST(req: NextRequest) {
   // require a literal "VALID" response. Catches a replayed/forged request
   // built from a leaked passphrase that would otherwise pass check #1.
   if (!(await confirmItnWithPayfast(rawBody))) {
+    console.error('[payfast-itn] rejected: PayFast validate did not return VALID');
     return new Response('PayFast validate check failed', { status: 403 });
   }
 
@@ -50,10 +54,14 @@ export async function POST(req: NextRequest) {
 
   // The notification must be for our merchant account and a real workspace.
   if (!isOwnMerchant(payload.merchant_id)) {
+    console.error('[payfast-itn] rejected: merchant id does not match');
     return new Response('Unknown merchant', { status: 400 });
   }
   const account = await db.account.findUnique({ where: { id: accountId }, select: { id: true } });
-  if (!account) return new Response('Unknown account', { status: 400 });
+  if (!account) {
+    console.error('[payfast-itn] rejected: unknown account', accountId);
+    return new Response('Unknown account', { status: 400 });
+  }
 
   const paymentStatus = payload.payment_status; // "COMPLETE" | "FAILED" | "CANCELLED"
   const tier = PRICING_TIERS.find((t) => t.tier === payload.custom_str1 && t.priceZarPerMonth !== null);
@@ -70,6 +78,7 @@ export async function POST(req: NextRequest) {
     const currentPeriodEnd = new Date();
     currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
 
+    console.log('[payfast-itn] plan activated', { accountId, plan: tier.tier });
     await db.subscription.upsert({
       where: { accountId },
       create: {
