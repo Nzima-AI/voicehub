@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { placeOutboundCall } from '@/lib/twilioOutbound';
+import { isConfigured } from '@/lib/integrations';
 
 const STALE_CALLING_MS = 3 * 60 * 1000; // a call stuck "CALLING" this long with no webhook update is treated as abandoned
 const RETRY_COOLDOWN_MS = 60 * 60 * 1000; // wait an hour before retrying a no-answer
@@ -18,6 +19,11 @@ export async function GET(req: NextRequest) {
   // An unset CRON_SECRET must not turn into the accepted token "Bearer undefined".
   if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  // Without Twilio or the runtime every dial would fail and burn the lead's attempts; wait instead.
+  if (!isConfigured('twilio') || !isConfigured('runtime')) {
+    return NextResponse.json({ ok: true, skipped: 'Twilio or the voice runtime is not configured yet' });
   }
 
   const campaigns = await db.campaign.findMany({

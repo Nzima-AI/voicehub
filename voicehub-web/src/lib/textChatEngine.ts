@@ -3,6 +3,7 @@ import { executeAgentTool } from './toolDispatch';
 import { selectRelevantContext, retrieveRelevantChunks } from './knowledgeBase';
 import { AgentToolConfig } from '@/types/tool';
 import { resolveLlm } from './llmProviders';
+import { NotConfiguredError } from './integrations';
 
 /** 'staff' is a team member replying after a handover — sent to the model as an assistant turn. */
 export interface ChatTurn {
@@ -72,6 +73,7 @@ export async function generateChatReply(
   ];
 
   const llm = resolveLlm(agent.llmProvider, agent.llmModel);
+  if (!llm.apiKey) throw new NotConfiguredError('llm', 'No AI provider is connected yet. Add GROQ_API_KEY or OPENAI_API_KEY.');
 
   // Cap tool-calling rounds so a misbehaving tool can't loop forever.
   for (let round = 0; round < 4; round++) {

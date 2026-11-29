@@ -1,6 +1,13 @@
 import twilio from 'twilio';
+import { requireIntegration } from './integrations';
 
-const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+// Created on first use: the SDK throws at construction without credentials,
+// which would take down every route that imports this module.
+let cached: ReturnType<typeof twilio> | null = null;
+function client() {
+  requireIntegration('twilio', 'Twilio isn’t connected yet. Add TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN to place campaign calls.');
+  return (cached ??= twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN));
+}
 
 /**
  * Places one outbound call via Twilio's REST API. `answerUrl` points at the
@@ -26,7 +33,7 @@ export async function placeOutboundCall({
 
   const params = new URLSearchParams({ campaign_lead_id: campaignLeadId, agent_id: agentId });
 
-  const call = await client.calls.create({
+  const call = await client().calls.create({
     to: toNumber,
     from: fromNumber,
     url: `${runtimeBase}/voice/outbound-answer?${params.toString()}`,

@@ -26,6 +26,27 @@ const PAYFAST_ITN_HOSTNAMES = [
   'sandbox.payfast.co.za',
 ];
 
+export const PAYFAST_IS_LIVE = IS_LIVE;
+
+/**
+ * Whether checkout can run. Live mode also needs the passphrase: PayFast
+ * rejects recurring (subscription) checkouts on a live account without one.
+ */
+export function payfastReady(): { ok: true } | { ok: false; reason: string } {
+  if (!PAYFAST_MERCHANT_ID || !PAYFAST_MERCHANT_KEY) {
+    return { ok: false, reason: 'PayFast isn’t connected yet. Add PAYFAST_MERCHANT_ID and PAYFAST_MERCHANT_KEY.' };
+  }
+  if (IS_LIVE && !PAYFAST_PASSPHRASE) {
+    return { ok: false, reason: 'Live PayFast subscriptions need PAYFAST_PASSPHRASE (set the same passphrase in your PayFast dashboard).' };
+  }
+  return { ok: true };
+}
+
+/** True when an ITN names our own merchant account. */
+export function isOwnMerchant(merchantId: string | undefined): boolean {
+  return !!merchantId && merchantId === PAYFAST_MERCHANT_ID;
+}
+
 interface CheckoutParams {
   accountId: string;
   planTier: string;
@@ -61,7 +82,8 @@ function sign(fields: Record<string, string>): string {
 /**
  * Builds the redirect URL to send a customer to PayFast's hosted checkout.
  * The chosen plan tier rides along in `custom_str1` so the ITN handler can
- * activate the *correct* plan on payment success instead of guessing.
+ * activate the *correct* plan on payment success instead of guessing. The
+ * subscription fields come last, the order PayFast signs them in.
  */
 export function buildPayfastCheckoutUrl(params: CheckoutParams): string {
   const fields: Record<string, string> = {
@@ -75,6 +97,12 @@ export function buildPayfastCheckoutUrl(params: CheckoutParams): string {
     amount: params.amountZar.toFixed(2),
     item_name: params.itemName,
     custom_str1: params.planTier,
+    // A monthly subscription that runs until cancelled: PayFast charges the
+    // card each month and sends an ITN for every payment.
+    subscription_type: '1',
+    recurring_amount: params.amountZar.toFixed(2),
+    frequency: '3',
+    cycles: '0',
   };
 
   const signature = sign(fields);

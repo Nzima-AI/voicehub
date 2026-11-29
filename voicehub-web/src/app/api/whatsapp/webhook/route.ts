@@ -14,7 +14,8 @@ export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('hub.verify_token');
   const challenge = req.nextUrl.searchParams.get('hub.challenge');
 
-  if (mode === 'subscribe' && token === process.env.WHATSAPP_VERIFY_TOKEN) {
+  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
+  if (mode === 'subscribe' && expected && token === expected) {
     return new Response(challenge ?? '', { status: 200 });
   }
   return new Response('Verification failed', { status: 403 });

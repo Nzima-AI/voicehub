@@ -1,35 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { buildPayfastCheckoutUrl } from '@/lib/payfast';
-import { getTierConfig } from '@/lib/pricing';
-import { PlanTier } from '@prisma/client';
+import { buildPayfastCheckoutUrl, payfastReady } from '@/lib/payfast';
+import { PRICING_TIERS } from '@/lib/pricing';
+import { getRoleForAccount, hasRole } from '@/lib/rbac';
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin;
+  // Submitted as a plain HTML form (see dashboard/billing/page.tsx), so every
+  // outcome is a redirect: to PayFast, or back to billing with a status the
+  // page explains, never a JSON body the browser would show raw.
+  const back = (status: string) => NextResponse.redirect(`${baseUrl}/dashboard/billing?status=${status}`, { status: 303 });
 
-  // Submitted as a plain HTML form (see dashboard/billing/page.tsx) so this
-  // is form-encoded, not JSON — and the response is a redirect straight to
-  // PayFast's hosted checkout rather than a JSON body the browser can't act on.
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.redirect(`${baseUrl}/signin`, { status: 303 });
+
   const formData = await req.formData();
   const accountId = String(formData.get('accountId') ?? '');
   const plan = String(formData.get('plan') ?? '');
 
-  const activeAccountId = (session as any).accounts?.some((a: any) => a.accountId === accountId)
-    ? accountId
-    : null;
-  if (!activeAccountId) return NextResponse.json({ error: 'No access to this account' }, { status: 403 });
+  const role = getRoleForAccount((session as any).accounts, accountId);
+  if (!role) return back('no_access');
+  // Only the people who own the bill can change it.
+  if (!hasRole(role, 'ADMIN')) return back('not_allowed');
 
-  const tier = getTierConfig(plan as PlanTier);
-  if (tier.priceZarPerMonth === null) {
-    return NextResponse.json({ error: 'This plan requires contacting sales, not self-serve checkout' }, { status: 400 });
+  const tier = PRICING_TIERS.find((t) => t.tier === plan);
+  if (!tier || tier.priceZarPerMonth === null) return back('contact_sales');
+
+  const ready = payfastReady();
+  if (!ready.ok) {
+    console.error('[billing] checkout blocked:', ready.reason);
+    return back('not_configured');
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://voicehub.example.com';
-
   const checkoutUrl = buildPayfastCheckoutUrl({
-    accountId: activeAccountId,
+    accountId,
     planTier: tier.tier,
     amountZar: tier.priceZarPerMonth,
     itemName: `VoiceHub ${tier.label} plan`,

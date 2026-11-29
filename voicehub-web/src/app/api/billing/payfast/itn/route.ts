@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { verifyPayfastItnSignature, isValidPayfastSourceIp, confirmItnWithPayfast } from '@/lib/payfast';
+import { verifyPayfastItnSignature, isValidPayfastSourceIp, confirmItnWithPayfast, isOwnMerchant } from '@/lib/payfast';
+import { PRICING_TIERS } from '@/lib/pricing';
 import { db } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { PlanTier } from '@prisma/client';
@@ -47,10 +48,25 @@ export async function POST(req: NextRequest) {
     return new Response('Rate limited', { status: 429 });
   }
 
+  // The notification must be for our merchant account and a real workspace.
+  if (!isOwnMerchant(payload.merchant_id)) {
+    return new Response('Unknown merchant', { status: 400 });
+  }
+  const account = await db.account.findUnique({ where: { id: accountId }, select: { id: true } });
+  if (!account) return new Response('Unknown account', { status: 400 });
+
   const paymentStatus = payload.payment_status; // "COMPLETE" | "FAILED" | "CANCELLED"
-  const planTier = (payload.custom_str1 as PlanTier) || 'STARTER';
+  const tier = PRICING_TIERS.find((t) => t.tier === payload.custom_str1 && t.priceZarPerMonth !== null);
 
   if (paymentStatus === 'COMPLETE') {
+    // The amount paid must be the plan's price, so an edited checkout link
+    // can't buy Business for the price of Starter.
+    const paid = Number(payload.amount_gross);
+    if (!tier || !Number.isFinite(paid) || Math.abs(paid - tier.priceZarPerMonth!) > 0.01) {
+      console.error('[payfast-itn] amount or plan mismatch', { accountId, plan: payload.custom_str1, paid });
+      return new Response('Amount does not match the plan', { status: 400 });
+    }
+
     const currentPeriodEnd = new Date();
     currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
 
@@ -58,18 +74,23 @@ export async function POST(req: NextRequest) {
       where: { accountId },
       create: {
         accountId,
-        plan: planTier,
+        plan: tier.tier as PlanTier,
         status: 'ACTIVE',
         payfastToken: payload.token ?? null,
         currentPeriodEnd,
       },
       update: {
-        plan: planTier,
+        plan: tier.tier as PlanTier,
         status: 'ACTIVE',
         payfastToken: payload.token ?? undefined,
         currentPeriodEnd,
       },
     });
+  } else if (paymentStatus === 'CANCELLED') {
+    // The subscription was cancelled at PayFast; the plan runs to the end of the paid month.
+    await db.subscription.updateMany({ where: { accountId }, data: { status: 'CANCELLED' } });
+  } else if (paymentStatus === 'FAILED') {
+    await db.subscription.updateMany({ where: { accountId, status: 'ACTIVE' }, data: { status: 'PAST_DUE' } });
   }
 
   // PayFast expects a bare 200 OK, not a JSON body.

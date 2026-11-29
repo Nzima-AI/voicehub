@@ -48,21 +48,31 @@ export async function handleInboundText(
     return { reply: HANDOFF_REPLY, handedOff: true };
   }
 
-  const replyText = await generateChatReply(
-    {
-      id: agent.id,
-      accountId: conversation.accountId,
-      systemPrompt: agent.systemPrompt,
-      llmProvider: agent.llmProvider,
-      llmModel: agent.llmModel,
-      tools: agent.tools,
-      knowledgeBaseId: agent.knowledgeBaseId,
-      knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
-    },
-    history,
-    userText,
-    conversation.id
-  );
+  let replyText: string;
+  try {
+    replyText = await generateChatReply(
+      {
+        id: agent.id,
+        accountId: conversation.accountId,
+        systemPrompt: agent.systemPrompt,
+        llmProvider: agent.llmProvider,
+        llmModel: agent.llmModel,
+        tools: agent.tools,
+        knowledgeBaseId: agent.knowledgeBaseId,
+        knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
+      },
+      history,
+      userText,
+      conversation.id
+    );
+  } catch (err) {
+    // No AI key yet, or the provider is down: a person picks the thread up
+    // from Needs a person rather than the customer seeing an error.
+    console.error('[inbound-text] AI reply failed, handing to a person:', err);
+    await handOffConversation({ conversationId: conversation.id, accountId: conversation.accountId, reason: 'The AI could not reply; a person needs to answer.' });
+    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: HANDOFF_REPLY, t: Date.now() }]);
+    return { reply: HANDOFF_REPLY, handedOff: true };
+  }
 
   await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: replyText, t: Date.now() }]);
 

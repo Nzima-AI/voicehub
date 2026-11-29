@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
 import NumberBuyer from '@/components/NumberBuyer';
+import { isConfigured } from '@/lib/integrations';
 
 export default async function NumbersPage() {
   const session = await getServerSession(authOptions);
@@ -95,6 +96,11 @@ export default async function NumbersPage() {
 
       {canManage && (
         <div className="mb-8">
+          {!isConfigured('twilio') && (
+            <p className="mb-3 text-sm text-ink-muted">
+              Buying numbers opens once Twilio is connected (see <a href="/dashboard/settings/setup" className="underline underline-offset-4 hover:text-ink">Setup</a>). You can still add a number you already have below.
+            </p>
+          )}
           <NumberBuyer agents={agents.map((a) => ({ id: a.id, name: a.name }))} />
         </div>
       )}

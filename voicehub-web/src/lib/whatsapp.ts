@@ -1,7 +1,10 @@
+import { requireIntegration } from './integrations';
+
 const WHATSAPP_API_VERSION = process.env.WHATSAPP_API_VERSION || 'v19.0';
 
 /** Sends a plain text WhatsApp message via Meta's Cloud API. */
 export async function sendWhatsappMessage(phoneNumberId: string, to: string, text: string) {
+  requireIntegration('whatsapp', 'WhatsApp isn’t connected yet. Add the WhatsApp Cloud API keys to send messages.');
   const url = `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`;
 
   const res = await fetch(url, {

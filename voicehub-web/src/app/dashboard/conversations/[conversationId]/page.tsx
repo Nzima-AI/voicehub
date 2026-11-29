@@ -10,6 +10,7 @@ import { handOffConversation } from '@/lib/handoff';
 import { logActivity } from '@/lib/activity';
 import { ConversationStatusBadge, contactLabel } from '@/components/ConversationStatusBadge';
 import ReplyBox from '@/components/ReplyBox';
+import { isConfigured } from '@/lib/integrations';
 
 export default async function ConversationPage({
   params,
@@ -47,6 +48,7 @@ export default async function ConversationPage({
 
     if (current.channel === 'WHATSAPP') {
       if (!current.whatsappPhoneNumberId) redirect(`${path}?error=no_number`);
+      if (!isConfigured('whatsapp')) redirect(`${path}?error=not_connected`);
       try {
         await sendWhatsappMessage(current.whatsappPhoneNumberId, current.externalContactId, text);
       } catch {
@@ -91,6 +93,8 @@ export default async function ConversationPage({
   const errorText =
     searchParams.error === 'send_failed'
       ? "WhatsApp didn't accept the message. Meta only allows free-form replies within 24 hours of the customer's last message."
+      : searchParams.error === 'not_connected'
+        ? 'WhatsApp isn’t connected yet, so this reply wasn’t sent. Add the WhatsApp Cloud API keys under Settings → Setup.'
       : searchParams.error === 'no_number'
         ? "This thread has no WhatsApp sender number recorded yet — it'll be filled in on the customer's next message."
         : null;

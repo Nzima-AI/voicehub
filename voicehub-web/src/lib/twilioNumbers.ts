@@ -1,6 +1,13 @@
 import twilio from 'twilio';
+import { requireIntegration } from './integrations';
 
-const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+// Created on first use: the SDK throws at construction without credentials,
+// which would take down every route that imports this module.
+let cached: ReturnType<typeof twilio> | null = null;
+function client() {
+  requireIntegration('twilio', 'Twilio isn’t connected yet. Add TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN to search and buy numbers.');
+  return (cached ??= twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN));
+}
 
 export interface AvailableNumber {
   phoneNumber: string; // E.164
@@ -10,7 +17,7 @@ export interface AvailableNumber {
 
 /** Searches Twilio's available South African numbers by area code (e.g. "11" for Johannesburg). */
 export async function searchAvailableNumbers(areaCode?: string): Promise<AvailableNumber[]> {
-  const results = await client.availablePhoneNumbers('ZA').local.list({
+  const results = await client().availablePhoneNumbers('ZA').local.list({
     areaCode: areaCode ? Number(areaCode) : undefined,
     limit: 15,
   });
@@ -33,7 +40,7 @@ export async function purchaseNumber(phoneNumber: string): Promise<string> {
   const runtimeBase = process.env.RUNTIME_PUBLIC_URL;
   if (!runtimeBase) throw new Error('RUNTIME_PUBLIC_URL is not configured — cannot configure the new number.');
 
-  const purchased = await client.incomingPhoneNumbers.create({
+  const purchased = await client().incomingPhoneNumbers.create({
     phoneNumber,
     voiceUrl: `${runtimeBase}/voice/incoming`,
     voiceMethod: 'POST',

@@ -1,3 +1,5 @@
+import { hasKey } from './integrations';
+
 /**
  * OpenAI-compatible chat-completions endpoints an agent can run on. Mirrors
  * the voice runtime's provider table (voicehub-runtime/src/services/llmEngine.js)
@@ -25,19 +27,21 @@ export function isLlmProvider(value: string): value is LlmProviderKey {
 }
 
 /**
- * Resolves the endpoint, key and model for an agent. Falls back to Groq when
- * the agent names an unknown provider or one whose API key isn't configured,
- * so a half-configured deployment degrades to the default instead of failing
- * every message.
+ * Resolves the endpoint, key and model for an agent. Falls back to whichever
+ * provider has a key when the agent names an unknown provider or one whose
+ * key isn't configured, so a half-configured deployment still answers. With
+ * no key at all, apiKey is undefined and the caller hands the thread to a person.
  */
 export function resolveLlm(provider: string | null | undefined, model: string | null | undefined) {
   const requested = provider && isLlmProvider(provider) ? provider : 'groq';
-  const key = process.env[LLM_PROVIDERS[requested].apiKeyEnv] ? requested : 'groq';
+  // The requested provider if its key is set, else any provider that has one.
+  const withKey = (Object.keys(LLM_PROVIDERS) as LlmProviderKey[]).find((k) => hasKey(LLM_PROVIDERS[k].apiKeyEnv));
+  const key = hasKey(LLM_PROVIDERS[requested].apiKeyEnv) ? requested : withKey ?? requested;
   const config = LLM_PROVIDERS[key];
   return {
     provider: key,
     url: config.url,
-    apiKey: process.env[config.apiKeyEnv],
+    apiKey: hasKey(config.apiKeyEnv) ? process.env[config.apiKeyEnv] : undefined,
     model: key === requested && model ? model : config.defaultModel,
   };
 }

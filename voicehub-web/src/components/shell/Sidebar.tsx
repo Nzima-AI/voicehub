@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import {
   SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
-  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, type Icon,
+  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, type Icon,
 } from '@phosphor-icons/react';
 import AccountSwitcher from '../AccountSwitcher';
 
@@ -55,6 +55,7 @@ export default function Sidebar({
         { href: '/dashboard/settings/saved-replies', label: 'Saved replies', icon: Quotes },
         { href: '/dashboard/settings/apollo', label: 'Apollo', icon: PlugsConnected },
         { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
+        { href: '/dashboard/settings/setup', label: 'Setup', icon: ListChecks },
       ],
     },
   ];

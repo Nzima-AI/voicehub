@@ -22,6 +22,7 @@ const PAGES: CommandResult[] = [
   { group: 'Go to', label: 'Activity log', href: '/dashboard/activity' },
   { group: 'Go to', label: 'Saved replies', href: '/dashboard/settings/saved-replies' },
   { group: 'Go to', label: 'Billing', href: '/dashboard/billing' },
+  { group: 'Go to', label: 'Setup', href: '/dashboard/settings/setup' },
   { group: 'Create', label: 'New agent', href: '/dashboard/agents/new' },
   { group: 'Create', label: 'New knowledge base', href: '/dashboard/knowledge-bases/new' },
   { group: 'Create', label: 'New campaign', href: '/dashboard/campaigns/new' },
