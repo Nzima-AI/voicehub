@@ -185,9 +185,9 @@
   if (diagram) {
     gsap.from(diagram, { scale: 0.92, opacity: 0, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: diagram, start: 'top 82%', once: true } });
   }
-  const bigBtn = $('.closing__cta .btn--xl');
+  const bigBtn = $('.vh-close-act');
   if (bigBtn) {
-    gsap.from(bigBtn, { scaleX: 0.6, opacity: 0, transformOrigin: '0% 50%', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: bigBtn, start: 'top 90%', once: true } });
+    gsap.fromTo(bigBtn, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'expo.out', clearProps: 'transform', scrollTrigger: { trigger: bigBtn, start: 'top 92%', once: true } });
   }
 
   /* ---------- plans rise in turn, prices count up, minute meters fill ---------- */

@@ -571,6 +571,42 @@
   .vh-pipe__step b { margin-top: 18px; font-size: 16px; letter-spacing: -0.01em; }
   .vh-pipe__step span:not(.vh-ic) { font-size: 14px; color: rgba(238,244,242,.55); }
   .vh-pipe__line { top: 44px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.1) 12%, rgba(255,255,255,.1) 88%, transparent); }
+
+  /* ---------- the finish, site-wide: one eyebrow size, quiet controls, hairline cards ---------- */
+  /* a section head's lead size was leaking into its eyebrow */
+  .vh-eyebrow, .section-head > .vh-eyebrow { font-size: 13px; line-height: 1.2; }
+  /* every loop's pause control: a small quiet disc */
+  button.ui-pause.ui-pause { width: 28px; height: 28px; border-color: rgba(255,255,255,.1); background: #0b2627; color: rgba(238,244,242,.7); box-shadow: none; opacity: .8; }
+  button.ui-pause.ui-pause svg { width: 11px; height: 11px; }
+  /* hero call: the fine waveform */
+  .vh-fwave--hero { flex: none; height: 40px; margin: 18px 0 16px; }
+  .vh-call__live { font-size: 11.5px; }
+  /* feature previews share the inbox's quieter UI */
+  #features .ui { font-feature-settings: "cv11" 1; }
+  #features .ui-msg--me { padding: 9px 14px; border-radius: 16px 16px 4px 16px; color: #eef4f2; background: rgba(255,255,255,.06); box-shadow: none; }
+  #features .ui-chat__src { border-radius: 999px; padding: 0 10px 0 8px; font-weight: 450; color: rgba(238,244,242,.6); background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  #features .ui-chat__input { border-radius: 12px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  #features .ui-chat__send { border-radius: 9px; color: #061a1b; background: linear-gradient(150deg, #f7b27a, #f2924a); }
+  #features .ui-chat__online::before { background: var(--p-accent); opacity: 1; }
+  #features .ui-note__btn { height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #f7c59c; background: rgba(242,146,74,.1); box-shadow: inset 0 0 0 1px rgba(242,146,74,.28); border: 0; }
+  /* pricing: the ribbon as a tinted label, not a solid badge */
+  .vh-plan__ribbon { padding: 4px 10px; font-size: 11.5px; color: #f7c59c; background: rgba(242,146,74,.1); box-shadow: inset 0 0 0 1px rgba(242,146,74,.3); }
+  /* questions: lighter cards, the number as a quiet mono label */
+  .faq .faq__item { background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .faq .faq__item:hover { transform: none; background: rgba(255,255,255,.035); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13); }
+  .vh-faq-n { padding: 4px 0 0; border-radius: 0; background: none; box-shadow: none; font: 500 11.5px/1 var(--font-mono); letter-spacing: .06em; color: rgba(242,146,74,.8); }
+  .faq .faq__item h3 { font-size: 17px; }
+  .faq .faq__item p { font-size: 15px; color: rgba(238,244,242,.6); }
+  /* the closing: words left, a normal-size action and its facts right */
+  .closing__cta { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: var(--s-7); }
+  .closing__cta .section-head { margin: 0; }
+  .vh-close-act { display: grid; justify-items: start; gap: 22px; padding-bottom: 6px; }
+  .vh-close-act .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+  footer.closing .vh-close-facts { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 0; padding: 18px 0 0; list-style: none; width: 100%; border-top: 1px solid rgba(255,255,255,.08); }
+  .vh-close-facts li { font-size: 13px; color: rgba(238,244,242,.55); }
+  .vh-close-facts li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 10px 0 11px; border-radius: 50%; vertical-align: middle; background: rgba(242,146,74,.6); }
+  @media (max-width: 1023px) { .closing__cta { grid-template-columns: 1fr; align-items: start; } }
+  @media (max-width: 639px) { .vh-close-act { justify-items: stretch; } .vh-close-act .btn-row { flex-direction: column; align-items: stretch; } .vh-close-act .btn-row .btn { justify-content: center; } footer.closing .vh-close-facts { flex-direction: column; gap: 8px; } footer.closing .vh-close-facts li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 10px 0 0; border-radius: 50%; vertical-align: middle; background: rgba(242,146,74,.6); } }
 </style>
 </head>
 <body>
@@ -641,7 +677,7 @@
             <div class="vh-call__who"><b>Front desk agent</b><span>On a call with Sipho Ndlovu</span></div>
             <span class="vh-call__live"><i></i><span data-vh-timer>01:42</span></span>
           </div>
-          <div class="vh-wave" aria-hidden="true"><i style="--d:0.00"></i><i style="--d:0.37"></i><i style="--d:0.74"></i><i style="--d:0.11"></i><i style="--d:0.48"></i><i style="--d:0.85"></i><i style="--d:0.22"></i><i style="--d:0.59"></i><i style="--d:0.96"></i><i style="--d:0.33"></i><i style="--d:0.70"></i><i style="--d:0.07"></i><i style="--d:0.44"></i><i style="--d:0.81"></i><i style="--d:0.18"></i><i style="--d:0.55"></i><i style="--d:0.92"></i><i style="--d:0.29"></i><i style="--d:0.66"></i><i style="--d:0.03"></i><i style="--d:0.40"></i><i style="--d:0.77"></i><i style="--d:0.14"></i><i style="--d:0.51"></i><i style="--d:0.88"></i><i style="--d:0.25"></i><i style="--d:0.62"></i><i style="--d:0.99"></i><i style="--d:0.36"></i><i style="--d:0.73"></i><i style="--d:0.10"></i><i style="--d:0.47"></i><i style="--d:0.84"></i><i style="--d:0.21"></i></div>
+          <div class="vh-fwave vh-fwave--hero" aria-hidden="true"><i style="--d:0.45;--a:0.71"></i><i style="--d:0.92;--a:0.65"></i><i style="--d:0.51;--a:0.73"></i><i style="--d:0.18;--a:0.68"></i><i style="--d:0.63;--a:0.87"></i><i style="--d:0.09;--a:0.55"></i><i style="--d:0.09;--a:0.88"></i><i style="--d:0.69;--a:0.38"></i><i style="--d:0.98;--a:0.98"></i><i style="--d:0.65;--a:0.75"></i><i style="--d:0.16;--a:0.36"></i><i style="--d:0.53;--a:0.39"></i><i style="--d:0.19;--a:0.51"></i><i style="--d:0.03;--a:0.65"></i><i style="--d:0.44;--a:0.90"></i><i style="--d:0.52;--a:0.77"></i><i style="--d:0.50;--a:0.78"></i><i style="--d:0.46;--a:0.53"></i><i style="--d:1.00;--a:1.00"></i><i style="--d:0.84;--a:0.81"></i><i style="--d:0.32;--a:0.50"></i><i style="--d:0.29;--a:0.40"></i><i style="--d:0.77;--a:0.61"></i><i style="--d:0.85;--a:0.60"></i><i style="--d:0.96;--a:0.90"></i><i style="--d:0.00;--a:0.49"></i><i style="--d:0.91;--a:0.66"></i><i style="--d:0.98;--a:0.61"></i><i style="--d:0.07;--a:0.76"></i><i style="--d:0.78;--a:0.53"></i><i style="--d:0.09;--a:0.57"></i><i style="--d:0.96;--a:0.84"></i><i style="--d:0.12;--a:0.51"></i><i style="--d:0.10;--a:0.39"></i><i style="--d:0.80;--a:0.47"></i><i style="--d:0.56;--a:0.64"></i><i style="--d:0.19;--a:0.83"></i><i style="--d:0.13;--a:0.77"></i><i style="--d:0.12;--a:0.62"></i><i style="--d:0.21;--a:0.53"></i><i style="--d:0.97;--a:0.87"></i><i style="--d:0.30;--a:0.93"></i><i style="--d:0.21;--a:0.61"></i><i style="--d:0.85;--a:0.77"></i><i style="--d:0.10;--a:0.99"></i><i style="--d:0.21;--a:0.52"></i><i style="--d:0.77;--a:0.56"></i><i style="--d:0.30;--a:0.40"></i><i style="--d:0.09;--a:0.73"></i><i style="--d:0.24;--a:0.74"></i><i style="--d:0.37;--a:0.64"></i><i style="--d:0.96;--a:0.66"></i></div>
           <ol class="vh-turns">
             <li class="vh-turn vh-turn--caller"><span>Caller</span><p>Hi, where is my order 4471?</p></li>
             <li class="vh-turn vh-turn--agent"><span>Agent</span><p>It left our Midrand depot this morning and arrives tomorrow before 17:00.</p></li>
@@ -1068,9 +1104,12 @@
       <div class="section-head">
         <p class="vh-eyebrow"><span class="vh-pulse" aria-hidden="true"></span>Free trial</p>
         <h2 id="close-h">Put an agent on your <span class="vh-accent">phone line</span></h2>
-        <p>Free trial, no card needed.</p>
+        <p>Build an agent, try it in your browser, then point your number at it. No card needed.</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <div class="vh-close-act">
+        <div class="btn-row"><a class="btn btn--primary" href="/signup">Start free trial<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="/signin">Sign in</a></div>
+        <ul class="vh-close-facts"><li>Billed in Rand</li><li>Set up in minutes</li><li>Cancel any time</li></ul>
+      </div>
     </div>
     <div class="closing__links">
       <div class="grid">
