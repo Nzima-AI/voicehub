@@ -607,6 +607,9 @@
   .vh-close-facts li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 10px 0 11px; border-radius: 50%; vertical-align: middle; background: rgba(242,146,74,.6); }
   @media (max-width: 1023px) { .closing__cta { grid-template-columns: 1fr; align-items: start; } }
   @media (max-width: 639px) { .vh-close-act { justify-items: stretch; } .vh-close-act .btn-row { flex-direction: column; align-items: stretch; } .vh-close-act .btn-row .btn { justify-content: center; } footer.closing .vh-close-facts { flex-direction: column; gap: 8px; } footer.closing .vh-close-facts li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 10px 0 0; border-radius: 50%; vertical-align: middle; background: rgba(242,146,74,.6); } }
+
+  /* the hero's words sit on the same middle line as the call card beside them */
+  @media (min-width: 1024px) { .hero--split .hero__text { align-self: center; } }
 </style>
 </head>
 <body>
