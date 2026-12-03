@@ -115,7 +115,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
 
 function Stat({ label, value, hint, prefix, suffix, decimals }: { label: string; value: number; hint: string; prefix?: string; suffix?: string; decimals?: number }) {
   return (
-    <div className="vh-surface vh-metric">
+    <div className="vh-metric">
       <span>{label}</span>
       <strong><CountUp value={value} prefix={prefix} suffix={suffix} decimals={decimals} /></strong>
       <small>{hint}</small>

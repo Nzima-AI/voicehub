@@ -71,9 +71,8 @@ export default async function DashboardOverviewPage() {
       <section data-rise data-tour="dash-hero" className="space-y-5">
         <header className="vh-page-heading">
           <div>
-            <p className="vh-eyebrow">{ws.accountName} <span /> {dateLine}</p>
             <h1>Operations overview</h1>
-            <p>{empty ? 'Set up your first agent or explore the sample workspace.' : 'Call, chat and handover activity across your workspace.'}</p>
+            <p>{empty ? 'Set up your first agent or explore the sample workspace.' : dateLine}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/dashboard/analytics" className="btn-ghost"><ChartLineUp size={16} />Analytics<ArrowUpRight size={14} /></Link>
@@ -88,7 +87,50 @@ export default async function DashboardOverviewPage() {
         </div>
         <div className="vh-analytics-grid">
           <TrafficChart days={series} />
-          <ChannelMix channels={channels} />
+          <section data-rise data-tour="needs-you" className="panel vh-live-queue">
+            <div className="panel-head">
+              <h2 className="panel-title">Waiting for a person</h2>
+              <Link href="/dashboard/conversations?view=human" className="link text-sm">All conversations</Link>
+            </div>
+            <ul className="divide-y divide-line">
+              {waiting.map((c) => {
+                const turns = (c.turns as unknown as ChatTurn[]) ?? [];
+                const last = [...turns].reverse().find((t) => t.role === 'user');
+                return (
+                  <li key={c.id}>
+                    <Link href={`/dashboard/conversations/${c.id}`} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
+                      <ChannelDot channel={c.channel} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="truncate text-sm font-medium">{contactLabel(c.channel, c.externalContactId)}</span>
+                          <span className="shrink-0 text-xs text-ink-muted">{c.handedOffAt ? ago(c.handedOffAt) : ''}</span>
+                        </div>
+                        <div className="truncate text-sm text-ink-soft">{c.handoffReason ?? last?.text ?? 'Handed over'}</div>
+                      </div>
+                      <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </li>
+                );
+              })}
+              {urgentTickets.map((t) => (
+                <li key={t.id}>
+                  <Link href={t.conversationId ? `/dashboard/conversations/${t.conversationId}` : '/dashboard/tickets'} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600"><Ticket size={15} /></span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-medium">{t.subject}</span>
+                        <span className="shrink-0 text-xs text-ink-muted">{t.priority.toLowerCase()}</span>
+                      </div>
+                      <div className="truncate text-sm text-ink-soft">{t.name ?? t.phone ?? 'Ticket'}</div>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+              {waiting.length + urgentTickets.length === 0 && (
+                <li className="flex items-center gap-3 px-5 py-8 text-sm text-ink-muted"><CheckCircle size={20} className="text-teal-700" />Nothing is waiting. Handovers and urgent tickets show up here.</li>
+              )}
+            </ul>
+          </section>
         </div>
       </section>
 
@@ -110,51 +152,8 @@ export default async function DashboardOverviewPage() {
         </form>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <section data-rise data-tour="needs-you" className="panel">
-          <div className="panel-head">
-            <h2 className="panel-title">Waiting for a person</h2>
-            <Link href="/dashboard/conversations?view=human" className="link text-sm">All conversations</Link>
-          </div>
-          <ul className="divide-y divide-line">
-            {waiting.map((c) => {
-              const turns = (c.turns as unknown as ChatTurn[]) ?? [];
-              const last = [...turns].reverse().find((t) => t.role === 'user');
-              return (
-                <li key={c.id}>
-                  <Link href={`/dashboard/conversations/${c.id}`} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
-                    <ChannelDot channel={c.channel} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-medium">{contactLabel(c.channel, c.externalContactId)}</span>
-                        <span className="shrink-0 text-xs text-ink-muted">{c.handedOffAt ? ago(c.handedOffAt) : ''}</span>
-                      </div>
-                      <div className="truncate text-sm text-ink-soft">{c.handoffReason ?? last?.text ?? 'Handed over'}</div>
-                    </div>
-                    <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </li>
-              );
-            })}
-            {urgentTickets.map((t) => (
-              <li key={t.id}>
-                <Link href={t.conversationId ? `/dashboard/conversations/${t.conversationId}` : '/dashboard/tickets'} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600"><Ticket size={15} /></span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-sm font-medium">{t.subject}</span>
-                      <span className="shrink-0 text-xs text-ink-muted">{t.priority.toLowerCase()}</span>
-                    </div>
-                    <div className="truncate text-sm text-ink-soft">{t.name ?? t.phone ?? 'Ticket'}</div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-            {waiting.length + urgentTickets.length === 0 && (
-              <li className="flex items-center gap-3 px-5 py-8 text-sm text-ink-muted"><CheckCircle size={20} className="text-teal-700" />Nothing is waiting. Handovers and urgent tickets show up here.</li>
-            )}
-          </ul>
-        </section>
+      <div className="vh-analytics-grid">
+        <ChannelMix channels={channels} />
 
         <section data-rise className="panel">
           <div className="panel-head">
@@ -215,7 +214,7 @@ export default async function DashboardOverviewPage() {
 
 function Figure({ label, value, hint, prefix, suffix, decimals }: { label: string; value: number; hint: string; prefix?: string; suffix?: string; decimals?: number }) {
   return (
-    <div className="vh-surface vh-metric">
+    <div className="vh-metric">
       <span>{label}</span>
       <strong><CountUp value={value} prefix={prefix} suffix={suffix} decimals={decimals} /></strong>
       <small>{hint}</small>

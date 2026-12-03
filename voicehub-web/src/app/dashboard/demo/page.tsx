@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket, UsersThree } from '@phosphor-icons/react/dist/ssr';
+import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket } from '@phosphor-icons/react/dist/ssr';
 import TrafficChart from '@/components/insights/TrafficChart';
 import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
 import InteractionDesk from '@/components/insights/InteractionDesk';
@@ -98,7 +98,7 @@ function demoRecords() {
 
 const chatStatus = { HUMAN: 'Needs a person', AI: 'With agent', CLOSED: 'Closed' } as const;
 
-export default function DemoPage({ searchParams }: { searchParams: { view?: string } }) {
+export default function DemoPage({ searchParams }: { searchParams: { view?: string; record?: string } }) {
   const section = demoSections.find((name) => demoView(name) === searchParams.view) ?? 'Overview';
   const { calls, traffic, chats, interactionDates } = demoRecords();
   const waiting = chats.filter((thread) => thread.status === 'HUMAN');
@@ -109,20 +109,20 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
     { label: 'Web chat', total: chats.filter((chat) => chat.channel === 'WEBCHAT').length },
   ];
   const dashboard = section === 'Overview' || section === 'Analytics';
+  const overview = section === 'Overview';
   const metrics = [
-    { label: 'Voice calls', value: calls.length, caption: `${transfers} transferred`, icon: PhoneCall, to: 'Calls' },
-    { label: 'Chat conversations', value: chats.length, caption: 'WhatsApp and web chat', icon: ChatsCircle, to: 'Conversations' },
-    { label: 'Awaiting handover', value: waiting.length, caption: 'Needs a person', icon: UsersThree, to: 'Conversations' },
-    { label: 'Active agents', value: agents.length, caption: 'Front desk and sales', icon: Robot, to: 'Agents' },
+    { label: 'Voice calls', value: calls.length, caption: `${transfers} transferred`, to: 'Calls' },
+    { label: 'Chat conversations', value: chats.length, caption: 'WhatsApp and web chat', to: 'Conversations' },
+    { label: 'Awaiting handover', value: waiting.length, caption: 'Needs a person', to: 'Conversations' },
+    { label: 'Active agents', value: agents.length, caption: 'Front desk and sales', to: 'Agents' },
   ];
 
   return (
     <div className="space-y-5">
       <header className="vh-page-heading">
         <div>
-          <p className="vh-eyebrow">Gauteng Homeware <span /> Sample workspace</p>
           <h1>{section === 'Overview' ? 'Operations overview' : section}</h1>
-          <p>{section === 'Overview' ? 'Call, chat and handover activity in one place.' : section === 'Analytics' ? 'Interaction volume, channel mix and demand patterns.' : 'Read-only demo records'}</p>
+          {dashboard && <p>{section === 'Overview' ? 'Call, chat and handover activity in one place.' : section === 'Analytics' ? 'Interaction volume, channel mix and demand patterns.' : null}</p>}
         </div>
         {section === 'Overview' && <Link href={demoHref('Analytics')} className="btn-ghost"><ChartLineUp size={17} />View analytics<ArrowUpRight size={14} /></Link>}
         {section !== 'Overview' && <Link href={demoHref('Overview')} className="btn-ghost">Overview<ArrowUpRight size={14} /></Link>}
@@ -130,39 +130,48 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
 
       {dashboard ? <>
         <div className="vh-metrics">
-          {metrics.map(({ label, value, caption, icon: Icon, to }) => (
-            <Link className="vh-surface vh-metric" href={demoHref(to)} key={label}>
-              <div><span className="vh-metric-icon"><Icon size={18} weight="duotone" /></span><ArrowUpRight size={15} className="text-ink-muted" /></div>
+          {metrics.map(({ label, value, caption, to }) => (
+            <Link className="vh-metric" href={demoHref(to)} key={label}>
               <span>{label}</span><strong>{value}</strong><small>{caption}</small>
             </Link>
           ))}
         </div>
         <div className="vh-analytics-grid">
           <TrafficChart days={traffic} />
-          <ChannelMix channels={channels} />
+          {overview ? <section className="vh-surface vh-queue-summary">
+            <div className="flex items-center justify-between gap-3">
+              <h2>Handover queue</h2><span className="vh-count vh-count-waiting">{waiting.length} waiting</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {waiting.slice(0, 4).map((thread) => <li key={thread.id}>
+                <Link href={`${demoHref('Conversations')}&record=${thread.id}`} className="vh-queue-link">
+                  <span className="vh-avatar vh-avatar-1"><ChatsCircle size={15} /></span>
+                  <span className="min-w-0 flex-1"><strong>{thread.customer}</strong><span className="line-clamp-2">{thread.reason}</span></span>
+                  <ArrowUpRight className="shrink-0" size={15} />
+                </Link>
+              </li>)}
+            </ul>
+            <Link href={demoHref('Conversations')} className="link text-sm">Open inbox</Link>
+          </section> : <ChannelMix channels={channels} />}
         </div>
         <div className="vh-analytics-grid">
           <ActivityHeatmap dates={interactionDates} />
-          <section className="vh-surface p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3"><h2>{section === 'Overview' ? 'Handover queue' : 'Agent workload'}</h2>
-              <Link href={demoHref(section === 'Overview' ? 'Conversations' : 'Agents')} aria-label={section === 'Overview' ? 'Open conversations' : 'Open agents'} className="vh-metric-icon"><ArrowUpRight size={16} /></Link>
+          {overview ? <ChannelMix channels={channels} /> : <section className="vh-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3"><h2>Agent workload</h2>
+              <Link href={demoHref('Agents')} className="link text-sm">Open agents</Link>
             </div>
-            {section === 'Overview' ? <ul className="mt-2 divide-y divide-line">
-              {waiting.slice(0, 3).map((thread) => <li key={thread.id} className="flex gap-3 py-3 text-sm">
-                <span className="vh-avatar vh-avatar-1"><ChatsCircle size={17} /></span>
-                <p><strong>{thread.customer}</strong><span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{thread.reason}</span></p>
-              </li>)}
-            </ul> : <ul className="mt-3 space-y-5">{agents.map((agent, i) => {
+            <ul className="mt-5 space-y-5">{agents.map((agent, i) => {
               const count = calls.filter((call) => call.agent === agent.title).length + (i === 0 ? chats.length : 0);
               return <li key={agent.title}>
                 <div className="flex justify-between gap-2 text-sm"><strong>{agent.title}</strong><span className="tabular-nums">{count}</span></div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-[#25886c]" style={{ width: `${100 * count / (calls.length + chats.length)}%` }} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-[#185c54]" style={{ width: `${100 * count / (calls.length + chats.length)}%` }} /></div>
               </li>;
-            })}</ul>}
-          </section>
+            })}</ul>
+          </section>}
         </div>
       </> : section === 'Conversations' || section === 'Calls' ? (
-        <InteractionDesk key={section} kind={section} records={section === 'Conversations'
+        <InteractionDesk key={`${section}-${searchParams.record ?? ''}`} kind={section}
+          initialSelection={section === 'Conversations' && chats.some((chat) => String(chat.id) === searchParams.record) ? Number(searchParams.record) : undefined} records={section === 'Conversations'
           ? chats.map((chat) => ({
             id: chat.id, customer: chat.customer, date: dateLabel.format(chat.date), channel: chat.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat',
             status: chatStatus[chat.status], agent: agents[0].title, reason: chat.reason,

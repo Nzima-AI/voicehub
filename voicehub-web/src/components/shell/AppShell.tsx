@@ -76,7 +76,7 @@ export default function AppShell({
             <span className="flex-1 truncate text-left">Search or jump to…</span>
             <span className="kbd hidden sm:inline-flex">⌘K</span>
           </button>}
-          {isDemo && <span className="vh-eyebrow !mb-0 hidden sm:flex"><span />Read-only demo</span>}
+          {isDemo && <span className="hidden text-sm font-medium text-ink-soft sm:inline">Gauteng Homeware <span className="ml-2 vh-count">Read-only demo</span></span>}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Link href={pathname === '/dashboard/demo' ? '/dashboard' : '/dashboard/demo'} className="flex items-center gap-1.5 rounded-full p-2 text-sm text-ink-soft hover:bg-white" aria-label={pathname === '/dashboard/demo' ? 'Exit demo mode' : 'Open demo mode'}>
               <Sparkle size={18} /><span className="hidden sm:inline">{pathname === '/dashboard/demo' ? 'Exit demo' : 'Demo mode'}</span>

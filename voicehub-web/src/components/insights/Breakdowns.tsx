@@ -1,18 +1,16 @@
-const tones = ['#1d785e', '#eba36d', '#96b6ca'];
+const tones = ['#185c54', '#bb6339', '#8b9eb4'];
 
 export function ChannelMix({ channels }: { channels: { label: string; total: number }[] }) {
   const total = channels.reduce((sum, channel) => sum + channel.total, 0);
-  let offset = 0;
-  const segments = channels.map((channel, index) => {
-    const start = offset;
-    offset += total ? (channel.total / total) * 100 : 0;
-    return `${tones[index]} ${start}% ${offset}%`;
-  });
   return (
     <section className="vh-surface vh-mix">
-      <h2>Channel mix</h2>
-      <div className="vh-ring" style={{ background: total ? `conic-gradient(${segments.join(',')})` : '#e8eee9' }} aria-hidden>
-        <div><strong>{total}</strong><span>interactions</span></div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2>Channel mix</h2><span className="text-xs text-ink-muted">{total} interactions</span>
+      </div>
+      <div className="vh-distribution" aria-hidden>
+        {channels.map((channel, index) => channel.total > 0 && (
+          <span key={channel.label} style={{ flexGrow: channel.total, background: tones[index] }} />
+        ))}
       </div>
       <dl className="divide-y divide-line">
         {channels.map((channel, index) => <div key={channel.label} className="flex justify-between gap-3 py-2.5 text-sm">

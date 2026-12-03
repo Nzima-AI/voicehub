@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, ChatsCircle, Globe, MagnifyingGlass, PhoneCall, Robot, WhatsappLogo } from '@phosphor-icons/react';
 
 export interface Interaction {
@@ -19,12 +19,20 @@ export interface Interaction {
 
 const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall };
 
-export default function InteractionDesk({ records, kind }: { records: Interaction[]; kind: 'Conversations' | 'Calls' }) {
+export default function InteractionDesk({ records, kind, initialSelection }: { records: Interaction[]; initialSelection?: Interaction['id']; kind: 'Conversations' | 'Calls' }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [selection, setSelection] = useState<Interaction['id']>();
+  const [selection, setSelection] = useState(initialSelection);
   const [limit, setLimit] = useState(12);
-  const [detail, setDetail] = useState(false);
+  const [detail, setDetail] = useState(initialSelection !== undefined);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const selectedButton = useRef<HTMLButtonElement>(null);
+  const focusOnChange = useRef(false);
+  useEffect(() => {
+    if (!focusOnChange.current) return;
+    (detail ? backButton.current : selectedButton.current)?.focus({ preventScroll: true });
+    focusOnChange.current = false;
+  }, [detail]);
   const statuses = Array.from(new Set(records.map((record) => record.status)));
   const query = search.trim().toLowerCase();
   const filtered = records.filter((record) =>
@@ -50,31 +58,39 @@ export default function InteractionDesk({ records, kind }: { records: Interactio
           </select>}
         </div>
         <div className="vh-desk-items">
-          {filtered.slice(0, limit).map((record, i) => {
+          {filtered.slice(0, limit).map((record) => {
             const Icon = icons[record.channel];
-            return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} onClick={() => { setSelection(record.id); setDetail(true); }}>
-              <span className={`vh-avatar vh-avatar-${i % 3}`}><Icon size={18} weight="duotone" /></span>
+            return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
+              onClick={() => {
+                if (!detail && window.matchMedia('(max-width: 767px)').matches) focusOnChange.current = true;
+                setSelection(record.id);
+                setDetail(true);
+              }}>
+              <span className={`vh-avatar ${record.channel === 'Web chat' ? 'vh-avatar-2' : ''}`}><Icon size={18} weight="duotone" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{record.customer}</span>
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{record.customer}</span>
+                  <span className="vh-queue-date shrink-0 text-[10px] tabular-nums text-ink-muted">{record.date}</span>
+                </span>
                 <span className="block truncate text-xs text-ink-muted">{record.turns.find((turn) => turn.speaker === 'Customer')?.text ?? record.status}</span>
                 <span className="vh-desk-meta">{record.channel} · {record.status}</span>
               </span>
             </button>;
           })}
           {filtered.length > limit && <button className="vh-more" type="button" onClick={() => setLimit(limit + 12)}>Show more <ArrowDown size={13} /></button>}
-          {!filtered.length && <p className="px-5 py-8 text-sm text-ink-muted">No matching records.</p>}
+          {!filtered.length && <p className="px-5 py-8 text-sm text-ink-muted">{records.length ? 'No matching records. Try a different search or status.' : 'No records in this view yet.'}</p>}
         </div>
       </div>
       <div className={`vh-thread ${detail && active ? 'flex' : 'hidden md:flex'}`}>
         {active ? <>
           <div className="vh-thread-head">
-            <button type="button" className="link mb-3 text-xs md:hidden" onClick={() => setDetail(false)}>Back to {kind.toLowerCase()}</button>
+            <button type="button" ref={backButton} className="link mb-3 min-h-9 text-xs md:hidden" onClick={() => { focusOnChange.current = true; setDetail(false); }}>Back to {kind.toLowerCase()}</button>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="vh-avatar"><Channel size={20} weight="duotone" /></span>
                 <div><h2>{active.customer}</h2><p className="text-xs text-ink-muted">{active.channel} · {active.date}</p></div>
               </div>
-              <span className="vh-count">{active.status}</span>
+              <span className={`vh-count ${active.reason || active.status === "Transferred" ? "vh-count-waiting" : ""}`}>{active.status}</span>
             </div>
           </div>
           <div className="vh-thread-body">

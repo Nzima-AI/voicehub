@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+const PLOT_INSET = 13;
+
 export interface TrafficDay { label: string; calls: number; chats: number }
 
 export default function TrafficChart({ days }: { days: TrafficDay[] }) {
@@ -25,46 +27,43 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
       if (!ctx) return;
       ctx.scale(scale, scale);
       const top = 12, bottom = height - 14;
-      const x = (i: number) => 8 + i * (width - 16) / Math.max(points.length - 1, 1);
+      const x = (i: number) => PLOT_INSET + i * (width - PLOT_INSET * 2) / Math.max(points.length - 1, 1);
       const y = (n: number) => bottom - (bottom - top) * n / max;
-      ctx.strokeStyle = '#ffffff20';
+      const columnWidth = Math.max(2, Math.min(24, (width - PLOT_INSET * 2) / points.length * .64));
+      ctx.strokeStyle = '#e5e9e8';
       for (let n = 0; n <= 4; n++) {
         ctx.beginPath();
         ctx.moveTo(0, y(n * max / 4));
         ctx.lineTo(width, y(n * max / 4));
         ctx.stroke();
       }
-      const series = [{ key: 'calls', color: '#f6a76a', fill: '#f6a76a48' }, { key: 'chats', color: '#86e2ca', fill: '#86e2ca32' }] as const;
-      for (const { key, color, fill } of series) {
-        ctx.beginPath();
-        points.forEach((p, i) => i === 0 ? ctx.moveTo(x(i), y(p[key])) : ctx.lineTo(x(i), y(p[key])));
-        ctx.strokeStyle = color;
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.lineTo(x(points.length - 1), bottom);
-        ctx.lineTo(x(0), bottom);
-        const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-        gradient.addColorStop(0, fill);
-        gradient.addColorStop(1, '#00000000');
-        ctx.fillStyle = gradient;
-        ctx.fill();
-      }
       if (!selected) return;
-      ctx.beginPath();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = '#ffffff77';
-      ctx.lineWidth = 1;
-      ctx.moveTo(x(index), top);
-      ctx.lineTo(x(index), bottom);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      for (const { key, color } of series) {
+
+      const selectedX = x(index);
+      ctx.fillStyle = '#e9f2ef';
+      ctx.fillRect(selectedX - columnWidth * .75, top, columnWidth * 1.5, bottom - top);
+      for (const [i, point] of points.entries()) {
+        const height = bottom - y(point.calls);
+        if (!height) continue;
         ctx.beginPath();
-        ctx.arc(x(index), y(selected[key]), 4, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.roundRect(x(i) - columnWidth / 2, bottom - height, columnWidth, height, [2, 2, 0, 0]);
+        ctx.fillStyle = i === index ? '#185c54' : '#79a79f';
         ctx.fill();
       }
+
+      ctx.beginPath();
+      points.forEach((point, i) => i === 0 ? ctx.moveTo(x(i), y(point.chats)) : ctx.lineTo(x(i), y(point.chats)));
+      ctx.strokeStyle = '#b55128';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(selectedX, y(selected.chats), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#b55128';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
     };
     const observer = new ResizeObserver(draw);
     observer.observe(node);
@@ -77,12 +76,12 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2>Interaction volume</h2>
-          <div className="mt-2 flex gap-4 text-xs text-[#b8ccc7]">
-            <span><i style={{ background: '#f6a76a' }} />Calls</span>
-            <span><i style={{ background: '#86e2ca' }} />Chats</span>
+          <div className="mt-2 flex gap-4 text-xs text-ink-muted">
+            <span><i style={{ background: '#185c54' }} />Calls</span>
+            <span><i className="vh-line-key" />Chats</span>
           </div>
         </div>
-        {days.length > 7 && <div className="vh-segment vh-segment-dark" aria-label="Chart range">
+        {days.length > 7 && <div className="vh-segment" aria-label="Chart range">
           {[7, 30, 90].filter((n) => n <= days.length).map((n) => <button type="button" key={n} aria-pressed={range === n} onClick={() => { setRange(n); setCursor(undefined); }}>{n}D</button>)}
         </div>}
       </div>
@@ -90,15 +89,16 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
         <span>{selected.label}</span><span><b>{selected.calls}</b> calls</span><span><b>{selected.chats}</b> chats</span>
       </div>}
       <div className="flex gap-3">
-        <div aria-hidden className="flex h-[190px] flex-col justify-between pb-[6px] pt-[5px] text-[10px] tabular-nums text-[#9bb5af]">{[max, max * .75, max / 2, max / 4, 0].map((n) => <span key={n}>{n}</span>)}</div>
+        <div aria-hidden className="flex h-[208px] flex-col justify-between pb-[6px] pt-[5px] text-[10px] tabular-nums text-ink-muted">{[max, max * .75, max / 2, max / 4, 0].map((n) => <span key={n}>{n}</span>)}</div>
         <div className="min-w-0 flex-1">
-          <canvas ref={canvas} aria-hidden className="block h-[190px] w-full touch-pan-y"
+          <canvas ref={canvas} aria-hidden className="block h-[208px] w-full touch-pan-y"
             onPointerMove={(event) => {
+              if (event.pointerType === 'touch') return;
               const box = event.currentTarget.getBoundingClientRect();
-              const position = (event.clientX - box.left - 8) / Math.max(1, box.width - 16);
+              const position = (event.clientX - box.left - PLOT_INSET) / Math.max(1, box.width - PLOT_INSET * 2);
               setCursor(Math.max(0, Math.min(points.length - 1, Math.round(position * (points.length - 1)))));
             }} />
-          <div className="flex justify-between text-[10px] text-[#9bb5af]" aria-hidden>
+          <div className="flex justify-between text-[10px] text-ink-muted" aria-hidden>
             {points.filter((_, i) => i === 0 || i === points.length - 1 || i === Math.floor(points.length / 2)).map((p) => <span key={p.label}>{p.label}</span>)}
           </div>
           {points.length > 1 && <input className="vh-chart-slider" aria-label="Inspect interactions by day" aria-valuetext={selected && `${selected.label}, ${selected.calls} calls and ${selected.chats} chats`} type="range" min={0} max={points.length - 1} value={index} onChange={(event) => setCursor(Number(event.target.value))} />}
