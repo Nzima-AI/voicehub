@@ -69,7 +69,7 @@ export default async function DashboardOverviewPage() {
   return (
     <div className="space-y-6">
       <section data-rise data-tour="dash-hero" className="space-y-5">
-        <header className="vh-page-heading">
+        <header className="vh-page-heading vh-overview-heading">
           <div>
             <h1>Operations overview</h1>
             <p>{empty ? 'Set up your first agent or explore the sample workspace.' : dateLine}</p>

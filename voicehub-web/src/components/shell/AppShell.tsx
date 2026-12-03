@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import gsap from 'gsap';
 import { List, MagnifyingGlass, Question, SignOut, Sparkle, X } from '@phosphor-icons/react';
 import Sidebar, { Logo } from './Sidebar';
 import CommandPalette, { OPEN_COMMANDS } from './CommandPalette';
@@ -26,44 +25,28 @@ export default function AppShell({
   const pathname = usePathname();
   const isDemo = pathname === '/dashboard/demo';
   const [drawer, setDrawer] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => setDrawer(false), [pathname]);
-
-  useLayoutEffect(() => {
-    if (drawer && drawerRef.current) gsap.fromTo(drawerRef.current, { x: -24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: 'power3.out' });
-  }, [drawer]);
-
-  // Each page settles in once when you arrive: a short rise, never on scroll.
-  useLayoutEffect(() => {
-    if (!mainRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo('[data-rise]', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.05, clearProps: 'transform' });
-    }, mainRef);
-    return () => ctx.revert();
-  }, [pathname]);
 
   const initials = (userName || userEmail || '?').split(/[ @.]/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
 
   return (
     <div className="vh-workspace flex min-h-screen">
-      <div className="sticky top-0 hidden h-screen lg:block">
+      <div className="vh-sidebar-dock sticky top-0 hidden h-screen lg:block">
         <Sidebar accountName={accountName} counts={counts} />
       </div>
 
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-teal-950/50" onClick={() => setDrawer(false)} />
-          <div ref={drawerRef} className="relative h-full w-64">
+          <div className="relative h-full w-64 p-3">
             <Sidebar accountName={accountName} counts={counts} onNavigate={() => setDrawer(false)} />
-            <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-4 rounded-lg p-1.5 text-white/70 hover:bg-white/10" aria-label="Close menu"><X size={18} /></button>
+            <button type="button" onClick={() => setDrawer(false)} className="absolute right-6 top-6 rounded-full bg-white p-2 text-ink-soft hover:bg-canvas" aria-label="Close menu"><X size={18} /></button>
           </div>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="vh-header sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur sm:px-8">
+        <header className="vh-header sticky top-0 z-30 flex h-16 items-center gap-3 px-4 sm:px-8">
           <button type="button" onClick={() => setDrawer(true)} className="-ml-1 rounded-lg p-2 text-ink hover:bg-white lg:hidden" aria-label="Open menu"><List size={20} /></button>
           <span className="flex items-center gap-2 lg:hidden"><Logo className="h-5 w-5" /><span className="font-medium">VoiceHub</span></span>
           {!isDemo && <button
@@ -89,7 +72,7 @@ export default function AppShell({
             </div>
           </div>
         </header>
-        <main ref={mainRef} className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-8">{children}</main>
+        <main className="vh-main mx-auto w-full max-w-[1500px] flex-1 px-4 pb-8 pt-4 sm:px-8">{children}</main>
       </div>
 
       {!isDemo && <CommandPalette />}

@@ -119,7 +119,7 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
 
   return (
     <div className="space-y-5">
-      <header className="vh-page-heading">
+      <header className={`vh-page-heading ${overview ? 'vh-overview-heading' : ''}`}>
         <div>
           <h1>{section === 'Overview' ? 'Operations overview' : section}</h1>
           {dashboard && <p>{section === 'Overview' ? 'Call, chat and handover activity in one place.' : section === 'Analytics' ? 'Interaction volume, channel mix and demand patterns.' : null}</p>}
@@ -139,8 +139,9 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
         <div className="vh-analytics-grid">
           <TrafficChart days={traffic} />
           {overview ? <section className="vh-surface vh-queue-summary">
-            <div className="flex items-center justify-between gap-3">
-              <h2>Handover queue</h2><span className="vh-count vh-count-waiting">{waiting.length} waiting</span>
+            <div className="vh-queue-lead">
+              <div><h2>Handover queue</h2><p><strong>{waiting.length}</strong> waiting</p></div>
+              <Link href={demoHref('Conversations')} aria-label="Open inbox" className="vh-queue-open"><ArrowUpRight size={19} /></Link>
             </div>
             <ul className="divide-y divide-line">
               {waiting.slice(0, 4).map((thread) => <li key={thread.id}>
@@ -151,7 +152,6 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
                 </Link>
               </li>)}
             </ul>
-            <Link href={demoHref('Conversations')} className="link text-sm">Open inbox</Link>
           </section> : <ChannelMix channels={channels} />}
         </div>
         <div className="vh-analytics-grid">
