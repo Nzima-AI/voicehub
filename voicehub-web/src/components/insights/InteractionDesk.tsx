@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUpRight, ChatCircleDots, ChatsCircle, Copy, Globe, MagnifyingGlass, PhoneCall, Robot, WhatsappLogo } from '@phosphor-icons/react';
+import { ArrowDown, ArrowLeft, ArrowUpRight, CaretDown, ChatCircleDots, ChatsCircle, Copy, Globe, MagnifyingGlass, PhoneCall, Robot, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
 
 export interface Interaction {
   id: string | number;
@@ -25,6 +25,7 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
   const [selection, setSelection] = useState(initialSelection);
   const [copyResult, setCopyResult] = useState<{ id: Interaction['id']; message: string }>();
   const [limit, setLimit] = useState(12);
+  const [inspected, setInspected] = useState<{ id: Interaction['id']; index: number }>();
   const [detail, setDetail] = useState(initialSelection !== undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const selectedButton = useRef<HTMLButtonElement>(null);
@@ -42,6 +43,18 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
   const active = filtered.find((record) => record.id === selection) ?? filtered[0];
   const Channel = active ? icons[active.channel] : ChatsCircle;
   const threadBody = useRef<HTMLDivElement>(null);
+  const turnList = useRef<HTMLOListElement>(null);
+  const activeTurn = inspected && inspected.id === active?.id ? inspected.index : undefined;
+  const largestTurn = Math.max(1, ...((active?.turns ?? []).map((turn) => turn.text.length)));
+
+  function inspectTurn(id: Interaction['id'], index: number) {
+    setInspected({ id, index });
+    turnList.current?.children[index]?.scrollIntoView({
+      block: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
   useEffect(() => {
     if (threadBody.current) threadBody.current.scrollTop = 0;
   }, [active?.id]);
@@ -71,24 +84,45 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
                 <h2 className="break-words">{active.customer}</h2>
                 <p>{active.channel} <span aria-hidden="true">·</span> {active.date}</p>
               </div>
-              <span className={`vh-count ${active.reason || active.status === 'Transferred' ? 'vh-count-waiting' : ''}`}>{active.status}</span>
+              <span className="vh-thread-status" data-attention={Boolean(active.reason || active.status === 'Transferred' || active.status === 'Needs a person')}>
+                <span aria-hidden="true" />{active.status}
+              </span>
             </div>
+            <dl className="vh-thread-metadata">
+              <div><dt>Agent</dt><dd>{active.agent}</dd></div>
+              {active.facts?.filter((fact) => fact.label !== 'Agent').map((fact) => (
+                <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
+              ))}
+            </dl>
+            {active.turns.length > 1 && <div className="vh-turn-map">
+              <div className="vh-turn-map-top">
+                <span>{active.turns.length} transcript turns</span>
+                <div>{Array.from(new Set(active.turns.map((turn) => turn.speaker))).map((speaker) => (
+                  <span key={speaker} data-speaker={speaker.toLowerCase()}><i aria-hidden="true" />{speaker}</span>
+                ))}</div>
+              </div>
+              <div className="vh-turn-track" role="group" aria-label="Jump to transcript turn">
+                {active.turns.map((turn, index) => (
+                  <button type="button" key={index} data-speaker={turn.speaker.toLowerCase()}
+                    aria-label={`Turn ${index + 1}, ${turn.speaker.toLowerCase()}`}
+                    aria-pressed={activeTurn === index} onClick={() => inspectTurn(active.id, index)}
+                    style={{ flexGrow: 1 + 2 * turn.text.length / largestTurn }}><span /></button>
+                ))}
+              </div>
+            </div>}
           </header>
           <div className="vh-thread-body" ref={threadBody}>
             {active.reason && <div className="vh-handoff">
-              <ChatCircleDots size={19} weight="duotone" aria-hidden="true" />
+              <WarningCircle size={19} weight="duotone" aria-hidden="true" />
               <div><strong>Handover reason</strong><p>{active.reason}</p></div>
             </div>}
-            {active.facts && <dl className="vh-call-facts">
-              {active.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-            </dl>}
-            <ol className="vh-transcript" aria-label="Transcript">
+            <ol className="vh-transcript" aria-label="Transcript" ref={turnList}>
               {active.turns.map((turn, index) => {
                 const SpeakerIcon = turn.speaker === 'Agent' ? Robot : ChatCircleDots;
-                return <li key={index} className={`vh-message vh-message-${turn.speaker.toLowerCase()}`}>
-                  <span className="vh-message-icon"><SpeakerIcon size={19} weight="duotone" aria-hidden="true" /></span>
+                return <li key={index} className="vh-message" data-speaker={turn.speaker.toLowerCase()} data-inspected={activeTurn === index}>
+                  <span className="vh-message-icon"><SpeakerIcon size={19} weight="regular" aria-hidden="true" /></span>
                   <div className="vh-message-content">
-                    <span>{turn.speaker === 'Agent' ? active.agent : turn.speaker === 'Customer' ? active.customer : turn.speaker}</span>
+                    <div><strong>{turn.speaker === 'Agent' ? active.agent : turn.speaker === 'Customer' ? active.customer : turn.speaker}</strong><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></div>
                     <p>{turn.text}</p>
                   </div>
                 </li>;
@@ -114,10 +148,13 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
               <MagnifyingGlass size={16} />
               <input aria-label={`Search ${kind.toLowerCase()}`} placeholder={kind === 'Calls' ? 'Find a call…' : 'Find a conversation…'} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(12); }} />
             </label>
-            {statuses.length > 1 && <select className="w-full border px-2 py-1.5 text-xs" aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setLimit(12); }}>
-              <option value="">All statuses</option>
-              {statuses.map((value) => <option key={value}>{value}</option>)}
-            </select>}
+            {statuses.length > 1 && <label className="vh-history-filter">
+              <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setLimit(12); }}>
+                <option value="">All statuses</option>
+                {statuses.map((value) => <option key={value}>{value}</option>)}
+              </select>
+              <CaretDown size={13} aria-hidden="true" />
+            </label>}
           </div>
           <div className="vh-desk-items">
             {filtered.slice(0, limit).map((record) => {
@@ -132,7 +169,7 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{record.customer}</span>
                   <span className="vh-history-preview">{record.turns.find((turn) => turn.speaker === 'Customer')?.text ?? record.status}</span>
-                  <span className="vh-desk-meta"><span>{record.channel} · {record.status}</span><span className="vh-history-date">{record.date}</span></span>
+                  <span className="vh-desk-meta"><span data-attention={record.status === 'Needs a person' || record.status === 'Transferred'}>{record.status}</span><time>{record.date}</time></span>
                 </span>
               </button>;
             })}
@@ -140,13 +177,6 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
             {!filtered.length && <p className="px-5 py-8 text-sm text-ink-muted">{records.length ? 'No matching records. Try a different search or status.' : 'No records in this view yet.'}</p>}
           </div>
         </div>
-        {active && <aside className="vh-record-context hidden md:flex" aria-label="Agent handling this record">
-          <span className="vh-context-icon"><Robot size={22} weight="duotone" aria-hidden="true" /></span>
-          <div>
-            <p>Assigned agent</p>
-            <strong>{active.agent}</strong>
-          </div>
-        </aside>}
       </div>
     </section>
   );
