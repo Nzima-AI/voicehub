@@ -47,7 +47,7 @@ export default function AppShell({
   const initials = (userName || userEmail || '?').split(/[ @.]/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
 
   return (
-    <div className="flex min-h-screen">
+    <div className="vh-workspace flex min-h-screen">
       <div className="sticky top-0 hidden h-screen lg:block">
         <Sidebar accountName={accountName} counts={counts} />
       </div>
@@ -63,7 +63,7 @@ export default function AppShell({
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur sm:px-8">
+        <header className="vh-header sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur sm:px-8">
           <button type="button" onClick={() => setDrawer(true)} className="-ml-1 rounded-lg p-2 text-ink hover:bg-white lg:hidden" aria-label="Open menu"><List size={20} /></button>
           <span className="flex items-center gap-2 lg:hidden"><Logo className="h-5 w-5" /><span className="font-medium">VoiceHub</span></span>
           {!isDemo && <button
@@ -76,6 +76,7 @@ export default function AppShell({
             <span className="flex-1 truncate text-left">Search or jump to…</span>
             <span className="kbd hidden sm:inline-flex">⌘K</span>
           </button>}
+          {isDemo && <span className="vh-eyebrow !mb-0 hidden sm:flex"><span />Read-only demo</span>}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Link href={pathname === '/dashboard/demo' ? '/dashboard' : '/dashboard/demo'} className="flex items-center gap-1.5 rounded-full p-2 text-sm text-ink-soft hover:bg-white" aria-label={pathname === '/dashboard/demo' ? 'Exit demo mode' : 'Open demo mode'}>
               <Sparkle size={18} /><span className="hidden sm:inline">{pathname === '/dashboard/demo' ? 'Exit demo' : 'Demo mode'}</span>
@@ -88,7 +89,7 @@ export default function AppShell({
             </div>
           </div>
         </header>
-        <main ref={mainRef} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8">{children}</main>
+        <main ref={mainRef} className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-8">{children}</main>
       </div>
 
       {!isDemo && <CommandPalette />}

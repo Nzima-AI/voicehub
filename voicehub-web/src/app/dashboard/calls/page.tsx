@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowsLeftRight, PhoneIncoming } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
+import InteractionDesk from '@/components/insights/InteractionDesk';
+import type { Interaction } from '@/components/insights/InteractionDesk';
 
 const FILTERS = {
   all: { label: 'All calls', where: {} },
@@ -9,9 +11,9 @@ const FILTERS = {
   ai: { label: 'Finished by the agent', where: { escalated: false } },
 };
 
-export default async function CallsPage({ searchParams }: { searchParams: { filter?: string; agent?: string } }) {
+export default async function CallsPage({ searchParams }: { searchParams: { filter?: string; agent?: string; view?: string } }) {
   const { accountId } = await getWorkspace();
-  const filterKey = (searchParams.filter ?? 'all') in FILTERS ? (searchParams.filter ?? 'all') : 'all';
+  const filterKey = Object.prototype.hasOwnProperty.call(FILTERS, searchParams.filter ?? 'all') ? (searchParams.filter ?? 'all') : 'all';
   const filter = FILTERS[filterKey as keyof typeof FILTERS];
 
   const [calls, agents] = await Promise.all([
@@ -26,7 +28,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
 
   const qs = (k: string, v?: string) => {
     const p = new URLSearchParams();
-    const merged = { filter: filterKey, agent: searchParams.agent, [k]: v };
+    const merged = { filter: filterKey, agent: searchParams.agent, view: searchParams.view, [k]: v };
     for (const [key, val] of Object.entries(merged)) if (val && !(key === 'filter' && val === 'all')) p.set(key, val);
     const s = p.toString();
     return `/dashboard/calls${s ? `?${s}` : ''}`;
@@ -34,10 +36,13 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
 
   return (
     <div>
-      <div data-rise className="mb-6">
-        <h1 className="page-title">Calls</h1>
-        <p className="page-lead">Every call your agents answered or placed, with its length, cost and transcript.</p>
-      </div>
+      <header data-rise className="vh-page-heading mb-5">
+        <div><h1>Calls</h1><p>Review conversations, durations, outcomes and costs.</p></div>
+        <nav className="flex gap-2" aria-label="View options">
+          <Link href={qs('view')} className={searchParams.view !== 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Call desk</Link>
+          <Link href={qs('view', 'table')} className={searchParams.view === 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Table</Link>
+        </nav>
+      </header>
 
       <div data-rise className="mb-4 flex flex-wrap items-center gap-2">
         {Object.entries(FILTERS).map(([key, f]) => (
@@ -56,6 +61,24 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
       </div>
 
       <div data-rise data-tour="calls" className="overflow-x-auto">
+        {searchParams.view !== 'table' ? <InteractionDesk key={`${filterKey}-${searchParams.agent ?? ''}`} kind="Calls" records={calls.map((call) => {
+          const turns = (call.transcript?.turns as { role: string; text: string }[] | undefined) ?? [];
+          const cost = (call.costBreakdown as { total_cost_zar?: number } | null)?.total_cost_zar;
+          return {
+            id: call.id, customer: call.fromNumber ?? 'Unknown caller', channel: 'Voice', agent: call.agent.name,
+            date: call.createdAt.toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' }),
+            status: call.escalated ? 'Transferred' : call.lead ? 'Lead saved' : 'Finished by agent',
+            turns: turns.map((turn): Interaction['turns'][number] => ({
+              text: turn.text, speaker: turn.role === 'user' ? 'Customer' : turn.role === 'staff' ? 'Team' : 'Agent',
+            })),
+            facts: [
+              { label: 'Duration', value: call.durationMin != null ? `${call.durationMin.toFixed(1)} min` : '—' },
+              { label: 'Cost', value: cost != null ? `R${cost.toFixed(2)}` : '—' },
+              { label: 'Agent', value: call.agent.name },
+            ],
+            href: `/dashboard/calls/${call.id}`,
+          };
+        })} /> : (
         <table className="data-table min-w-[760px]">
           <thead>
             <tr><th>Caller</th><th>What they asked</th><th>Agent</th><th>Length</th><th>Outcome</th><th className="text-right">Cost</th></tr>
@@ -92,6 +115,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
             {calls.length === 0 && <tr><td colSpan={6} className="py-10 text-center text-ink-muted">No calls here yet. Calls appear once an agent has a number under Numbers.</td></tr>}
           </tbody>
         </table>
+        )}
       </div>
     </div>
   );

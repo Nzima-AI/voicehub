@@ -1,3 +1,4 @@
+import './workspace.css';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import Providers from '@/components/Providers';

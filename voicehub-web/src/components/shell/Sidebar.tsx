@@ -86,7 +86,7 @@ export default function Sidebar({
   }, [pathname, view]);
 
   return (
-    <aside className="flex h-full w-64 flex-col bg-teal-950 text-white" data-tour="sidebar">
+    <aside className="vh-sidebar flex h-full w-64 flex-col bg-teal-950 text-white" data-tour="sidebar">
       <div className="px-5 pb-4 pt-5">
         <Link href={isDemo ? demoHref('Overview') : '/dashboard'} className="flex items-center gap-2.5" onClick={onNavigate}>
           <Logo />
@@ -103,7 +103,7 @@ export default function Sidebar({
         <span ref={indicatorRef} aria-hidden className="pointer-events-none absolute left-3 right-3 top-0 rounded-lg bg-white/[0.09] opacity-0" />
         {groups.map((g) => (
           <div key={g.label} className="mt-4 first:mt-0">
-            <div className="px-3 pb-1.5 text-[11px] font-medium text-white/40">{g.label}</div>
+            <div className="px-3 pb-1.5 text-[11px] font-medium text-white/55">{g.label}</div>
             <ul className="space-y-0.5">
               {g.items.filter((item) => !isDemo || demoSections.some((section) => section === item.label)).map((item) => {
                 const active = isActive(item);

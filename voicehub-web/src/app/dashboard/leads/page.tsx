@@ -1,15 +1,14 @@
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import Link from 'next/link';
+import StageBoard from '@/components/insights/StageBoard';
+import { getWorkspace } from '@/lib/workspace';
 import { db } from '@/lib/db';
-import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
 import LeadStageSelect from '@/components/LeadStageSelect';
 
-export default async function LeadsPage() {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
-  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
-  const canManage = hasRole(role, 'AGENT_MANAGER');
+export default async function LeadsPage({ searchParams }: { searchParams: { view?: string } }) {
+  const workspace = await getWorkspace();
+  const { accountId } = workspace;
+  const canManage = workspace.can('AGENT_MANAGER');
 
   const leads = await db.lead.findMany({
     where: { accountId },
@@ -19,7 +18,9 @@ export default async function LeadsPage() {
 
   async function updateStage(formData: FormData) {
     'use server';
-    if (!canManage) throw new Error('Insufficient permissions.');
+    const workspace = await getWorkspace();
+    if (!workspace.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
+    const { accountId } = workspace;
 
     const leadId = String(formData.get('leadId'));
     const stage = String(formData.get('stage'));
@@ -33,13 +34,25 @@ export default async function LeadsPage() {
 
   return (
     <div>
-      <h1 className="page-title mb-2">Leads</h1>
-      <p className="text-sm text-ink-muted mb-6">
-        Saved automatically by any agent using the <code className="rounded bg-white px-1 font-mono text-[13px]">create_lead</code> tool
-        — enabled by default on the Sales/Outbound agent template, or add it under any agent's Tools page.
-      </p>
-
-      <table className="data-table">
+      <header className="vh-page-heading mb-5">
+        <div><h1>Leads</h1><p>Track prospects by stage and review the notes your agents captured.</p></div>
+        <nav className="flex gap-2" aria-label="View options">
+          <Link href="/dashboard/leads" className={searchParams.view !== 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Board</Link>
+          <Link href="/dashboard/leads?view=table" className={searchParams.view === 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Table</Link>
+        </nav>
+      </header>
+      {searchParams.view !== 'table' ? <StageBoard columns={Array.from(new Set(['new', 'contacted', 'qualified', 'won', 'lost', ...leads.map((lead) => lead.stage)])).map((stage) => ({
+        title: stage.charAt(0).toUpperCase() + stage.slice(1),
+        cards: leads.filter((lead) => lead.stage === stage).map((lead) => ({
+          id: lead.id, content: <>
+            <h3>{lead.name ?? lead.phone ?? 'Lead'}</h3>
+            <p>{lead.notes}</p>
+            <div className="mb-3 text-xs text-ink-muted">{[lead.phone, lead.call?.agent?.name, lead.createdAt.toLocaleDateString('en-ZA')].filter(Boolean).join(' · ')}</div>
+            {canManage && <LeadStageSelect leadId={lead.id} currentStage={lead.stage} action={updateStage} />}
+          </>,
+        })),
+      }))} /> : <div className="overflow-x-auto">
+      <table className="data-table min-w-[640px]">
         <thead>
           <tr>
             <th className="p-3">Name</th>
@@ -72,6 +85,7 @@ export default async function LeadsPage() {
           )}
         </tbody>
       </table>
+      </div>}
     </div>
   );
 }

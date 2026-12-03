@@ -18,7 +18,7 @@ type Step =
 
 const STEPS: Step[] = [
   { splash: 'welcome' },
-  { href: '/dashboard', target: '[data-tour="dash-hero"]', icon: Gauge, title: 'Your day at a glance', body: 'Calls and chats this month, how many the agents finished without a person, and what is waiting for your team. The bars show the last 30 days.' },
+  { href: '/dashboard', target: '[data-tour="dash-hero"]', icon: Gauge, title: 'Your day at a glance', body: 'Calls and chats this month, how many the agents finished without a person, and what is waiting for your team. The interactive chart shows daily call and chat volume.' },
   { href: '/dashboard', target: '[data-tour="sidebar"]', icon: SquaresFour, title: 'Everything in one menu', body: 'Conversations, calls, tickets and analytics sit at the top. An orange count on a menu item means something there is waiting for you.', desktop: true },
   { href: '/dashboard', target: '[data-tour="needs-you"]', icon: HandWaving, title: 'Who is waiting for a person', body: 'When an agent hands over, the customer lands here with the reason. Open one to read the thread and reply.' },
   { href: '/dashboard/conversations', target: '[data-tour="conversations"]', icon: ChatsCircle, title: 'Every WhatsApp and web chat thread', body: 'Replying takes the thread off the AI. Use a saved reply for common answers, then hand it back to the AI or close it.' },

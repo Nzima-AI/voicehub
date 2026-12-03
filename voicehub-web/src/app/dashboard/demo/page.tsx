@@ -1,6 +1,10 @@
 import Link from 'next/link';
-import { ArrowLeft, Sparkle } from '@phosphor-icons/react/dist/ssr';
-import { Bars } from '@/components/motion';
+import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket, UsersThree } from '@phosphor-icons/react/dist/ssr';
+import TrafficChart from '@/components/insights/TrafficChart';
+import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
+import InteractionDesk from '@/components/insights/InteractionDesk';
+import StageBoard from '@/components/insights/StageBoard';
+import { interactionSeries, rangeStart } from '@/lib/interactionSeries';
 import { CALL_LINES, CHAT_THREADS } from './scenarios';
 import { demoHref, demoSections, demoView } from './navigation';
 
@@ -60,13 +64,16 @@ const previewRows = {
 function demoRecords() {
   const now = Date.now();
   const day = 86_400_000;
+  const today = rangeStart(new Date(now), 1).getTime();
   const dailyCalls = Array.from({ length: 30 }, (_, offset) =>
     Array.from({ length: offset % 7 < 5 ? 3 + (offset * 7) % 5 : offset % 3 }, (_, number) => {
       const index = offset * 7 + number;
       const scenario = CALL_LINES[(offset + number) % CALL_LINES.length];
       return {
         id: index,
-        date: new Date(now - offset * day - (number + 1) * 1_800_000),
+        date: new Date(offset === 0
+          ? today + (now - today) * (1 - (number + 1) / 8)
+          : today - offset * day + ((17 - number + offset % 3) * 60 + (index * 17) % 60) * 60_000),
         customer: customers[index % customers.length],
         agent: agents[index % 6 === 0 ? 1 : 0].title,
         minutes: 2 + index % 7,
@@ -79,127 +86,112 @@ function demoRecords() {
     ...CHAT_THREADS[index % CHAT_THREADS.length],
     id: index,
     customer: customers[(index + Math.floor(index / customers.length)) % customers.length],
-    date: new Date(now - (index + 1) * 4_800_000),
+    date: new Date(index < 3
+      ? today + (now - today) * (1 - (index + 1) / 8)
+      : today - Math.floor((index - 1) * 1.08) * day + (9 + index % 10) * 3_600_000),
   }));
-  return { calls: dailyCalls.flat(), traffic: dailyCalls.map((calls) => calls.length).reverse(), chats };
+  const calls = dailyCalls.flat();
+  const interactionDates = [...calls, ...chats].map((record) => record.date);
+  const traffic = interactionSeries(rangeStart(new Date(now), 30), 30, calls.map((call) => call.date), chats.map((chat) => chat.date));
+  return { calls, traffic, chats, interactionDates };
 }
+
+const chatStatus = { HUMAN: 'Needs a person', AI: 'With agent', CLOSED: 'Closed' } as const;
 
 export default function DemoPage({ searchParams }: { searchParams: { view?: string } }) {
   const section = demoSections.find((name) => demoView(name) === searchParams.view) ?? 'Overview';
-  const { calls, traffic, chats } = demoRecords();
+  const { calls, traffic, chats, interactionDates } = demoRecords();
   const waiting = chats.filter((thread) => thread.status === 'HUMAN');
   const transfers = calls.filter((call) => call.outcome === 'Transferred').length;
+  const channels = [
+    { label: 'Voice', total: calls.length },
+    { label: 'WhatsApp', total: chats.filter((chat) => chat.channel === 'WHATSAPP').length },
+    { label: 'Web chat', total: chats.filter((chat) => chat.channel === 'WEBCHAT').length },
+  ];
+  const dashboard = section === 'Overview' || section === 'Analytics';
+  const metrics = [
+    { label: 'Voice calls', value: calls.length, caption: `${transfers} transferred`, icon: PhoneCall, to: 'Calls' },
+    { label: 'Chat conversations', value: chats.length, caption: 'WhatsApp and web chat', icon: ChatsCircle, to: 'Conversations' },
+    { label: 'Awaiting handover', value: waiting.length, caption: 'Needs a person', icon: UsersThree, to: 'Conversations' },
+    { label: 'Active agents', value: agents.length, caption: 'Front desk and sales', icon: Robot, to: 'Agents' },
+  ];
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[24px] bg-teal-950 px-6 py-7 text-white sm:px-9">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="flex items-center gap-2 text-sm text-orange-500"><Sparkle size={18} />Read-only sample workspace</p>
-            <h1 className="mt-2 text-3xl font-medium">VoiceHub demo</h1>
-            <p className="mt-2 text-sm text-white/75">Explore a fictional Gauteng homeware store’s support desk.</p>
-          </div>
-          <Link href="/dashboard" className="btn h-10 bg-white text-teal-950"><ArrowLeft size={16} />Exit demo</Link>
+    <div className="space-y-5">
+      <header className="vh-page-heading">
+        <div>
+          <p className="vh-eyebrow">Gauteng Homeware <span /> Sample workspace</p>
+          <h1>{section === 'Overview' ? 'Operations overview' : section}</h1>
+          <p>{section === 'Overview' ? 'Call, chat and handover activity in one place.' : section === 'Analytics' ? 'Interaction volume, channel mix and demand patterns.' : 'Read-only demo records'}</p>
         </div>
-      </section>
+        {section === 'Overview' && <Link href={demoHref('Analytics')} className="btn-ghost"><ChartLineUp size={17} />View analytics<ArrowUpRight size={14} /></Link>}
+        {section !== 'Overview' && <Link href={demoHref('Overview')} className="btn-ghost">Overview<ArrowUpRight size={14} /></Link>}
+      </header>
 
-      <nav aria-label="Demo sections" className="flex flex-wrap gap-2">
-        {demoSections.map((name) => (
-          <Link
-            key={name}
-            href={demoHref(name)}
-            scroll={false}
-            aria-current={section === name ? 'page' : undefined}
-            className={section === name ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}
-          >
-            {name}
-          </Link>
-        ))}
-      </nav>
-
-      <section className="panel overflow-hidden" aria-labelledby="demo-section">
-        <div className="panel-head"><h2 id="demo-section" className="panel-title">{section}</h2></div>
-        {section === 'Overview' || section === 'Analytics' ? (
-          <div className="space-y-6 p-5">
-            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              {[
-                ['Calls in the last 30 days', calls.length],
-                ['Conversations', chats.length],
-                ['Waiting for a person', waiting.length],
-                section === 'Analytics' ? ['Calls transferred', transfers] : ['Agents', agents.length],
-              ].map(([label, count]) => (
-                <div key={label} className="rounded-xl bg-canvas p-4">
-                  <dt className="text-sm text-ink-muted">{label}</dt>
-                  <dd className="mt-1 text-2xl font-medium tabular-nums">{count}</dd>
-                </div>
-              ))}
-            </dl>
-            <div>
-              <p className="mb-2 text-sm text-ink-muted">Daily call volume, last 30 days</p>
-              <Bars data={traffic} labels={traffic.map((_, index) => `Day ${index + 1}`)} />
+      {dashboard ? <>
+        <div className="vh-metrics">
+          {metrics.map(({ label, value, caption, icon: Icon, to }) => (
+            <Link className="vh-surface vh-metric" href={demoHref(to)} key={label}>
+              <div><span className="vh-metric-icon"><Icon size={18} weight="duotone" /></span><ArrowUpRight size={15} className="text-ink-muted" /></div>
+              <span>{label}</span><strong>{value}</strong><small>{caption}</small>
+            </Link>
+          ))}
+        </div>
+        <div className="vh-analytics-grid">
+          <TrafficChart days={traffic} />
+          <ChannelMix channels={channels} />
+        </div>
+        <div className="vh-analytics-grid">
+          <ActivityHeatmap dates={interactionDates} />
+          <section className="vh-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3"><h2>{section === 'Overview' ? 'Handover queue' : 'Agent workload'}</h2>
+              <Link href={demoHref(section === 'Overview' ? 'Conversations' : 'Agents')} aria-label={section === 'Overview' ? 'Open conversations' : 'Open agents'} className="vh-metric-icon"><ArrowUpRight size={16} /></Link>
             </div>
-            {section === 'Overview' && (
-              <div className="border-t border-line pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-medium">Waiting for a person</h3>
-                  <Link href={demoHref('Conversations')} className="link text-sm">Open conversations</Link>
-                </div>
-                {waiting.slice(0, 3).map((thread) => (
-                  <p key={thread.id} className="mt-2 text-sm text-ink-muted">{thread.customer} · {thread.reason}</p>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : section === 'Conversations' ? (
-          <div className="divide-y divide-line">
-            {chats.map((thread) => (
-              <Transcript
-                key={thread.id}
-                title={thread.customer}
-                label={`${thread.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} · ${{ HUMAN: 'Waiting for a person', AI: 'With agent', CLOSED: 'Closed' }[thread.status]} · ${dateLabel.format(thread.date)}`}
-                turns={thread.text}
-                reason={thread.reason}
-              />
-            ))}
-          </div>
-        ) : section === 'Calls' ? (
-          <div className="divide-y divide-line">
-            {calls.map((call) => (
-              <Transcript
-                key={call.id}
-                title={call.customer}
-                label={`${dateLabel.format(call.date)} · ${call.agent} · ${call.minutes} min · R${(call.minutes * 0.98).toFixed(2)} · ${call.outcome}`}
-                turns={call.turns}
-              />
-            ))}
-          </div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {previewRows[section].map(({ title, detail, label }) => (
-              <li key={title} className="flex flex-wrap items-start justify-between gap-2 px-5 py-4">
-                <div><div className="font-medium">{title}</div><p className="mt-1 text-sm text-ink-muted">{detail}</p></div>
-                <span className="text-sm text-ink-muted">{label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            {section === 'Overview' ? <ul className="mt-2 divide-y divide-line">
+              {waiting.slice(0, 3).map((thread) => <li key={thread.id} className="flex gap-3 py-3 text-sm">
+                <span className="vh-avatar vh-avatar-1"><ChatsCircle size={17} /></span>
+                <p><strong>{thread.customer}</strong><span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">{thread.reason}</span></p>
+              </li>)}
+            </ul> : <ul className="mt-3 space-y-5">{agents.map((agent, i) => {
+              const count = calls.filter((call) => call.agent === agent.title).length + (i === 0 ? chats.length : 0);
+              return <li key={agent.title}>
+                <div className="flex justify-between gap-2 text-sm"><strong>{agent.title}</strong><span className="tabular-nums">{count}</span></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-[#25886c]" style={{ width: `${100 * count / (calls.length + chats.length)}%` }} /></div>
+              </li>;
+            })}</ul>}
+          </section>
+        </div>
+      </> : section === 'Conversations' || section === 'Calls' ? (
+        <InteractionDesk key={section} kind={section} records={section === 'Conversations'
+          ? chats.map((chat) => ({
+            id: chat.id, customer: chat.customer, date: dateLabel.format(chat.date), channel: chat.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat',
+            status: chatStatus[chat.status], agent: agents[0].title, reason: chat.reason,
+            turns: chat.text.map((text, i) => ({ text, speaker: i % 2 === 0 ? 'Customer' : 'Agent' })),
+          }))
+          : calls.map((call) => ({
+            id: call.id, customer: call.customer, date: dateLabel.format(call.date), channel: 'Voice', status: call.outcome, agent: call.agent,
+            turns: call.turns.map((text, i) => ({ text, speaker: i % 2 === 0 ? 'Customer' : 'Agent' })),
+            facts: [{ label: 'Duration', value: `${call.minutes} min` }, { label: 'Cost', value: `R${(call.minutes * 0.98).toFixed(2)}` }, { label: 'Agent', value: call.agent }],
+          }))} />
+      ) : section === 'Leads' || section === 'Tickets' ? (
+        <StageBoard columns={(section === 'Leads' ? ['New', 'Contacted', 'Qualified'] : ['High priority · Open', 'Awaiting a reply']).map((title) => ({
+          title,
+          cards: previewRows[section].filter((record) => record.label === title).map((record) => ({
+            id: record.title,
+            content: <><h3>{record.title}</h3><p>{record.detail}</p></>,
+          })),
+        }))} />
+      ) : (
+        <div className="vh-library">
+          {previewRows[section].map(({ title, detail, label }) => {
+            const Icon = section === 'Agents' ? Robot : section === 'Activity' ? Activity : section === 'Knowledge bases' ? BookOpenText : section === 'Numbers' ? PhoneCall : section === 'Campaigns' ? ChartLineUp : Ticket;
+            return <article key={title} className="vh-surface">
+              <span className="vh-metric-icon"><Icon size={20} weight="duotone" /></span>
+              <h2>{title}</h2><p>{detail}</p><span className="vh-count">{label}</span>
+            </article>;
+          })}
+        </div>
+      )}
     </div>
-  );
-}
-
-function Transcript({ title, label, turns, reason }: { title: string; label: string; turns: string[]; reason?: string }) {
-  return (
-    <details className="px-5 py-4">
-      <summary className="cursor-pointer rounded font-medium">
-        {title}<span className="ml-2 text-sm font-normal text-ink-muted">{label}</span>
-      </summary>
-      {reason && <p className="mt-3 text-sm text-ink-muted">Handover reason: {reason}</p>}
-      <ol className="mt-3 space-y-2 rounded-xl bg-canvas p-4 text-sm">
-        {turns.map((turn, index) => (
-          <li key={index}><span className="font-medium">{index % 2 === 0 ? 'Customer' : 'Agent'}:</span> {turn}</li>
-        ))}
-      </ol>
-    </details>
   );
 }

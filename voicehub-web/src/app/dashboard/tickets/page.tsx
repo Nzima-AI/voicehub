@@ -1,17 +1,15 @@
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import StageBoard from '@/components/insights/StageBoard';
+import { getWorkspace } from '@/lib/workspace';
 import { db } from '@/lib/db';
-import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import TicketStatusSelect from '@/components/TicketStatusSelect';
 import { logActivity } from '@/lib/activity';
 
-export default async function TicketsPage() {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
-  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
-  const canManage = hasRole(role, 'AGENT_MANAGER');
+export default async function TicketsPage({ searchParams }: { searchParams: { view?: string } }) {
+  const workspace = await getWorkspace();
+  const { accountId } = workspace;
+  const canManage = workspace.can('AGENT_MANAGER');
 
   const tickets = await db.supportTicket.findMany({
     where: { accountId },
@@ -20,7 +18,9 @@ export default async function TicketsPage() {
 
   async function updateStatus(formData: FormData) {
     'use server';
-    if (!canManage) throw new Error('Insufficient permissions.');
+    const workspace = await getWorkspace();
+    if (!workspace.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
+    const { accountId } = workspace;
 
     const ticketId = String(formData.get('ticketId'));
     const status = String(formData.get('status'));
@@ -29,21 +29,40 @@ export default async function TicketsPage() {
       where: { id: ticketId, accountId }, // scoped — can't touch another tenant's ticket
       data: { status: status as any },
     });
-    await logActivity(accountId, session?.user?.email ?? null, 'ticket_status_changed', { reason: status.toLowerCase() });
+    await logActivity(accountId, workspace.email, 'ticket_status_changed', { reason: status.toLowerCase() });
     revalidatePath('/dashboard/tickets');
   }
 
   return (
     <div>
-      <h1 className="page-title mb-2">Support tickets</h1>
-      <p className="text-sm text-ink-muted mb-6">
-        Raised automatically by inbound agents using the <code className="rounded bg-white px-1 font-mono text-[13px]">create_ticket</code> or{' '}
-        <code className="rounded bg-white px-1 font-mono text-[13px]">handoff_to_human</code> tools
-        — enable it under a customer-service agent's Tools page, or start from the Customer Service template
-        when creating a new agent.
-      </p>
-
-      <table className="data-table">
+      <header className="vh-page-heading mb-5">
+        <div><h1>Support tickets</h1><p>Track open cases from first contact to resolution.</p></div>
+        <nav className="flex gap-2" aria-label="View options">
+          <Link href="/dashboard/tickets" className={searchParams.view !== 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Board</Link>
+          <Link href="/dashboard/tickets?view=table" className={searchParams.view === 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Table</Link>
+        </nav>
+      </header>
+      {searchParams.view !== 'table' ? <StageBoard columns={[
+        { status: 'OPEN', title: 'Open' },
+        { status: 'IN_PROGRESS', title: 'In progress' },
+        { status: 'RESOLVED', title: 'Resolved' },
+      ].map(({ status, title }) => ({
+        title, cards: tickets.filter((ticket) => ticket.status === status).map((ticket) => ({
+          id: ticket.id, content: <>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <PriorityBadge priority={ticket.priority} />
+              <time className="text-xs text-ink-muted">{ticket.createdAt.toLocaleDateString('en-ZA')}</time>
+            </div>
+            <h3>{ticket.subject}</h3>
+            <p>{ticket.description}</p>
+            <div className="mb-3 text-xs text-ink-muted">{[ticket.name, ticket.phone].filter(Boolean).join(' · ')}</div>
+            {ticket.conversationId && <Link href={`/dashboard/conversations/${ticket.conversationId}`} className="link mb-3 block text-xs">View conversation</Link>}
+            {!ticket.conversationId && ticket.callSid && <div className="mb-3 text-xs text-ink-muted">Voice call · {ticket.callSid}</div>}
+            {canManage && <TicketStatusSelect ticketId={ticket.id} currentStatus={ticket.status} action={updateStatus} />}
+          </>,
+        })),
+      }))} /> : <div className="overflow-x-auto">
+      <table className="data-table min-w-[640px]">
         <thead>
           <tr>
             <th className="p-3">Subject</th>
@@ -91,6 +110,7 @@ export default async function TicketsPage() {
           )}
         </tbody>
       </table>
+      </div>}
     </div>
   );
 }
