@@ -3,17 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
-import gsap from 'gsap';
+import Link from 'next/link';
 import {
   ArrowLeft, ArrowRight, X, Gauge, SquaresFour, HandWaving, ChatsCircle, PhoneCall, Robot,
   ChartLineUp, ClockCounterClockwise, MagnifyingGlass, Sparkle, type Icon,
 } from '@phosphor-icons/react';
-
-/*
- * The guided tour: a spotlight that glides between real parts of the app, a
- * short card for each. It walks through the app itself, so the person sees
- * the actual screens. Same idea as the Analiva Automation Hub and Illu tours.
- */
 
 export const OPEN_TOUR = 'voicehub:open-tour';
 const SEEN_KEY = 'voicehub-tour-seen';
@@ -43,8 +37,13 @@ function measure(selector: string): Rect | null {
   const el = document.querySelector(selector);
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  if (!r.height) return null;
-  return { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: Math.min(r.height + PAD * 2, window.innerHeight - 24) };
+  if (!r.width || !r.height) return null;
+  const header = el.closest('main') ? document.querySelector('header') : null;
+  const x = Math.max(0, r.left - PAD);
+  const y = Math.max(header?.getBoundingClientRect().bottom ?? 0, r.top - PAD);
+  const w = Math.min(window.innerWidth, r.right + PAD) - x;
+  const h = Math.min(window.innerHeight, r.bottom + PAD) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
 }
 
 export default function Tour() {
@@ -53,12 +52,18 @@ export default function Tour() {
 
   useEffect(() => {
     setMounted(true);
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      window.clearTimeout(timer);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_TOUR, onOpen);
     let seen = true;
     try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* storage blocked: don't auto-open */ }
-    if (!seen) setTimeout(() => setOpen(true), 900);
-    return () => window.removeEventListener(OPEN_TOUR, onOpen);
+    const timer = seen || window.location.pathname === '/dashboard/demo' ? undefined : window.setTimeout(onOpen, 900);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(OPEN_TOUR, onOpen);
+    };
   }, []);
 
   if (!mounted || !open) return null;
@@ -74,64 +79,80 @@ function TourRun({ onClose }: { onClose: () => void }) {
   const [phone] = useState(() => window.innerWidth < 1024);
   const steps = STEPS.filter((s) => s.splash || !(s.desktop && phone));
   const [i, setI] = useState(0);
-  const [rect, setRect] = useState<Rect | null>(null);
   const step = steps[i];
   const real = steps.filter((s) => !s.splash);
   const n = step.splash ? 0 : real.indexOf(step) + 1;
-
-  const spotRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(0);
-  const pathRef = useRef(pathname);
-  pathRef.current = pathname;
+  const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  const [spotlight, setSpotlight] = useState<{ step: Step; rect: Rect } | null>(null);
+  const rect = !step.splash && pathname === step.href && spotlight?.step === step ? spotlight.rect : null;
 
-  // Go to the step's page, wait for its target, scroll it into view, then measure.
   useEffect(() => {
-    let alive = true, tries = 0;
-    setRect(null);
-    if (step.splash) return;
-    if (pathRef.current !== step.href) router.push(step.href);
-    const find = () => {
-      if (!alive) return;
-      const el = pathRef.current === step.href ? document.querySelector(step.target) : null;
-      if (el && el.getBoundingClientRect().height) {
-        if (step.target !== '[data-tour="sidebar"]') el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        setTimeout(() => alive && setRect(measure(step.target)), 420);
-      } else if (++tries < 60) setTimeout(find, 100);
+    if (!step.splash && pathname !== step.href) router.push(step.href, { scroll: false });
+  // Navigate once per step. Measurement waits for the destination to render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, router]);
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const previouslyFocused = document.activeElement;
+    card.querySelector('button')?.focus({ preventScroll: true });
+    const observer = new ResizeObserver(() => setCardH(card.offsetHeight));
+    observer.observe(card);
+    setCardH(card.offsetHeight);
+    const resize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', resize);
+    return () => {
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus({ preventScroll: true });
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
     };
-    setTimeout(find, 120);
-    return () => { alive = false; };
-  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (step.splash) return;
-    const upd = () => setRect(measure(step.target));
-    window.addEventListener('resize', upd);
-    window.addEventListener('scroll', upd, true);
-    return () => { window.removeEventListener('resize', upd); window.removeEventListener('scroll', upd, true); };
-  }, [step]);
-
-  // The spotlight glides from target to target; the card follows it.
-  useLayoutEffect(() => {
-    const spot = spotRef.current;
-    if (!spot) return;
-    if (!rect) { gsap.to(spot, { opacity: 0, duration: 0.2 }); return; }
-    const wasHidden = Number(gsap.getProperty(spot, 'opacity')) < 0.05;
-    if (wasHidden) gsap.set(spot, { x: rect.x, y: rect.y, width: rect.w, height: rect.h });
-    gsap.to(spot, { x: rect.x, y: rect.y, width: rect.w, height: rect.h, opacity: 1, duration: wasHidden ? 0.25 : 0.55, ease: 'power3.inOut' });
-  }, [rect]);
+  }, []);
 
   useLayoutEffect(() => {
-    if (!cardRef.current) return;
-    setCardH(cardRef.current.offsetHeight);
-    gsap.fromTo(cardRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', delay: step.splash ? 0 : 0.15 });
-  }, [i, rect === null]); // eslint-disable-line react-hooks/exhaustive-deps
+    setSpotlight(null);
+    if (step.splash || pathname !== step.href) return;
+
+    let frame: number;
+    let target: Element | null = null;
+    let previous: Rect | null = null;
+    const update = () => {
+      const element = document.querySelector(step.target);
+      if (element !== target && element?.getClientRects().length) {
+        target = element;
+        if (element.closest('main')) element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+      const nextRect = measure(step.target);
+      if (nextRect?.x !== previous?.x || nextRect?.y !== previous?.y ||
+          nextRect?.w !== previous?.w || nextRect?.h !== previous?.h) {
+        setSpotlight(nextRect ? { step, rect: nextRect } : null);
+        previous = nextRect;
+      }
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    return () => cancelAnimationFrame(frame);
+  }, [step, pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') next();
-      if (e.key === 'ArrowLeft') back();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (e.key === 'ArrowRight') next();
+        else back();
+      }
+      if (e.key === 'Tab') {
+        const controls = cardRef.current?.querySelectorAll<HTMLElement>('button, a[href]');
+        if (!controls?.length) return;
+        const edge = e.shiftKey ? controls[0] : controls[controls.length - 1];
+        if (document.activeElement === edge || !cardRef.current?.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? controls[controls.length - 1] : controls[0]).focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -144,14 +165,15 @@ function TourRun({ onClose }: { onClose: () => void }) {
   // at the foot of the screen — using its measured height, so it never clips.
   let cardStyle: React.CSSProperties = { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' };
   if (!step.splash && rect) {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const { w: vw, h: vh } = viewport;
     const w = Math.min(380, vw - 32), h = cardH || 280;
     const left = Math.min(Math.max(16, rect.x), vw - w - 16);
     const clampTop = (t: number) => Math.max(16, Math.min(t, vh - h - 16));
-    if (rect.w < vw * 0.3 && rect.x + rect.w + w + 32 < vw) cardStyle = { left: rect.x + rect.w + 16, top: clampTop(rect.y), width: w };
+    if (rect.x + rect.w + w + 32 <= vw) cardStyle = { left: rect.x + rect.w + 16, top: clampTop(rect.y), width: w };
+    else if (rect.x >= w + 32) cardStyle = { left: rect.x - w - 16, top: clampTop(rect.y), width: w };
     else if (rect.y + rect.h + 16 + h <= vh - 16) cardStyle = { left, top: rect.y + rect.h + 16, width: w };
     else if (rect.y - 16 - h >= 16) cardStyle = { left, top: rect.y - 16 - h, width: w };
-    else cardStyle = { left: vw - w - 24, top: vh - h - 24, width: w };
+    else cardStyle = { left: vw - w - 16, top: clampTop(vh - h - 16), width: w };
   }
 
   const StepIcon = step.splash ? Sparkle : step.icon;
@@ -159,12 +181,13 @@ function TourRun({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Product tour">
       {step.splash || !rect ? <div className="absolute inset-0 bg-teal-950/55" onClick={onClose} /> : <div className="absolute inset-0" onClick={onClose} />}
-      <div
-        ref={spotRef}
-        className="pointer-events-none absolute left-0 top-0 rounded-2xl opacity-0 ring-2 ring-orange-500"
-        style={{ boxShadow: '0 0 0 9999px rgba(6,26,27,0.55)' }}
-      />
-      <div ref={cardRef} className="absolute w-[min(380px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-5 shadow-pop" style={cardStyle}>
+      {rect && (
+        <div
+          className="pointer-events-none absolute rounded-2xl ring-2 ring-orange-500"
+          style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxShadow: '0 0 0 9999px rgba(6,26,27,0.55)' }}
+        />
+      )}
+      <div ref={cardRef} className="absolute max-h-[calc(100dvh-32px)] w-[min(380px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-line bg-white p-5 shadow-pop" style={cardStyle}>
         <div className="flex items-start justify-between gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><StepIcon size={18} weight="duotone" /></span>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-muted hover:bg-canvas" aria-label="Close the tour"><X size={16} /></button>
@@ -177,16 +200,17 @@ function TourRun({ onClose }: { onClose: () => void }) {
         ) : step.splash === 'finish' ? (
           <>
             <h2 className="mt-3 text-xl font-medium">That is the tour</h2>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">Start it again any time from the question mark at the top of the page. With an empty workspace, load the sample one from the overview to try everything.</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">Start the tour again from the question mark in the header, or explore a workspace filled with dummy data.</p>
+            <Link href="/dashboard/demo" onClick={onClose} className="btn-accent mt-3"><Sparkle size={16} />Open demo mode</Link>
           </>
         ) : !step.splash && (
           <>
-            <div className="mt-3 text-xs text-ink-muted">Step {n} of {real.length}</div>
+            <div aria-live="polite" className="mt-3 text-xs text-ink-muted">Step {n} of {real.length}</div>
             <h2 className="mt-0.5 text-lg font-medium">{step.title}</h2>
             <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{step.body}</p>
           </>
         )}
-        <div className="mt-5 flex items-center justify-between">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1" aria-hidden>
             {real.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k + 1 === n ? 'w-5 bg-orange-500' : 'w-1.5 bg-line'}`} />)}
           </div>

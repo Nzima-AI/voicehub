@@ -56,7 +56,7 @@ export default async function AgentsListPage() {
         ))}
         {agents.length === 0 && (
           <div data-rise className="panel col-span-full px-5 py-10 text-center text-sm text-ink-muted">
-            No agents yet. Create one from the customer service template, or load the sample workspace from the overview.
+            No agents yet. Create one from the customer service template, or open demo mode from the overview.
           </div>
         )}
       </div>

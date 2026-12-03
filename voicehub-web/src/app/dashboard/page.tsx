@@ -7,12 +7,9 @@ import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { ChatTurn } from '@/lib/textChatEngine';
 import { activityLabel, logActivity } from '@/lib/activity';
-import { clearSample, hasSample, loadSample } from '@/lib/sample';
+import { clearSample, hasSample } from '@/lib/sample';
 import { CountUp, Bars } from '@/components/motion';
 import { contactLabel, ChannelDot } from '@/components/ConversationStatusBadge';
-
-// Loading the sample workspace writes a month of rows; give it room on Vercel.
-export const maxDuration = 60;
 
 const DAY = 86_400_000;
 const SA = 'Africa/Johannesburg';
@@ -61,14 +58,6 @@ export default async function DashboardOverviewPage() {
   const dateLine = now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: SA });
   const empty = agents.length === 0;
 
-  async function loadSampleAction() {
-    'use server';
-    const w = await getWorkspace();
-    if (!w.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
-    await loadSample(w.accountId);
-    await logActivity(w.accountId, w.email, 'sample_loaded');
-    revalidatePath('/dashboard', 'layout');
-  }
   async function clearSampleAction() {
     'use server';
     const w = await getWorkspace();
@@ -90,7 +79,7 @@ export default async function DashboardOverviewPage() {
             <p className="mt-3 max-w-[52ch] text-[15px] text-white/65">
               {waiting.length
                 ? `${waiting.length} conversation${waiting.length === 1 ? '' : 's'} waiting for a person${urgentTickets.length ? ` and ${urgentTickets.length} urgent ticket${urgentTickets.length === 1 ? '' : 's'}` : ''}.`
-                : empty ? 'Build your first agent, or load the sample workspace to see VoiceHub with a month of calls and chats.'
+                : empty ? 'Build your first agent, or open demo mode to explore sample calls and chats.'
                 : 'Nobody is waiting for a person. Your agents are handling everything that comes in.'}
             </p>
           </div>
@@ -116,25 +105,22 @@ export default async function DashboardOverviewPage() {
         </div>
       </section>
 
-      {(empty || sample) && (
-        <section data-rise className="panel flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Sparkle size={20} weight="duotone" /></span>
-            <div>
-              <div className="text-[15px] font-medium">{sample ? 'You are looking at sample data' : 'Try VoiceHub with sample data'}</div>
-              <div className="text-sm text-ink-muted">
-                {sample ? 'Two agents, a month of calls, chats waiting for a person, tickets and leads. Clear it before you go live.' : 'Loads two agents, a month of calls and chats, tickets and leads, all marked as samples.'}
-              </div>
-            </div>
+      <section data-rise className="panel flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Sparkle size={20} weight="duotone" /></span>
+          <div>
+            <div className="text-[15px] font-medium">Try VoiceHub in demo mode</div>
+            <div className="text-sm text-ink-muted">Explore dummy calls, conversations, tickets and more in a read-only workspace.</div>
           </div>
-          {ws.can('AGENT_MANAGER') && (
-            <form action={sample ? clearSampleAction : loadSampleAction}>
-              <button type="submit" className={sample ? 'btn-ghost' : 'btn-accent'}>
-                {sample ? <><Trash size={16} />Clear sample data</> : <><Sparkle size={16} />Load sample workspace</>}
-              </button>
-            </form>
-          )}
-        </section>
+        </div>
+        <Link href="/dashboard/demo" className="btn-accent">Open demo mode<ArrowRight size={16} /></Link>
+      </section>
+
+      {sample && ws.can('AGENT_MANAGER') && (
+        <form action={clearSampleAction} className="panel flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <p className="text-sm text-ink-muted">This workspace contains previously loaded sample data.</p>
+          <button type="submit" className="btn-ghost"><Trash size={16} />Clear sample data</button>
+        </form>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">

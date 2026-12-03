@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import gsap from 'gsap';
-import { List, MagnifyingGlass, Question, SignOut, X } from '@phosphor-icons/react';
+import { List, MagnifyingGlass, Question, SignOut, Sparkle, X } from '@phosphor-icons/react';
 import Sidebar, { Logo } from './Sidebar';
 import CommandPalette, { OPEN_COMMANDS } from './CommandPalette';
 import Tour, { OPEN_TOUR } from './Tour';
@@ -74,9 +75,12 @@ export default function AppShell({
             <span className="flex-1 truncate text-left">Search or jump to…</span>
             <span className="kbd hidden sm:inline-flex">⌘K</span>
           </button>
-          <div className="ml-auto hidden items-center gap-1 sm:flex">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <Link href={pathname === '/dashboard/demo' ? '/dashboard' : '/dashboard/demo'} className="flex items-center gap-1.5 rounded-full p-2 text-sm text-ink-soft hover:bg-white" aria-label={pathname === '/dashboard/demo' ? 'Exit demo mode' : 'Open demo mode'}>
+              <Sparkle size={18} /><span className="hidden sm:inline">{pathname === '/dashboard/demo' ? 'Exit demo' : 'Demo mode'}</span>
+            </Link>
             <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} className="rounded-full p-2.5 text-ink-soft hover:bg-white" aria-label="Take the tour" title="Take the tour"><Question size={19} /></button>
-            <div className="ml-2 flex items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1 pr-1">
+            <div className="ml-2 hidden items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1 pr-1 sm:flex">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-900 text-xs font-medium text-white">{initials}</span>
               <span className="hidden max-w-[160px] truncate text-sm md:block">{userName || userEmail}</span>
               <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="rounded-full p-2 text-ink-muted hover:bg-canvas" aria-label="Sign out" title="Sign out"><SignOut size={16} /></button>
