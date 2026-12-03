@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { ArrowLeft, Sparkle } from '@phosphor-icons/react/dist/ssr';
 import { Bars } from '@/components/motion';
 import { CALL_LINES, CHAT_THREADS } from './scenarios';
+import { demoHref, demoSections, demoView } from './navigation';
 
-const sections = ['Overview', 'Conversations', 'Calls', 'Tickets', 'Agents', 'Leads', 'Activity'] as const;
 
 const agents = [
   { title: 'Front desk agent', detail: 'Answers questions about delivery, returns and store hours.', label: 'Voice · WhatsApp · Web chat' },
@@ -29,12 +29,66 @@ const activity = [
   { title: 'Sales caller was updated', detail: 'Updated the greeting for the spring promotion.', label: '08:55' },
 ];
 
-const handovers = CHAT_THREADS.filter((thread) => thread.status === 'HUMAN').length;
-const traffic = Array.from({ length: 30 }, (_, day) => (day % 7 < 5 ? 3 + (day * 7) % 5 : day % 3));
-const previewRows = { Tickets: tickets, Agents: agents, Leads: leads, Activity: activity };
+const customers = ['Thandi Mokoena', 'Pieter van Wyk', 'Ayesha Patel', 'Lerato Dlamini', 'Johan Botha', 'Nomsa Khumalo', 'Kagiso Molefe'];
+const dateLabel = new Intl.DateTimeFormat('en-ZA', {
+  timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+
+const previewRows = {
+  Tickets: tickets,
+  Agents: agents,
+  'Knowledge bases': [
+    { title: 'Store policies and delivery', detail: 'Gauteng delivery runs on weekdays. Free delivery on orders over R500, otherwise R65. Return unused items within 30 days with the receipt.', label: 'Front desk agent' },
+    { title: 'Business hours and payments', detail: 'Weekdays 08:00–17:00 and Saturdays 08:00–13:00. Accepts card, EFT and SnapScan.', label: 'Front desk agent' },
+  ],
+  Numbers: [
+    { title: 'Store support line', detail: '+27 00 000 0101', label: 'Front desk agent · Inbound' },
+    { title: 'Sales line', detail: '+27 00 000 0102', label: 'Sales caller · Outbound' },
+  ],
+  Campaigns: [
+    { title: 'Spring promotion follow-up', detail: '42 leads contacted · 11 requested a quote', label: 'Sales caller · Completed' },
+    { title: 'Trade account callbacks', detail: '18 leads queued for a callback about opening a trade account', label: 'Sales caller · Draft' },
+  ],
+  Leads: leads,
+  Activity: activity,
+  'Saved replies': [
+    { title: 'Delivery estimate', detail: 'Standard deliveries arrive within three working days. Send us your order number and we can check its progress.', label: 'Delivery' },
+    { title: 'Refund in progress', detail: 'Once approved, your refund will appear on the original payment method within five to seven working days.', label: 'Returns' },
+  ],
+};
+
+function demoRecords() {
+  const now = Date.now();
+  const day = 86_400_000;
+  const dailyCalls = Array.from({ length: 30 }, (_, offset) =>
+    Array.from({ length: offset % 7 < 5 ? 3 + (offset * 7) % 5 : offset % 3 }, (_, number) => {
+      const index = offset * 7 + number;
+      const scenario = CALL_LINES[(offset + number) % CALL_LINES.length];
+      return {
+        id: index,
+        date: new Date(now - offset * day - (number + 1) * 1_800_000),
+        customer: customers[index % customers.length],
+        agent: agents[index % 6 === 0 ? 1 : 0].title,
+        minutes: 2 + index % 7,
+        outcome: scenario === CALL_LINES[4] ? 'Transferred' : 'Completed',
+        turns: scenario.filter(Boolean),
+      };
+    })
+  );
+  const chats = Array.from({ length: 28 }, (_, index) => ({
+    ...CHAT_THREADS[index % CHAT_THREADS.length],
+    id: index,
+    customer: customers[(index + Math.floor(index / customers.length)) % customers.length],
+    date: new Date(now - (index + 1) * 4_800_000),
+  }));
+  return { calls: dailyCalls.flat(), traffic: dailyCalls.map((calls) => calls.length).reverse(), chats };
+}
 
 export default function DemoPage({ searchParams }: { searchParams: { view?: string } }) {
-  const section = sections.find((name) => name.toLowerCase() === searchParams.view) ?? 'Overview';
+  const section = demoSections.find((name) => demoView(name) === searchParams.view) ?? 'Overview';
+  const { calls, traffic, chats } = demoRecords();
+  const waiting = chats.filter((thread) => thread.status === 'HUMAN');
+  const transfers = calls.filter((call) => call.outcome === 'Transferred').length;
 
   return (
     <div className="space-y-6">
@@ -50,10 +104,10 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
       </section>
 
       <nav aria-label="Demo sections" className="flex flex-wrap gap-2">
-        {sections.map((name) => (
+        {demoSections.map((name) => (
           <Link
             key={name}
-            href={name === 'Overview' ? '/dashboard/demo' : `/dashboard/demo?view=${name.toLowerCase()}`}
+            href={demoHref(name)}
             scroll={false}
             aria-current={section === name ? 'page' : undefined}
             className={section === name ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}
@@ -65,14 +119,14 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
 
       <section className="panel overflow-hidden" aria-labelledby="demo-section">
         <div className="panel-head"><h2 id="demo-section" className="panel-title">{section}</h2></div>
-        {section === 'Overview' ? (
+        {section === 'Overview' || section === 'Analytics' ? (
           <div className="space-y-6 p-5">
             <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
               {[
-                ['Calls in the last 30 days', traffic.reduce((total, count) => total + count, 0)],
-                ['Sample conversations', CHAT_THREADS.length],
-                ['Waiting for a person', handovers],
-                ['Agents', agents.length],
+                ['Calls in the last 30 days', calls.length],
+                ['Conversations', chats.length],
+                ['Waiting for a person', waiting.length],
+                section === 'Analytics' ? ['Calls transferred', transfers] : ['Agents', agents.length],
               ].map(([label, count]) => (
                 <div key={label} className="rounded-xl bg-canvas p-4">
                   <dt className="text-sm text-ink-muted">{label}</dt>
@@ -84,14 +138,25 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
               <p className="mb-2 text-sm text-ink-muted">Daily call volume, last 30 days</p>
               <Bars data={traffic} labels={traffic.map((_, index) => `Day ${index + 1}`)} />
             </div>
+            {section === 'Overview' && (
+              <div className="border-t border-line pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-medium">Waiting for a person</h3>
+                  <Link href={demoHref('Conversations')} className="link text-sm">Open conversations</Link>
+                </div>
+                {waiting.slice(0, 3).map((thread) => (
+                  <p key={thread.id} className="mt-2 text-sm text-ink-muted">{thread.customer} · {thread.reason}</p>
+                ))}
+              </div>
+            )}
           </div>
         ) : section === 'Conversations' ? (
           <div className="divide-y divide-line">
-            {CHAT_THREADS.map((thread) => (
+            {chats.map((thread) => (
               <Transcript
-                key={thread.text[0]}
-                title={thread.text[0]}
-                label={`${thread.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} · ${{ HUMAN: 'Waiting for a person', AI: 'With agent', CLOSED: 'Closed' }[thread.status]}`}
+                key={thread.id}
+                title={thread.customer}
+                label={`${thread.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'} · ${{ HUMAN: 'Waiting for a person', AI: 'With agent', CLOSED: 'Closed' }[thread.status]} · ${dateLabel.format(thread.date)}`}
                 turns={thread.text}
                 reason={thread.reason}
               />
@@ -99,8 +164,13 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
           </div>
         ) : section === 'Calls' ? (
           <div className="divide-y divide-line">
-            {CALL_LINES.map((turns, index) => (
-              <Transcript key={turns[0]} title={turns[0]} label={`Front desk agent · ${index + 2} min`} turns={turns.filter(Boolean)} />
+            {calls.map((call) => (
+              <Transcript
+                key={call.id}
+                title={call.customer}
+                label={`${dateLabel.format(call.date)} · ${call.agent} · ${call.minutes} min · R${(call.minutes * 0.98).toFixed(2)} · ${call.outcome}`}
+                turns={call.turns}
+              />
             ))}
           </div>
         ) : (

@@ -24,6 +24,7 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const isDemo = pathname === '/dashboard/demo';
   const [drawer, setDrawer] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,7 @@ export default function AppShell({
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur sm:px-8">
           <button type="button" onClick={() => setDrawer(true)} className="-ml-1 rounded-lg p-2 text-ink hover:bg-white lg:hidden" aria-label="Open menu"><List size={20} /></button>
           <span className="flex items-center gap-2 lg:hidden"><Logo className="h-5 w-5" /><span className="font-medium">VoiceHub</span></span>
-          <button
+          {!isDemo && <button
             type="button"
             data-tour="search"
             onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS))}
@@ -74,12 +75,12 @@ export default function AppShell({
             <MagnifyingGlass size={16} />
             <span className="flex-1 truncate text-left">Search or jump to…</span>
             <span className="kbd hidden sm:inline-flex">⌘K</span>
-          </button>
+          </button>}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Link href={pathname === '/dashboard/demo' ? '/dashboard' : '/dashboard/demo'} className="flex items-center gap-1.5 rounded-full p-2 text-sm text-ink-soft hover:bg-white" aria-label={pathname === '/dashboard/demo' ? 'Exit demo mode' : 'Open demo mode'}>
               <Sparkle size={18} /><span className="hidden sm:inline">{pathname === '/dashboard/demo' ? 'Exit demo' : 'Demo mode'}</span>
             </Link>
-            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} className="rounded-full p-2.5 text-ink-soft hover:bg-white" aria-label="Take the tour" title="Take the tour"><Question size={19} /></button>
+            {!isDemo && <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} className="rounded-full p-2.5 text-ink-soft hover:bg-white" aria-label="Take the tour" title="Take the tour"><Question size={19} /></button>}
             <div className="ml-2 hidden items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1 pr-1 sm:flex">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-900 text-xs font-medium text-white">{initials}</span>
               <span className="hidden max-w-[160px] truncate text-sm md:block">{userName || userEmail}</span>
@@ -90,7 +91,7 @@ export default function AppShell({
         <main ref={mainRef} className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-8">{children}</main>
       </div>
 
-      <CommandPalette />
+      {!isDemo && <CommandPalette />}
       <Tour />
     </div>
   );

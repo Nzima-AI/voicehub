@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import {
   SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
   Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, type Icon,
 } from '@phosphor-icons/react';
+import { demoHref, demoSections, demoView } from '@/app/dashboard/demo/navigation';
 import AccountSwitcher from '../AccountSwitcher';
 
 interface Item { href: string; label: string; icon: Icon; badge?: number; exact?: boolean }
@@ -22,6 +23,8 @@ export default function Sidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const isDemo = pathname === '/dashboard/demo';
+  const view = useSearchParams().get('view') ?? 'overview';
   const groups: { label: string; items: Item[] }[] = [
     {
       label: 'Workspace',
@@ -61,7 +64,7 @@ export default function Sidebar({
   ];
 
   const isActive = (item: Item) =>
-    item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + '/');
+    isDemo ? demoView(item.label) === view : item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + '/');
 
   // One indicator glides to the current page's row instead of each row
   // switching its own background.
@@ -80,19 +83,19 @@ export default function Sidebar({
     } else {
       gsap.to(ind, { y, height: h, opacity: 1, duration: 0.32, ease: 'power3.out' });
     }
-  }, [pathname]);
+  }, [pathname, view]);
 
   return (
     <aside className="flex h-full w-64 flex-col bg-teal-950 text-white" data-tour="sidebar">
       <div className="px-5 pb-4 pt-5">
-        <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onNavigate}>
+        <Link href={isDemo ? demoHref('Overview') : '/dashboard'} className="flex items-center gap-2.5" onClick={onNavigate}>
           <Logo />
           <span className="text-[17px] font-medium tracking-tight">VoiceHub</span>
         </Link>
         <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-          <div className="text-[11px] text-white/45">Workspace</div>
-          <div className="truncate text-sm font-medium text-white/90">{accountName}</div>
-          <AccountSwitcher />
+          <div className="text-[11px] text-white/45">{isDemo ? 'Demo mode' : 'Workspace'}</div>
+          <div className="truncate text-sm font-medium text-white/90">{isDemo ? 'Gauteng Homeware' : accountName}</div>
+          {!isDemo && <AccountSwitcher />}
         </div>
       </div>
 
@@ -102,13 +105,13 @@ export default function Sidebar({
           <div key={g.label} className="mt-4 first:mt-0">
             <div className="px-3 pb-1.5 text-[11px] font-medium text-white/40">{g.label}</div>
             <ul className="space-y-0.5">
-              {g.items.map((item) => {
+              {g.items.filter((item) => !isDemo || demoSections.some((section) => section === item.label)).map((item) => {
                 const active = isActive(item);
                 const IconC = item.icon;
                 return (
                   <li key={item.href}>
                     <Link
-                      href={item.href}
+                      href={isDemo ? demoHref(item.label) : item.href}
                       onClick={onNavigate}
                       data-active={active}
                       aria-current={active ? 'page' : undefined}
@@ -118,7 +121,7 @@ export default function Sidebar({
                     >
                       <IconC size={18} weight={active ? 'fill' : 'regular'} className={active ? 'text-orange-500' : ''} />
                       <span className="flex-1">{item.label}</span>
-                      {!!item.badge && (
+                      {!isDemo && !!item.badge && (
                         <span className="min-w-5 rounded-full bg-orange-500 px-1.5 text-center text-[11px] font-medium leading-5 text-teal-950">
                           {item.badge}
                         </span>
