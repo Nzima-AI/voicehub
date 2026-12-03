@@ -173,7 +173,7 @@ function TourRun({ onClose }: { onClose: () => void }) {
     else if (rect.x >= w + 32) cardStyle = { left: rect.x - w - 16, top: clampTop(rect.y), width: w };
     else if (rect.y + rect.h + 16 + h <= vh - 16) cardStyle = { left, top: rect.y + rect.h + 16, width: w };
     else if (rect.y - 16 - h >= 16) cardStyle = { left, top: rect.y - 16 - h, width: w };
-    else cardStyle = { left: vw - w - 16, top: clampTop(vh - h - 16), width: w };
+    else cardStyle = { right: 16, bottom: 16, width: w };
   }
 
   const StepIcon = step.splash ? Sparkle : step.icon;
