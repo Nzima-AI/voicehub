@@ -9,6 +9,8 @@ import Sidebar, { Logo } from './Sidebar';
 import CommandPalette, { OPEN_COMMANDS } from './CommandPalette';
 import Tour, { OPEN_TOUR } from './Tour';
 
+const SIDEBAR_PREFERENCE = 'voicehub:sidebar-collapsed';
+
 export default function AppShell({
   accountName,
   userName,
@@ -25,6 +27,26 @@ export default function AppShell({
   const pathname = usePathname();
   const isDemo = pathname === '/dashboard/demo';
   const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(SIDEBAR_PREFERENCE) === 'true');
+    } catch {
+      // The sidebar still works when browser storage is unavailable.
+    }
+  }, []);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(SIDEBAR_PREFERENCE, String(next));
+    } catch {
+      // The current session still uses the selected layout.
+    }
+  }
+
   useEffect(() => setDrawer(false), [pathname]);
 
   const initials = (userName || userEmail || '?').split(/[ @.]/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
@@ -32,7 +54,7 @@ export default function AppShell({
   return (
     <div className="vh-workspace flex min-h-screen">
       <div className="vh-sidebar-dock sticky top-0 hidden h-screen lg:block">
-        <Sidebar accountName={accountName} counts={counts} />
+        <Sidebar accountName={accountName} counts={counts} collapsed={collapsed} onToggle={toggleSidebar} />
       </div>
 
       {drawer && (

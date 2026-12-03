@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
+  CaretDoubleLeft, SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
   Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, type Icon,
 } from '@phosphor-icons/react';
 import { demoHref, demoSections, demoView } from '@/app/dashboard/demo/navigation';
@@ -15,10 +15,14 @@ export default function Sidebar({
   accountName,
   counts,
   onNavigate,
+  collapsed = false,
+  onToggle,
 }: {
   accountName: string;
   counts: { needsPerson: number; openTickets: number };
   onNavigate?: () => void;
+  collapsed?: boolean;
+  onToggle?: () => void;
 }) {
   const pathname = usePathname();
   const isDemo = pathname === '/dashboard/demo';
@@ -64,12 +68,13 @@ export default function Sidebar({
   const isActive = (item: Item) =>
     isDemo ? demoView(item.label) === view : item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + '/');
 
+  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
   return (
-    <aside className="vh-sidebar flex h-full flex-col" data-tour="sidebar">
-      <div className="px-4 pb-3 pt-4">
-        <Link href={isDemo ? demoHref('Overview') : '/dashboard'} className="flex items-center gap-2.5" onClick={onNavigate}>
+    <aside className="vh-sidebar flex h-full flex-col" data-tour="sidebar" data-collapsed={collapsed}>
+      <div className="vh-sidebar-top">
+        <Link href={isDemo ? demoHref('Overview') : '/dashboard'} className="vh-sidebar-brand flex items-center gap-2.5" onClick={onNavigate} aria-label="VoiceHub">
           <span className="vh-brand-mark"><Logo /></span>
-          <span className="text-[20px] font-semibold tracking-tight">VoiceHub</span>
+          <span className="vh-sidebar-label text-[20px] font-semibold tracking-tight">VoiceHub</span>
         </Link>
         <div className="vh-workspace-picker mt-4 px-3 py-2.5">
           <div className="text-[11px] text-ink-muted">{isDemo ? 'Demo mode' : 'Workspace'}</div>
@@ -78,14 +83,16 @@ export default function Sidebar({
         </div>
       </div>
 
-      <nav className="relative flex-1 overflow-y-auto px-3 pb-4" aria-label="Dashboard">
+      <nav id={onToggle ? 'voicehub-desktop-nav' : undefined} className="vh-sidebar-nav relative flex-1 overflow-y-auto" aria-label="Dashboard">
         {groups.map((g) => (
           <div key={g.label} className="mt-4 first:mt-0">
-            <div className="px-3 pb-1.5 text-[11px] font-medium text-ink-muted">{g.label}</div>
+            <div className="vh-sidebar-section px-3 pb-1.5 text-[11px] font-medium text-ink-muted">{g.label}</div>
             <ul className="space-y-0.5">
               {g.items.filter((item) => !isDemo || demoSections.some((section) => section === item.label)).map((item) => {
                 const active = isActive(item);
                 const IconC = item.icon;
+                const badge = isDemo ? 0 : item.badge ?? 0;
+                const label = badge ? `${item.label} (${badge})` : item.label;
                 return (
                   <li key={item.href}>
                     <Link
@@ -93,13 +100,15 @@ export default function Sidebar({
                       onClick={onNavigate}
                       data-active={active}
                       aria-current={active ? 'page' : undefined}
+                      aria-label={label}
+                      title={collapsed ? label : undefined}
                       className="vh-nav-link"
                     >
                       <span className="vh-nav-icon"><IconC size={16} weight={active ? 'fill' : 'regular'} /></span>
-                      <span className="flex-1">{item.label}</span>
-                      {!isDemo && !!item.badge && (
-                        <span className="min-w-5 rounded-full bg-orange-500 px-1.5 text-center text-[11px] font-medium leading-5 text-teal-950">
-                          {item.badge}
+                      <span className="vh-sidebar-label flex-1">{item.label}</span>
+                      {badge > 0 && (
+                        <span className="vh-sidebar-badge min-w-5 rounded-full bg-orange-500 px-1.5 text-center text-[11px] font-medium leading-5 text-teal-950" aria-hidden="true">
+                          {badge}
                         </span>
                       )}
                     </Link>
@@ -110,6 +119,16 @@ export default function Sidebar({
           </div>
         ))}
       </nav>
+
+      {onToggle && (
+        <div className="vh-sidebar-footer">
+          <button type="button" className="vh-sidebar-toggle" aria-label={toggleLabel} title={toggleLabel}
+            aria-expanded={!collapsed} aria-controls="voicehub-desktop-nav" onClick={onToggle}>
+            <span className="vh-nav-icon"><CaretDoubleLeft size={16} weight="bold" aria-hidden="true" /></span>
+            <span className="vh-sidebar-label">{toggleLabel}</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 }
