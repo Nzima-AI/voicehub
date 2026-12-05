@@ -1,107 +1,53 @@
-import { redirect } from 'next/navigation';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import Link from 'next/link';
+import { ArrowLeft, ArrowUpRight } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
-import { hasRole } from '@/lib/rbac';
-import CampaignLeadPicker from '@/components/CampaignLeadPicker';
-import { ApolloLead } from '@/lib/apollo';
+import { getWorkspace } from '@/lib/workspace';
 import { featureAllowed } from '@/lib/plan';
+import { DEFAULT_OUTCOMES } from '@/lib/campaigns';
+import CampaignForm from '../CampaignForm';
 
-export default async function NewCampaignPage() {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
-  const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
+export const dynamic = 'force-dynamic';
 
-  if (!hasRole(role, 'AGENT_MANAGER')) {
-    return <p className="text-red-600">You don't have permission to create campaigns on this account.</p>;
-  }
-
-  if (!(await featureAllowed(accountId, 'campaigns'))) {
-    return (
-      <div>
-        <h1 className="page-title mb-4">New campaign</h1>
-        <p className="vh-plan-notice">Outbound campaigns are part of the Business plan. <a href="/dashboard/billing">Upgrade under Billing</a> to start calling leads.</p>
-      </div>
-    );
-  }
-
-  const [agents, numbers, apolloConnection] = await Promise.all([
-    db.agent.findMany({ where: { accountId, isActive: true }, orderBy: { name: 'asc' } }),
-    db.phoneNumber.findMany({ where: { accountId }, orderBy: { createdAt: 'asc' } }),
-    db.apolloConnection.findUnique({ where: { accountId } }),
+export default async function NewCampaignPage({ searchParams }: { searchParams: { type?: string } }) {
+  const ws = await getWorkspace();
+  if (!ws.can('AGENT_MANAGER')) return <p className="text-ink-soft">Only managers, admins and owners can create campaigns.</p>;
+  const [agents, numbers, apollo, outboundAllowed] = await Promise.all([
+    db.agent.findMany({ where: { accountId: ws.accountId, isActive: true }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+    db.phoneNumber.findMany({ where: { accountId: ws.accountId }, orderBy: { createdAt: 'asc' } }),
+    db.apolloConnection.findUnique({ where: { accountId: ws.accountId }, select: { id: true } }),
+    featureAllowed(ws.accountId, 'campaigns'),
   ]);
 
-  if (!apolloConnection) {
-    return (
-      <div>
-        <h1 className="page-title mb-4">New campaign</h1>
-        <p className="text-ink-soft">
-          Connect your Apollo.io account first —{' '}
-          <a href="/dashboard/settings/apollo" className="text-teal-700 font-medium">go to Settings</a>.
-        </p>
-      </div>
-    );
-  }
-
-  if (agents.length === 0 || numbers.length === 0) {
-    return (
-      <div>
-        <h1 className="page-title mb-4">New campaign</h1>
-        <p className="text-ink-soft">
-          You need at least one active agent and one phone number before creating a campaign.
-        </p>
-      </div>
-    );
-  }
-
-  async function createCampaign(formData: FormData) {
-    'use server';
-    if (!hasRole(role, 'AGENT_MANAGER')) throw new Error('Insufficient permissions.');
-
-    const selectedLeads: ApolloLead[] = JSON.parse(String(formData.get('selectedLeadsJson') ?? '[]'));
-    if (selectedLeads.length === 0) throw new Error('Select at least one lead.');
-
-    const consentAcknowledged = formData.get('consentAcknowledged') === 'on';
-
-    const campaign = await db.campaign.create({
-      data: {
-        accountId,
-        name: String(formData.get('name')),
-        agentId: String(formData.get('agentId')),
-        callerNumberId: String(formData.get('callerNumberId')),
-        maxConcurrentCalls: Number(formData.get('maxConcurrentCalls') ?? 2),
-        callWindowStart: String(formData.get('callWindowStart') ?? '09:00'),
-        callWindowEnd: String(formData.get('callWindowEnd') ?? '17:00'),
-        consentAcknowledged,
-        consentAcknowledgedBy: consentAcknowledged ? (session as any).email ?? null : null,
-        consentAcknowledgedAt: consentAcknowledged ? new Date() : null,
-        status: 'DRAFT',
-      },
-    });
-
-    await db.campaignLead.createMany({
-      data: selectedLeads.map((lead) => ({
-        campaignId: campaign.id,
-        apolloPersonId: lead.apolloPersonId,
-        name: lead.name,
-        phone: lead.phone!,
-        email: lead.email,
-        company: lead.company,
-        title: lead.title,
-      })),
-    });
-
-    redirect(`/dashboard/campaigns/${campaign.id}`);
-  }
-
   return (
-    <div>
-      <h1 className="page-title mb-6">New outbound campaign</h1>
-      <CampaignLeadPicker
-        action={createCampaign}
-        agents={agents.map((a) => ({ id: a.id, name: a.name }))}
-        numbers={numbers.map((n) => ({ id: n.id, e164: n.e164, label: n.label }))}
-      />
+    <div className="max-w-4xl">
+      <Link href="/dashboard/campaigns" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={14} />Campaigns</Link>
+      <div data-rise className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="page-title">New campaign</h1>
+          <p className="page-lead">Call a list of people, or give a promotion its own number and measure what it brings in.</p>
+        </div>
+        {apollo && outboundAllowed && <Link href="/dashboard/campaigns/new/apollo" className="btn-ghost btn-sm">Find leads in Apollo<ArrowUpRight size={14} /></Link>}
+      </div>
+      {!agents.length || !numbers.length ? (
+        <div data-rise className="panel p-5 text-sm text-ink-soft">
+          A campaign needs an active agent and a phone number first.{' '}
+          <Link href={agents.length ? '/dashboard/numbers' : '/dashboard/agents/new'} className="underline underline-offset-4">{agents.length ? 'Add a number' : 'Create an agent'}</Link>
+        </div>
+      ) : (
+        <div data-rise className="panel p-5 md:p-6">
+          <CampaignForm
+            agents={agents}
+            numbers={numbers.map((n) => ({ id: n.id, label: n.label ? `${n.label} · ${n.e164}` : n.e164 }))}
+            outboundAllowed={outboundAllowed}
+            defaults={{
+              type: searchParams.type === 'inbound' || !outboundAllowed ? 'INBOUND' : 'OUTBOUND',
+              name: '', agentId: agents[0].id, numberId: numbers[0].id, script: '', firstMessage: '', voicemailMessage: '',
+              outcomes: DEFAULT_OUTCOMES, concurrent: 2, attempts: 3, retryHours: 4, days: [1, 2, 3, 4, 5],
+              windowStart: '09:00', windowEnd: '17:00', startsAt: '', endsAt: '',
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

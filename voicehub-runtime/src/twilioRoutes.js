@@ -51,13 +51,34 @@ router.post('/voice/incoming', express.urlencoded({ extended: false }), validate
  * query params so the media stream handler can report back which lead this
  * call belongs to.
  */
-router.post('/voice/outbound-answer', express.urlencoded({ extended: false }), validateTwilioSignature, (req, res) => {
+router.post('/voice/outbound-answer', express.urlencoded({ extended: false }), validateTwilioSignature, async (req, res) => {
   const businessNumber = req.body.From; // the tenant's number — used for agent resolution
   const leadNumber = req.body.To;
   const campaignLeadId = req.query.campaign_lead_id;
   const agentId = req.query.agent_id;
 
   const twiml = new twilio.twiml.VoiceResponse();
+
+  // Answering machine (the call was placed with machine detection): leave the
+  // campaign's message after the beep if it has one, otherwise hang up. The
+  // dialer is told either way, since no media stream (and so no call_ended) follows.
+  const answeredBy = req.body.AnsweredBy || '';
+  if (answeredBy.startsWith('machine') || answeredBy === 'fax') {
+    const message = typeof req.query.vm === 'string' ? req.query.vm.slice(0, 600) : '';
+    const left = Boolean(message) && answeredBy !== 'fax' && answeredBy !== 'machine_start';
+    if (left) twiml.say({ voice: 'Polly.Ayanda-Neural', language: 'en-ZA' }, message);
+    twiml.hangup();
+    res.type('text/xml').send(twiml.toString());
+    const controlPlaneClient = require('./services/controlPlaneClient');
+    controlPlaneClient.postCallEvent({
+      type: 'status_callback',
+      call_sid: req.body.CallSid,
+      call_status: left ? 'voicemail-left' : 'machine',
+      campaign_lead_id: campaignLeadId || undefined,
+    }).catch((err) => logger.error({ err }, 'Could not report an answering machine'));
+    return;
+  }
+
   const connect = twiml.connect();
   const stream = connect.stream({ url: `wss://${config.publicHostname}/media-stream` });
   stream.parameter({ name: 'direction', value: 'outbound' });

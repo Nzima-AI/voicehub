@@ -22,21 +22,29 @@ export async function placeOutboundCall({
   fromNumber,
   campaignLeadId,
   agentId,
+  voicemailMessage,
 }: {
   toNumber: string;
   fromNumber: string;
   campaignLeadId: string;
   agentId: string;
+  /** played when an answering machine picks up (after the beep); without it the call just ends */
+  voicemailMessage?: string | null;
 }) {
   const runtimeBase = process.env.RUNTIME_PUBLIC_URL; // e.g. https://voicehub-runtime.fly.dev
   if (!runtimeBase) throw new Error('RUNTIME_PUBLIC_URL is not configured — cannot place outbound calls.');
 
   const params = new URLSearchParams({ campaign_lead_id: campaignLeadId, agent_id: agentId });
+  const answerParams = new URLSearchParams(params);
+  if (voicemailMessage) answerParams.set('vm', voicemailMessage.slice(0, 600));
 
   const call = await client().calls.create({
     to: toNumber,
     from: fromNumber,
-    url: `${runtimeBase}/voice/outbound-answer?${params.toString()}`,
+    url: `${runtimeBase}/voice/outbound-answer?${answerParams.toString()}`,
+    // Twilio tells the answer URL whether a person or a machine picked up (AnsweredBy);
+    // waiting for the beep only matters when there's a message to leave
+    machineDetection: voicemailMessage ? 'DetectMessageEnd' : 'Enable',
     statusCallback: `${runtimeBase}/voice/status?${params.toString()}`,
     statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
   });
