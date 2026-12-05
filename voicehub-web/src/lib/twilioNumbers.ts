@@ -50,3 +50,23 @@ export async function purchaseNumber(phoneNumber: string): Promise<string> {
 
   return purchased.phoneNumber; // E.164, confirmed by Twilio
 }
+
+/**
+ * For a number already in VoiceHub's Twilio account (the free trial number,
+ * or one bought in the Twilio Console): points its calls at the Runtime, the
+ * same as a number bought here. Returns false when the number isn't in the
+ * account, e.g. one hosted with another provider.
+ */
+export async function connectOwnedNumber(e164: string): Promise<boolean> {
+  const runtimeBase = process.env.RUNTIME_PUBLIC_URL;
+  if (!runtimeBase) throw new Error('RUNTIME_PUBLIC_URL is not configured — cannot connect the number.');
+  const [owned] = await client().incomingPhoneNumbers.list({ phoneNumber: e164, limit: 1 });
+  if (!owned) return false;
+  await client().incomingPhoneNumbers(owned.sid).update({
+    voiceUrl: `${runtimeBase}/voice/incoming`,
+    voiceMethod: 'POST',
+    statusCallback: `${runtimeBase}/voice/status`,
+    statusCallbackMethod: 'POST',
+  });
+  return true;
+}

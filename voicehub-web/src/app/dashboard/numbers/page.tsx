@@ -3,11 +3,13 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import NumberBuyer from '@/components/NumberBuyer';
 import { isConfigured } from '@/lib/integrations';
 import { overLimit } from '@/lib/plan';
+import { connectOwnedNumber } from '@/lib/twilioNumbers';
 
-export default async function NumbersPage() {
+export default async function NumbersPage({ searchParams }: { searchParams: { added?: string } }) {
   const session = await getServerSession(authOptions);
   const accountId = (session as any).activeAccountId;
   const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
@@ -32,8 +34,12 @@ export default async function NumbersPage() {
 
     const limit = await overLimit(accountId, 'numbers');
     if (limit) throw new Error(limit);
+    if (await db.phoneNumber.findUnique({ where: { e164 } })) redirect('/dashboard/numbers?added=duplicate');
+    // a number in VoiceHub's own Twilio account gets its calls pointed at the Runtime here
+    const connected = isConfigured('twilio') ? await connectOwnedNumber(e164).catch(() => false) : false;
     await db.phoneNumber.create({ data: { accountId, e164, label, agentId } });
     revalidatePath('/dashboard/numbers');
+    redirect(`/dashboard/numbers?added=${connected ? 'connected' : 'manual'}`);
   }
 
   async function reassignNumber(formData: FormData) {
@@ -57,6 +63,16 @@ export default async function NumbersPage() {
         Buy a number directly below — it's purchased through Twilio and its voice webhook is configured
         automatically, no console step needed. Already have a number elsewhere? Add it manually further down.
       </p>
+
+      {searchParams.added === 'connected' && (
+        <p role="status" className="mb-4 text-sm text-ink-soft">Number added, and its calls now go to your agent. Call it to test.</p>
+      )}
+      {searchParams.added === 'duplicate' && (
+        <p role="alert" className="mb-4 text-sm text-orange-700">That number is already connected to VoiceHub, so nothing changed.</p>
+      )}
+      {searchParams.added === 'manual' && (
+        <p role="status" className="mb-4 text-sm text-ink-soft">Number added. It isn’t in VoiceHub’s Twilio account, so point its voice webhook at the Runtime’s <code className="font-mono text-[13px]">/voice/incoming</code> with your provider, or forward its calls to a VoiceHub number.</p>
+      )}
 
       <table className="data-table mb-8">
         <thead>
@@ -110,10 +126,11 @@ export default async function NumbersPage() {
 
       {canManage && (
         <>
-          <h2 className="panel-title mb-3">Add a number manually</h2>
+          <h2 className="panel-title mb-3">Add a number you already have</h2>
           <p className="text-xs text-ink-muted mb-3">
-            For numbers already provisioned elsewhere — you'll still need to point that number's
-            voice webhook at the Runtime's <code className="rounded bg-white px-1 font-mono text-[13px]">/voice/incoming</code> yourself.
+            A number in VoiceHub’s Twilio account (such as the free trial number, or one bought in the Twilio Console)
+            is connected automatically. A number with another provider needs its voice webhook pointed at the
+            Runtime’s <code className="rounded bg-white px-1 font-mono text-[13px]">/voice/incoming</code>, or its calls forwarded to a VoiceHub number.
           </p>
           <form action={addNumber} className="max-w-md panel p-5 space-y-4">
             <label className="block">
