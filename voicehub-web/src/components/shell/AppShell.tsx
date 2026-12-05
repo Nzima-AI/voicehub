@@ -17,12 +17,14 @@ export default function AppShell({
   accountName,
   userName,
   userEmail,
+  staff = false,
   counts,
   children,
 }: {
   accountName: string;
   userName: string | null;
   userEmail: string | null;
+  staff?: boolean;
   counts: { needsPerson: number; openTickets: number; openGaps: number };
   children: React.ReactNode;
 }) {
@@ -56,14 +58,14 @@ export default function AppShell({
   return (
     <div className="vh-workspace flex min-h-screen">
       <div className="vh-sidebar-dock sticky top-0 hidden h-screen lg:block">
-        <Sidebar accountName={accountName} counts={counts} collapsed={collapsed} onToggle={toggleSidebar} />
+        <Sidebar accountName={accountName} staff={staff} counts={counts} collapsed={collapsed} onToggle={toggleSidebar} />
       </div>
 
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-teal-950/50" onClick={() => setDrawer(false)} />
           <div className="relative h-full w-64 p-3">
-            <Sidebar accountName={accountName} counts={counts} onNavigate={() => setDrawer(false)} />
+            <Sidebar accountName={accountName} staff={staff} counts={counts} onNavigate={() => setDrawer(false)} />
             <button type="button" onClick={() => setDrawer(false)} className="absolute right-6 top-6 rounded-full bg-white p-2 text-ink-soft hover:bg-canvas" aria-label="Close menu"><X size={18} /></button>
           </div>
         </div>

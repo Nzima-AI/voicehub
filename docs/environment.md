@@ -31,6 +31,8 @@ Set these in the Vercel project (web) and the Render service (runtime). `/dashbo
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Calendar bookings. OAuth client (web) with redirect URI `{NEXT_PUBLIC_APP_URL}/api/integrations/google/callback`, Calendar API enabled |
 | `APOLLO_KEY_ENCRYPTION_SECRET` | 32-byte base64 key that also encrypts two-step sign-in secrets and shop/calendar tokens; never rotate without re-encrypting |
 | `CRON_SECRET` | Bearer token the GitHub dial-tick workflow sends |
+| `PLATFORM_STAFF_EMAILS` | Comma-separated emails of VoiceHub staff. They see **Custom plans** in the sidebar, set negotiated pay-as-you-go terms and mark EFT invoices paid, and get custom plan requests by email |
+| `INVOICE_BANK_DETAILS` | Banking details printed on custom-plan (EFT) invoices; use `\n` line breaks. Without it, invoices say the team emails the details |
 
 ## voicehub-runtime (Render)
 

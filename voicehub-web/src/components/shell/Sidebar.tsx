@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   CaretDoubleLeft, SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
-  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, UserCircleGear, Question, Clock, Code, LockKey, Plug, EnvelopeSimple, AddressBook, Buildings, type Icon,
+  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, UserCircleGear, Question, Clock, Code, LockKey, Plug, EnvelopeSimple, AddressBook, Buildings, Handshake, type Icon,
 } from '@phosphor-icons/react';
 import { demoHref, demoSections, demoView } from '@/app/dashboard/demo/navigation';
 import AccountSwitcher from '../AccountSwitcher';
@@ -13,12 +13,14 @@ interface Item { href: string; label: string; icon: Icon; badge?: number; exact?
 
 export default function Sidebar({
   accountName,
+  staff = false,
   counts,
   onNavigate,
   collapsed = false,
   onToggle,
 }: {
   accountName: string;
+  staff?: boolean;
   counts: { needsPerson: number; openTickets: number; openGaps: number };
   onNavigate?: () => void;
   collapsed?: boolean;
@@ -70,6 +72,7 @@ export default function Sidebar({
         { href: '/dashboard/agency', label: 'Agency', icon: Buildings },
         { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
         { href: '/dashboard/settings/setup', label: 'Setup', icon: ListChecks },
+        ...(staff ? [{ href: '/dashboard/staff', label: 'Custom plans', icon: Handshake }] : []),
       ],
     },
   ];

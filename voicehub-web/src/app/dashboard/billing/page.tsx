@@ -6,7 +6,9 @@ import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { PRICING_TIERS, PER_MINUTE_OVERAGE_RATE_ZAR } from '@/lib/pricing';
 import { PAYFAST_IS_LIVE, payfastReady, cancelPayfastSubscription } from '@/lib/payfast';
-import { getUsage } from '@/lib/plan';
+import { getPlan, getUsage } from '@/lib/plan';
+import { customBill, monthOf } from '@/lib/customPlan';
+import CustomPlanRequest from './CustomPlanRequest';
 import { logActivity } from '@/lib/activity';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +28,7 @@ const NOTICES: Record<string, { tone: 'ok' | 'warn' | 'info'; text: string }> = 
 };
 
 const money = (n: number) => `R${n.toLocaleString('en-ZA')}`;
+const rand = (n: number) => `R${n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d: Date) => d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Stops the PayFast subscription; the plan keeps working to the end of the month already paid. */
@@ -47,11 +50,16 @@ async function cancelPlan() {
 
 export default async function BillingPage({ searchParams }: { searchParams: { status?: string } }) {
   const ws = await getWorkspace();
-  const [subscription, usage, invoices] = await Promise.all([
+  const [subscription, usage, invoices, active, request] = await Promise.all([
     db.subscription.findUnique({ where: { accountId: ws.accountId } }),
     getUsage(ws.accountId),
     db.invoice.findMany({ where: { accountId: ws.accountId }, orderBy: { createdAt: 'desc' }, take: 24 }),
+    getPlan(ws.accountId),
+    db.planRequest.findFirst({ where: { accountId: ws.accountId, handledAt: null }, orderBy: { createdAt: 'desc' } }),
   ]);
+  const custom = active.custom;
+  const estimate = custom ? customBill(custom, usage.used) : null;
+  const nextInvoice = monthOf(new Date(usage.periodEnd.getTime() + 86_400_000)).start;
   const plan = subscription?.plan ?? 'STARTER';
   const status = subscription?.status ?? 'TRIALING';
   const current = PRICING_TIERS.find((t) => t.tier === plan);
@@ -67,7 +75,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
     <div className="max-w-5xl">
       <div data-rise className="mb-6">
         <h1 className="page-title">Billing</h1>
-        <p className="page-lead">Monthly plans in Rand, paid through PayFast. Change or cancel any time.</p>
+        <p className="page-lead">{custom ? 'Your negotiated plan: pay for the minutes you use, invoiced monthly.' : 'Monthly plans in Rand, paid through PayFast, or a custom pay-as-you-go plan for high volumes.'}</p>
       </div>
 
       {notice && (
@@ -92,7 +100,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
       <section data-rise className="panel mb-6 grid gap-6 p-5 sm:grid-cols-3">
         <div>
           <div className="text-xs text-ink-muted">Current plan</div>
-          <div className="mt-1 text-lg font-medium">{current?.label ?? plan}</div>
+          <div className="mt-1 text-lg font-medium">{custom ? custom.name : current?.label ?? plan}</div>
         </div>
         <div>
           <div className="text-xs text-ink-muted">Status</div>
@@ -102,8 +110,8 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
           </div>
         </div>
         <div>
-          <div className="text-xs text-ink-muted">{status === 'CANCELLED' ? 'Plan ends' : 'Next payment'}</div>
-          <div className="mt-1 text-lg font-medium">{renews ?? '—'}</div>
+          <div className="text-xs text-ink-muted">{custom ? 'Next invoice' : status === 'CANCELLED' ? 'Plan ends' : 'Next payment'}</div>
+          <div className="mt-1 text-lg font-medium">{custom ? day(nextInvoice) : renews ?? '—'}</div>
         </div>
       </section>
 
@@ -114,15 +122,17 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
         </div>
         <p className="mt-2 text-2xl font-medium tracking-tight">
           {Math.round(usage.used).toLocaleString('en-ZA')}
-          <span className="ml-1 text-sm font-normal text-ink-muted">of {usage.included?.toLocaleString('en-ZA') ?? 'unlimited'} minutes</span>
+          <span className="ml-1 text-sm font-normal text-ink-muted">{custom ? 'minutes so far' : `of ${usage.included?.toLocaleString('en-ZA') ?? 'unlimited'} minutes`}</span>
         </p>
-        {usage.included ? (
+        {usage.included && !custom ? (
           <div className="vh-meter-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, usage.percent)} aria-label="Share of included minutes used" data-level={usage.percent >= 100 ? 'over' : usage.percent >= 80 ? 'high' : 'ok'}>
             <span style={{ width: `${Math.min(100, usage.percent)}%` }} />
           </div>
         ) : null}
         <p className="mt-2 text-sm text-ink-muted">
-          {usage.overage > 0
+          {estimate
+            ? `About ${rand(estimate.total)} so far this month at ${rand(custom!.ratePerMinute)} a minute. You’re invoiced for the month’s minutes on ${day(nextInvoice)}.`
+            : usage.overage > 0
             ? `${Math.round(usage.overage).toLocaleString('en-ZA')} minutes past your allowance, about ${money(Math.round(usage.overage * PER_MINUTE_OVERAGE_RATE_ZAR.total))} extra.`
             : usage.percent >= 80
               ? 'You’re close to this month’s allowance. A bigger plan includes more minutes.'
@@ -130,20 +140,41 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
         </p>
       </section>
 
-      {!ready && (
+      {custom && estimate && (
+        <section data-rise className="panel mb-6 p-5" aria-labelledby="terms-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="terms-title" className="panel-title">Your agreed terms</h2>
+            <span className="text-sm text-ink-muted">Pay as you go, invoiced monthly</span>
+          </div>
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+            <div><dt className="text-ink-muted">Per call minute</dt><dd className="mt-0.5 text-lg font-medium tabular-nums">{rand(custom.ratePerMinute)}</dd></div>
+            <div><dt className="text-ink-muted">Monthly fee</dt><dd className="mt-0.5 text-lg font-medium tabular-nums">{custom.monthlyFeeZar ? rand(custom.monthlyFeeZar) : 'None'}</dd></div>
+            <div><dt className="text-ink-muted">Minimum a month</dt><dd className="mt-0.5 text-lg font-medium tabular-nums">{custom.minimumZar ? rand(custom.minimumZar) : 'None'}</dd></div>
+            <div><dt className="text-ink-muted">Minutes in the fee</dt><dd className="mt-0.5 font-medium tabular-nums">{custom.includedMinutes ? custom.includedMinutes.toLocaleString('en-ZA') : 'None'}</dd></div>
+            <div><dt className="text-ink-muted">Agents and numbers</dt><dd className="mt-0.5 font-medium">{custom.agents ?? 'Unlimited'} agents · {custom.numbers ?? 'unlimited'} numbers</dd></div>
+            <div><dt className="text-ink-muted">Payment</dt><dd className="mt-0.5 font-medium">EFT, due {custom.paymentDays} days after the invoice</dd></div>
+          </dl>
+          <p className="mt-4 border-t border-line pt-4 text-sm text-ink-muted">
+            This month so far: {estimate.minutes.toLocaleString('en-ZA')} minutes, about <span className="font-medium text-ink">{rand(estimate.total)}</span>
+            {estimate.topUp > 0 ? ` (your ${rand(custom.minimumZar)} minimum applies)` : ''}. To change these terms, email us.
+          </p>
+        </section>
+      )}
+
+      {!ready && !custom && (
         <p data-rise className="mb-5 flex items-center gap-2 text-sm text-ink-muted">
           <Info size={16} className="shrink-0" />
           Payments aren’t switched on yet, so plans can’t be bought. <Link href="/dashboard/settings/setup" className="underline underline-offset-4 hover:text-ink">See setup</Link>
         </p>
       )}
-      {ready && !PAYFAST_IS_LIVE && (
+      {ready && !PAYFAST_IS_LIVE && !custom && (
         <p data-rise className="mb-5 flex items-center gap-2 text-sm text-ink-muted">
           <Info size={16} className="shrink-0" />
           PayFast is in sandbox mode: checkout runs end to end with test cards and nothing is charged.
         </p>
       )}
 
-      <div data-rise className="grid gap-4 md:grid-cols-3">
+      {!custom && <div data-rise className="grid gap-4 md:grid-cols-3">
         {selfServe.map((tier) => {
           const isCurrent = tier.tier === plan && status === 'ACTIVE';
           const paying = status === 'ACTIVE' || status === 'PAST_DUE';
@@ -179,9 +210,31 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
             </div>
           );
         })}
-      </div>
+      </div>}
 
-      {(status === 'ACTIVE' || status === 'PAST_DUE') && (
+      {!custom && (
+        <section data-rise className="panel mt-4 grid gap-6 p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:p-6" aria-labelledby="custom-title">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 id="custom-title" className="panel-title">Custom</h3>
+              <span className="vh-count">Pay as you go</span>
+            </div>
+            <p className="mt-3 text-3xl font-medium tracking-tight">Your rate<span className="ml-1 text-sm font-normal text-ink-muted">per minute</span></p>
+            <p className="mt-1 text-sm text-ink-muted">For call centres and high volumes. We agree a rate with you, and you pay only for the minutes you use.</p>
+            <ul className="mt-4 space-y-2 border-t border-line pt-4 text-sm text-ink-soft">
+              {(PRICING_TIERS.find((t) => t.tier === 'CUSTOM')?.features ?? []).concat('Dedicated capacity and a custom SLA').map((f) => (
+                <li key={f} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-orange-500" />{f}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            {request && <p className="mb-3 flex items-center gap-2 text-sm text-ink-soft"><Info size={16} className="shrink-0 text-ink-muted" />You asked on {day(request.createdAt)}. Our team will email you to agree terms.</p>}
+            <CustomPlanRequest pending={request ? { monthlyMinutes: request.monthlyMinutes, seats: request.seats, message: request.message } : null} disabled={!canPay} />
+          </div>
+        </section>
+      )}
+
+      {!custom && (status === 'ACTIVE' || status === 'PAST_DUE') && (
         <p data-rise className="mt-3 text-sm text-ink-muted">
           Changing plan starts the new one today at its full price and stops the old subscription, so you’re never charged for both.
         </p>
@@ -190,29 +243,30 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
       <section data-rise className="panel mt-6 overflow-hidden" aria-labelledby="invoices-title">
         <div className="flex items-center justify-between gap-3 p-5 pb-3">
           <h2 id="invoices-title" className="panel-title">Invoices</h2>
-          <span className="text-xs text-ink-muted">One for each payment PayFast confirms</span>
+          <span className="text-xs text-ink-muted">{custom ? 'One for each month’s minutes' : 'One for each payment PayFast confirms'}</span>
         </div>
         {invoices.length ? (
-          <table className="data-table">
-            <thead><tr><th>Number</th><th>Date</th><th>Plan</th><th className="text-right">Amount</th><th><span className="sr-only">Open</span></th></tr></thead>
+          <div className="relative overflow-x-auto"><table className="data-table">
+            <thead><tr><th>Number</th><th className="max-sm:hidden">Date</th><th className="max-sm:hidden">Plan</th><th>Status</th><th className="text-right">Amount</th><th><span className="sr-only">Open</span></th></tr></thead>
             <tbody>
               {invoices.map((inv) => (
                 <tr key={inv.id}>
-                  <td className="font-medium">{inv.number}</td>
-                  <td>{day(inv.createdAt)}</td>
-                  <td>{PRICING_TIERS.find((t) => t.tier === inv.plan)?.label ?? inv.plan}</td>
-                  <td className="text-right tabular-nums">{money(inv.amountZar)}</td>
+                  <td className="whitespace-nowrap font-medium">{inv.number}</td>
+                  <td className="whitespace-nowrap max-sm:hidden">{day(inv.createdAt)}</td>
+                  <td className="max-sm:hidden">{PRICING_TIERS.find((t) => t.tier === inv.plan)?.label ?? inv.plan}</td>
+                  <td>{inv.paidAt || !inv.dueAt ? 'Paid' : inv.dueAt < new Date() ? <span className="text-orange-700">Overdue</span> : `Due ${day(inv.dueAt)}`}</td>
+                  <td className="whitespace-nowrap text-right tabular-nums">{rand(inv.amountZar)}</td>
                   <td className="text-right"><Link href={`/dashboard/billing/invoices/${inv.id}`} className="inline-flex items-center gap-1 text-sm underline underline-offset-4">View<ArrowUpRight size={13} /></Link></td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : (
           <p className="px-5 pb-5 text-sm text-ink-muted">No payments yet. Invoices appear here after each monthly payment.</p>
         )}
       </section>
 
-      {canPay && (status === 'ACTIVE' || status === 'PAST_DUE') && (
+      {canPay && !custom && (status === 'ACTIVE' || status === 'PAST_DUE') && (
         <form data-rise action={cancelPlan} className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <h3 className="panel-title">Cancel your plan</h3>
@@ -224,16 +278,16 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
 
       <div data-rise className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h3 className="panel-title">Enterprise and resellers</h3>
-          <p className="mt-0.5 text-sm text-ink-muted">Custom limits, dedicated capacity and white-label billing, set up with our team.</p>
+          <h3 className="panel-title">{custom ? 'Questions about your plan' : 'Resellers and agencies'}</h3>
+          <p className="mt-0.5 text-sm text-ink-muted">{custom ? 'Change your rate, limits or payment terms with our team.' : 'White-label billing and revenue share, set up with our team.'}</p>
         </div>
         <a href="mailto:hello@nzimasolutions.co.za?subject=VoiceHub%20Enterprise" className="btn-ghost">Email the team</a>
       </div>
 
-      <p data-rise className="mt-4 text-xs text-ink-muted">
+      {!custom && <p data-rise className="mt-4 text-xs text-ink-muted">
         Minutes past your allowance are billed at R{PER_MINUTE_OVERAGE_RATE_ZAR.total.toFixed(2)} a minute.
         {!canPay && ' Only an owner or admin can change the plan.'}
-      </p>
+      </p>}
     </div>
   );
 }

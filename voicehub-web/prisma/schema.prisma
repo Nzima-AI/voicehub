@@ -35,6 +35,7 @@ enum PlanTier {
   BUSINESS
   ENTERPRISE
   RESELLER
+  CUSTOM // negotiated with our team, billed monthly for the minutes used
 }
 
 enum SubscriptionStatus {
@@ -106,6 +107,8 @@ model Account {
   leads               Lead[]
   conversations       Conversation[]
   subscription        Subscription?
+  customPlan          CustomPlan?
+  planRequests        PlanRequest[]
   usageRecords        BillingUsage[]
   webhooks            TenantWebhook[]
   auditLogs           AuditLog[]
@@ -363,6 +366,44 @@ model Subscription {
   updatedAt         DateTime           @updatedAt
 }
 
+/// Terms our team negotiated with a large customer (a call centre, say):
+/// pay as you go at their own per-minute rate, invoiced monthly in arrears.
+model CustomPlan {
+  id              String   @id @default(cuid())
+  accountId       String   @unique
+  account         Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name            String   @default("Custom") // what the customer sees, e.g. "Call centre pay-as-you-go"
+  ratePerMinute   Float // ZAR per call minute
+  monthlyFeeZar   Float    @default(0) // fixed platform fee, if any
+  minimumZar      Float    @default(0) // monthly minimum spend, if any
+  includedMinutes Int      @default(0) // minutes the monthly fee covers before the rate applies
+  agents          Int? // null = unlimited
+  numbers         Int? // null = unlimited
+  whatsapp        Boolean  @default(true)
+  campaigns       Boolean  @default(true)
+  paymentDays     Int      @default(30) // invoice due this many days after issue
+  notes           String? // internal: what was agreed, with whom
+  startsAt        DateTime @default(now())
+  updatedBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+/// A workspace asking our team for a custom plan.
+model PlanRequest {
+  id             String    @id @default(cuid())
+  accountId      String
+  account        Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  requestedBy    String
+  monthlyMinutes Int?
+  seats          Int?
+  message        String?
+  handledAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([handledAt, createdAt])
+}
+
 model BillingUsage {
   id          String   @id @default(cuid())
   accountId   String
@@ -606,16 +647,23 @@ model Notification {
 
 /// One per successful PayFast payment.
 model Invoice {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   accountId        String
-  account          Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  number           String   @unique
+  account          Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  number           String    @unique
   plan             PlanTier
   amountZar        Float
-  payfastPaymentId String?  @unique
+  payfastPaymentId String?   @unique
   periodStart      DateTime
   periodEnd        DateTime
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
+  // custom plans: issued for the month's minutes and paid by EFT
+  minutes          Float?
+  ratePerMinute    Float?
+  monthlyFeeZar    Float?
+  includedMinutes  Int?
+  dueAt            DateTime?
+  paidAt           DateTime?
 
   @@index([accountId, createdAt])
 }

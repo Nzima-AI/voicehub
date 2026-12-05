@@ -5,6 +5,7 @@ import Providers from '@/components/Providers';
 import AppShell from '@/components/shell/AppShell';
 import VerifyBar from '@/components/shell/VerifyBar';
 import { isConfigured } from '@/lib/integrations';
+import { isStaff } from '@/lib/staff';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const ws = await getWorkspace();
@@ -20,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <Providers>
-      <AppShell accountName={ws.accountName} userName={ws.name} userEmail={ws.email} counts={{ needsPerson, openTickets, openGaps }}>
+      <AppShell accountName={ws.accountName} userName={ws.name} userEmail={ws.email} staff={isStaff(ws.email)} counts={{ needsPerson, openTickets, openGaps }}>
         {askToVerify && <VerifyBar email={ws.email} />}
         {children}
       </AppShell>

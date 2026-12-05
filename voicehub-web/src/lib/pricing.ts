@@ -57,6 +57,15 @@ export const PRICING_TIERS: PricingTier[] = [
     features: ['White-label branding', 'Per-sub-account billing', 'Revenue share'],
     limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
   },
+  {
+    // the workspace's own CustomPlan row holds the negotiated rate and limits (lib/customPlan.ts)
+    tier: 'CUSTOM',
+    label: 'Custom',
+    priceZarPerMonth: null,
+    includedMinutes: null,
+    features: ['Your own per-minute rate', 'Volume pricing for high call loads', 'Monthly invoice, paid by EFT', 'Limits set to your team'],
+    limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
+  },
 ];
 
 /** Blended provider cost + platform markup, per active-talk minute, in ZAR. */

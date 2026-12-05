@@ -2,6 +2,7 @@ import { db } from './db';
 import { notifyTeam } from './notify';
 import { retryDueDeliveries } from './webhooks';
 import { applyRetention } from './privacy';
+import { issueCustomInvoices } from './customPlan';
 import { contactLabel } from '@/components/ConversationStatusBadge';
 import type { ChatTurn } from './textChatEngine';
 
@@ -9,7 +10,8 @@ import type { ChatTurn } from './textChatEngine';
  * The 5-minute housekeeping run (called by the scheduled dial-tick job):
  * alerts the team about customers who have waited past the workspace's
  * response target, retries webhook deliveries whose wait is over, and
- * removes records older than each workspace's retention period.
+ * removes records older than each workspace's retention period, and issues
+ * last month's invoices to workspaces on custom plans.
  */
 export async function runHousekeeping() {
   // A customer is waiting when the thread is with a person and the last message is theirs.
@@ -38,5 +40,6 @@ export async function runHousekeeping() {
 
   const retried = await retryDueDeliveries();
   const expired = await applyRetention();
-  return { alerted, retried, expired };
+  const invoiced = await issueCustomInvoices();
+  return { alerted, retried, expired, invoiced };
 }

@@ -12,8 +12,18 @@ export async function getPlan(accountId: string) {
   const tier = getTierConfig(sub?.plan ?? 'STARTER');
   const limitsFrom = status === 'TRIALING' ? getTierConfig('GROWTH') : tier;
   const active = status === 'ACTIVE' || status === 'TRIALING' || (status === 'CANCELLED' && !!sub?.currentPeriodEnd && sub.currentPeriodEnd > new Date());
+  // a negotiated plan carries its own name, limits and included minutes
+  const custom = tier.tier === 'CUSTOM' ? await db.customPlan.findUnique({ where: { accountId } }) : null;
+  if (custom) {
+    return {
+      tier: tier.tier, label: custom.name, status, subscription: sub, custom,
+      limits: { agents: custom.agents, numbers: custom.numbers, whatsapp: custom.whatsapp, campaigns: custom.campaigns },
+      includedMinutes: custom.includedMinutes || null,
+      trial: false, active,
+    };
+  }
   return {
-    tier: tier.tier, label: tier.label, status, subscription: sub,
+    tier: tier.tier, label: tier.label, status, subscription: sub, custom: null,
     limits: limitsFrom.limits, includedMinutes: limitsFrom.includedMinutes,
     trial: status === 'TRIALING', active,
   };
@@ -63,6 +73,7 @@ export async function overLimit(accountId: string, what: Limited): Promise<strin
     ? await db.agent.count({ where: { accountId, isSample: false } })
     : await db.phoneNumber.count({ where: { accountId } });
   if (count < max) return null;
+  if (plan.custom) return `Your plan includes ${max} ${what === 'agents' ? (max === 1 ? 'agent' : 'agents') : (max === 1 ? 'number' : 'numbers')}. Email us to raise it.`;
   const next = PRICING_TIERS.find((t) => t.limits[what] === null || (t.limits[what] ?? 0) > max);
   return `Your ${plan.trial ? 'trial' : plan.label} plan includes ${max} ${what === 'agents' ? (max === 1 ? 'agent' : 'agents') : (max === 1 ? 'number' : 'numbers')}. ${next ? `Upgrade to ${next.label} under Billing for more.` : ''}`.trim();
 }

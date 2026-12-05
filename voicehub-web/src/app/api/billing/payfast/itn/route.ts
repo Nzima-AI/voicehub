@@ -4,6 +4,7 @@ import { notifyTeam } from '@/lib/notify';
 import { logActivity } from '@/lib/activity';
 import { PRICING_TIERS } from '@/lib/pricing';
 import { db } from '@/lib/db';
+import { createInvoice } from '@/lib/invoices';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { PlanTier } from '@prisma/client';
 
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
         cancelAtPeriodEnd: false,
       },
     });
-    await createInvoice(accountId, tier.tier as PlanTier, paid, payload.pf_payment_id || null, periodStart, currentPeriodEnd);
+    await createInvoice({ accountId, plan: tier.tier as PlanTier, amountZar: paid, payfastPaymentId: payload.pf_payment_id || null, periodStart, periodEnd: currentPeriodEnd, paidAt: new Date() });
 
     // A plan change is a new subscription: stop the old one so the card isn't charged twice.
     if (previous?.payfastToken && payload.token && previous.payfastToken !== payload.token) {
@@ -136,22 +137,4 @@ export async function POST(req: NextRequest) {
 
   // PayFast expects a bare 200 OK, not a JSON body.
   return new Response('OK', { status: 200 });
-}
-
-/** Numbered VH-YYYYMM-0001, counting this month's invoices across all workspaces. */
-async function createInvoice(accountId: string, plan: PlanTier, amountZar: number, payfastPaymentId: string | null, periodStart: Date, periodEnd: Date) {
-  const month = `${periodStart.getFullYear()}${String(periodStart.getMonth() + 1).padStart(2, '0')}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const count = await db.invoice.count({ where: { number: { startsWith: `VH-${month}-` } } });
-    try {
-      return await db.invoice.create({
-        data: { accountId, plan, amountZar, payfastPaymentId, periodStart, periodEnd, number: `VH-${month}-${String(count + 1 + attempt).padStart(4, '0')}` },
-      });
-    } catch (err: any) {
-      if (err?.code !== 'P2002') throw err; // a number taken at the same moment: try the next
-      if (payfastPaymentId && await db.invoice.findUnique({ where: { payfastPaymentId } })) return null;
-    }
-  }
-  console.error('[payfast-itn] could not number an invoice', { accountId });
-  return null;
 }
