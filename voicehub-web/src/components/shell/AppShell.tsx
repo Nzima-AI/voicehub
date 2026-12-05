@@ -8,6 +8,7 @@ import { BookOpenText, List, MagnifyingGlass, Question, SignOut, Sparkle, X } fr
 import Sidebar, { Logo } from './Sidebar';
 import CommandPalette, { OPEN_COMMANDS } from './CommandPalette';
 import Tour, { OPEN_TOUR } from './Tour';
+import PageMotion from '../PageMotion';
 
 const SIDEBAR_PREFERENCE = 'voicehub:sidebar-collapsed';
 
@@ -92,7 +93,7 @@ export default function AppShell({
             <Link href="/dashboard/account" className="vh-avatar-round" title={`${userName || userEmail || ''} · Account`} aria-label="Account and team">{initials}</Link>
           </div>
         </header>
-        <main className="vh-main mx-auto w-full max-w-[1500px] flex-1 px-4 pb-8 pt-4 sm:px-8">{children}</main>
+        <main className="vh-main mx-auto w-full max-w-[1500px] flex-1 px-4 pb-8 pt-4 sm:px-8"><PageMotion>{children}</PageMotion></main>
       </div>
 
       {!isDemo && <CommandPalette />}

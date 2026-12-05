@@ -911,3 +911,47 @@ a.vh-metric > span, a.vh-metric > small { padding-right: 58px; }
   .vh-search-pill > span { display: none; }
   .vh-round-pill { width: 44px; padding: 0; justify-content: center; }
 }
+
+/* ---- hover layer: a light that follows the pointer, gentle lifts and nudges ---- */
+:is(.vh-metric, .vh-docs-card, .vh-bcard-body, .vh-account-card, .vh-traffic, .vh-library article) { position: relative; isolation: isolate; }
+:is(.vh-metric, .vh-docs-card, .vh-bcard-body, .vh-account-card, .vh-traffic, .vh-library article)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(242, 146, 74, .09), transparent 65%);
+  transition: opacity .35s ease;
+}
+.vh-lit::before { opacity: 1; }
+.vh-bcard[data-highlight="true"] .vh-bcard-body::before { background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .45), transparent 65%); }
+
+/* cards lift and settle */
+.vh-metric, .vh-bcard, .vh-docs-card, .vh-library article { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease; }
+a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -26px rgba(11, 59, 60, .35); }
+.vh-bcard:hover .vh-bcard-icon { transform: scale(1.06) rotate(-6deg); }
+.vh-bcard-icon { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+
+/* sidebar: icon chips swell, the label slides */
+.vh-nav-icon { transition: background-color .2s ease, color .2s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.vh-nav-link .vh-sidebar-label { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.vh-nav-link:hover .vh-nav-icon { transform: scale(1.08); }
+.vh-nav-link:hover .vh-sidebar-label { transform: translateX(3px); }
+
+/* buttons: a lift, a warm glow on the main ones, arrows nudge forward */
+.vh-workspace :is(.btn-accent, .btn-primary) { transition: transform .2s ease, background-color .2s ease, box-shadow .3s ease; }
+.vh-workspace :is(.btn-accent, .btn-primary):hover { box-shadow: 0 12px 28px -12px rgba(242, 146, 74, .75); }
+.vh-workspace :is(.btn, .btn-accent, .btn-primary, .btn-ghost, .vh-tab, .vh-round, .vh-round-pill) svg { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.vh-workspace :is(.btn, .btn-accent, .btn-primary, .btn-ghost):hover svg { transform: translateX(2px); }
+.vh-workspace :is(.vh-round, .vh-round-pill, .vh-tab):hover svg { transform: scale(1.12); }
+.vh-workspace :is(.btn-accent, .btn-primary, .btn-ghost, .vh-tab, .vh-round):active { transform: scale(.97); }
+
+/* rows slide a touch toward you */
+.vh-desk-row, .vh-queue-link, .vh-member, .vh-workspace .data-table tbody tr { transition: background-color .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1); }
+.vh-desk-row:hover, .vh-queue-link:hover { transform: translateX(3px); }
+.vh-docs-nav a { transition: background-color .2s ease, color .2s ease, transform .25s ease; }
+.vh-docs-nav a:hover { transform: translateX(3px); }
+
+/* the heatmap answers the pointer */
+.vh-heatmap td { transition: transform .2s ease, box-shadow .2s ease; }
+.vh-heatmap td:hover { transform: scale(1.12); box-shadow: 0 6px 16px -8px rgba(11, 59, 60, .5); position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-workspace *, .vh-workspace *::before { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

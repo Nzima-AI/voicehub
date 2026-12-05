@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/shell/Sidebar';
+import PageMotion from '@/components/PageMotion';
 import '../dashboard/workspace.css';
 
 /** Docs and legal pages: the workspace's light system with a simple site header. */
@@ -15,7 +16,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <Link href="/signup" className="btn-accent">Start free trial</Link>
         </nav>
       </header>
-      <main className="vh-site-main">{children}</main>
+      <main className="vh-site-main"><PageMotion>{children}</PageMotion></main>
       <footer className="vh-site-foot">
         <span>© {new Date().getFullYear()} Nzima AI Solutions</span>
         <nav aria-label="Legal">
