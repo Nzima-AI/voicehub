@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import StageBoard from '@/components/insights/StageBoard';
+import BoardCard from '@/components/insights/BoardCard';
+import { PhoneCall, UserPlus } from '@phosphor-icons/react/dist/ssr';
 import { getWorkspace } from '@/lib/workspace';
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
@@ -44,12 +46,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
       {searchParams.view !== 'table' ? <StageBoard columns={Array.from(new Set(['new', 'contacted', 'qualified', 'won', 'lost', ...leads.map((lead) => lead.stage)])).map((stage) => ({
         title: stage.charAt(0).toUpperCase() + stage.slice(1),
         cards: leads.filter((lead) => lead.stage === stage).map((lead) => ({
-          id: lead.id, content: <>
-            <h3>{lead.name ?? lead.phone ?? 'Lead'}</h3>
-            <p>{lead.notes}</p>
-            <div className="mb-3 text-xs text-ink-muted">{[lead.phone, lead.call?.agent?.name, lead.createdAt.toLocaleDateString('en-ZA')].filter(Boolean).join(' · ')}</div>
-            {canManage && <LeadStageSelect leadId={lead.id} currentStage={lead.stage} action={updateStage} />}
-          </>,
+          id: lead.id, content: <BoardCard
+            person={lead.name ?? lead.phone ?? 'Lead'}
+            detail={[lead.name ? lead.phone : null, lead.call?.agent?.name].filter(Boolean).join(' · ')}
+            icon={lead.call ? PhoneCall : UserPlus}
+            title={lead.notes?.split(/(?<=[.!?])\s/)[0] || (lead.call ? 'Interested on a call' : 'New lead')}
+            meta={`${lead.createdAt.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })}${lead.call ? ' · from a call' : ''}`}
+            href={lead.callId ? `/dashboard/calls/${lead.callId}` : null}
+            phone={lead.phone}
+            highlight={lead.stage === 'qualified'}
+            status={canManage ? <LeadStageSelect leadId={lead.id} currentStage={lead.stage} action={updateStage} /> : undefined}
+          />,
         })),
       }))} /> : <div className="overflow-x-auto">
       <table className="data-table min-w-[640px]">

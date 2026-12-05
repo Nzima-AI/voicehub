@@ -1,4 +1,6 @@
 import StageBoard from '@/components/insights/StageBoard';
+import BoardCard from '@/components/insights/BoardCard';
+import { Globe, PhoneCall, Ticket, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import { getWorkspace } from '@/lib/workspace';
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
@@ -13,6 +15,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: { vi
 
   const tickets = await db.supportTicket.findMany({
     where: { accountId },
+    include: { conversation: { select: { channel: true } } },
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
   });
 
@@ -48,18 +51,18 @@ export default async function TicketsPage({ searchParams }: { searchParams: { vi
         { status: 'RESOLVED', title: 'Resolved' },
       ].map(({ status, title }) => ({
         title, cards: tickets.filter((ticket) => ticket.status === status).map((ticket) => ({
-          id: ticket.id, content: <>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <PriorityBadge priority={ticket.priority} />
-              <time className="text-xs text-ink-muted">{ticket.createdAt.toLocaleDateString('en-ZA')}</time>
-            </div>
-            <h3>{ticket.subject}</h3>
-            <p>{ticket.description}</p>
-            <div className="mb-3 text-xs text-ink-muted">{[ticket.name, ticket.phone].filter(Boolean).join(' · ')}</div>
-            {ticket.conversationId && <Link href={`/dashboard/conversations/${ticket.conversationId}`} className="link mb-3 block text-xs">View conversation</Link>}
-            {!ticket.conversationId && ticket.callSid && <div className="mb-3 text-xs text-ink-muted">Voice call · {ticket.callSid}</div>}
-            {canManage && <TicketStatusSelect ticketId={ticket.id} currentStatus={ticket.status} action={updateStatus} />}
-          </>,
+          id: ticket.id, content: <BoardCard
+            person={ticket.name ?? ticket.phone ?? 'Customer'}
+            detail={[ticket.name ? ticket.phone : null, ticket.conversation ? (ticket.conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat') : ticket.callSid ? 'Voice call' : null].filter(Boolean).join(' · ')}
+            icon={ticket.conversation?.channel === 'WHATSAPP' ? WhatsappLogo : ticket.conversation ? Globe : ticket.callSid ? PhoneCall : Ticket}
+            title={ticket.subject}
+            meta={`${ticket.createdAt.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })} · ${PRIORITY_LABEL[ticket.priority] ?? ticket.priority}`}
+            description={ticket.description}
+            href={ticket.conversationId ? `/dashboard/conversations/${ticket.conversationId}` : null}
+            phone={ticket.phone}
+            highlight={ticket.priority === 'HIGH' || ticket.priority === 'URGENT'}
+            status={canManage ? <TicketStatusSelect ticketId={ticket.id} currentStatus={ticket.status} action={updateStatus} /> : undefined}
+          />,
         })),
       }))} /> : <div className="overflow-x-auto">
       <table className="data-table min-w-[640px]">
@@ -114,6 +117,8 @@ export default async function TicketsPage({ searchParams }: { searchParams: { vi
     </div>
   );
 }
+
+const PRIORITY_LABEL: Record<string, string> = { LOW: 'Low priority', NORMAL: 'Normal priority', HIGH: 'High priority', URGENT: 'Urgent' };
 
 function PriorityBadge({ priority }: { priority: string }) {
   const styles: Record<string, string> = {

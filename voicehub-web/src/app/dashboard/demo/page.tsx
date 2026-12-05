@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket } from '@phosphor-icons/react/dist/ssr';
+import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import TrafficChart from '@/components/insights/TrafficChart';
 import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
 import InteractionDesk from '@/components/insights/InteractionDesk';
 import StageBoard from '@/components/insights/StageBoard';
+import BoardCard from '@/components/insights/BoardCard';
 import { interactionSeries, rangeStart } from '@/lib/interactionSeries';
 import { CALL_LINES, CHAT_THREADS, SALES_LINE } from './scenarios';
 import { demoHref, demoSections, demoView } from './navigation';
@@ -186,9 +187,15 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
       ) : section === 'Leads' || section === 'Tickets' ? (
         <StageBoard columns={(section === 'Leads' ? ['New', 'Contacted', 'Qualified'] : ['High priority · Open', 'Awaiting a reply']).map((title) => ({
           title,
-          cards: previewRows[section].filter((record) => record.label === title).map((record) => ({
+          cards: previewRows[section].filter((record) => record.label === title).map((record, i) => ({
             id: record.title,
-            content: <><h3>{record.title}</h3><p>{record.detail}</p></>,
+            content: section === 'Tickets'
+              ? <BoardCard person={customers[(i * 3 + 1) % customers.length]} detail="WhatsApp" icon={WhatsappLogo} title={record.title}
+                  meta={record.label} description={record.detail} href={demoHref('Conversations')} highlight={record.label.startsWith('High')}
+                  status={<span className="vh-bcard-pill">{record.label.startsWith('High') ? 'Open' : 'Awaiting a reply'}</span>} />
+              : <BoardCard person={record.title} detail="Sales caller" icon={PhoneCall} title={record.detail}
+                  meta={record.label} href={demoHref('Calls')} highlight={record.label === 'Qualified'}
+                  status={<span className="vh-bcard-pill">{record.label}</span>} />,
           })),
         }))} />
       ) : (
