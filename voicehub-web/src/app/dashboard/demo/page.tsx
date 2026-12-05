@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import HandoverCard from '@/components/insights/HandoverCard';
-import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
+import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import TrafficChart from '@/components/insights/TrafficChart';
 import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
 import InteractionDesk from '@/components/insights/InteractionDesk';
 import StageBoard from '@/components/insights/StageBoard';
 import BoardCard from '@/components/insights/BoardCard';
+import LibraryCard from '@/components/insights/LibraryCard';
 import { interactionSeries, rangeStart } from '@/lib/interactionSeries';
 import { CALL_LINES, CHAT_THREADS, SALES_LINE } from './scenarios';
 import { demoHref, demoSections, demoView } from './navigation';
@@ -39,6 +40,16 @@ const customers = ['Thandi Mokoena', 'Pieter van Wyk', 'Ayesha Patel', 'Lerato D
 const dateLabel = new Intl.DateTimeFormat('en-ZA', {
   timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
+
+/** What each library card is, and where its corner arrow leads in the preview. */
+const LIBRARY = {
+  Agents: { icon: Robot, kind: 'Agent', next: 'Calls' },
+  'Knowledge bases': { icon: BookOpenText, kind: 'Knowledge base', next: 'Agents' },
+  Numbers: { icon: PhoneCall, kind: 'Phone number', next: 'Calls' },
+  Campaigns: { icon: ChartLineUp, kind: 'Campaign', next: 'Leads' },
+  'Saved replies': { icon: ChatsCircle, kind: 'Saved reply', next: 'Conversations' },
+  Activity: { icon: Activity, kind: 'Activity', next: null },
+} as const;
 
 const previewRows = {
   Tickets: tickets,
@@ -197,11 +208,9 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
       ) : (
         <div className="vh-library">
           {previewRows[section].map(({ title, detail, label }) => {
-            const Icon = section === 'Agents' ? Robot : section === 'Activity' ? Activity : section === 'Knowledge bases' ? BookOpenText : section === 'Numbers' ? PhoneCall : section === 'Campaigns' ? ChartLineUp : Ticket;
-            return <article key={title} className="vh-surface">
-              <span className="vh-metric-icon"><Icon size={20} weight="duotone" /></span>
-              <h2>{title}</h2><p>{detail}</p><span className="vh-count">{label}</span>
-            </article>;
+            const card = LIBRARY[section as keyof typeof LIBRARY] ?? LIBRARY.Activity;
+            return <LibraryCard key={title} icon={card.icon} title={title} kind={card.kind} description={detail}
+              href={card.next ? demoHref(card.next) : null} pill={<span className="vh-bcard-pill">{label}</span>} />;
           })}
         </div>
       )}
