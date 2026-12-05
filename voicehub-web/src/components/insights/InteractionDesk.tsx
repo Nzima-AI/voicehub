@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUpRight, CaretDown, ChatsCircle, Copy, Globe, MagnifyingGlass, Pause, PhoneCall, Play, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { ArrowDown, ArrowLeft, ArrowUpRight, ChatsCircle, Copy, Globe, MagnifyingGlass, Pause, PhoneCall, Play, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
 
 export interface Interaction {
   id: string | number;
@@ -21,8 +21,6 @@ const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall };
 const REPLAY_STEP_MS = 1600;
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
-// A steady tone per customer, so the same person looks the same in every list.
-const tone = (name: string) => [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
 // A fine waveform per turn: more bars for longer turns, heights steady per text.
 // The whole track holds about 220 bars, so long transcripts still fit.
 const turnBars = (text: string, turns: number) => {
@@ -184,44 +182,48 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
 
       <aside className={`vh-history ${detail && active ? 'hidden md:flex' : 'flex'}`}>
         <div className="vh-desk-tools">
-          <div className="flex items-center justify-between gap-2">
-            <h2>{kind === 'Calls' ? 'Call history' : 'Conversation history'}</h2>
-            <span className="vh-count">{filtered.length}</span>
+          <div className="vh-desk-title">
+            <h2>{kind === 'Calls' ? 'Call history' : 'Conversations'}</h2>
+            <span>{filtered.length}</span>
           </div>
           <label className="vh-desk-search">
-            <MagnifyingGlass size={15} />
-            <input aria-label={`Search ${kind.toLowerCase()}`} placeholder={kind === 'Calls' ? 'Find a call…' : 'Find a conversation…'} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(12); }} />
+            <MagnifyingGlass size={14} />
+            <input aria-label={`Search ${kind.toLowerCase()}`} placeholder="Search" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(12); }} />
           </label>
-          {statuses.length > 1 && <label className="vh-history-filter">
-            <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setLimit(12); }}>
-              <option value="">All statuses</option>
-              {statuses.map((value) => <option key={value}>{value}</option>)}
-            </select>
-            <CaretDown size={13} aria-hidden="true" />
-          </label>}
+          {statuses.length > 1 && <div className="vh-desk-filters" role="group" aria-label="Filter by status">
+            {['', ...statuses].map((value) => (
+              <button type="button" key={value || 'all'} aria-pressed={status === value}
+                onClick={() => { setStatus(value); setLimit(12); }}>
+                {value || 'All'}<span>{value ? records.filter((record) => record.status === value).length : records.length}</span>
+              </button>
+            ))}
+          </div>}
         </div>
         <div className="vh-desk-items">
           {filtered.slice(0, limit).map((record) => {
             const Icon = icons[record.channel];
+            const attention = needsAttention(record);
             return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
               onClick={() => {
                 if (!detail && window.matchMedia('(max-width: 767px)').matches) focusOnChange.current = true;
                 setSelection(record.id);
                 setDetail(true);
               }}>
-              <span className="vh-initials" data-tone={tone(record.customer)}>
+              <span className="vh-initials" data-attention={attention}>
                 {initials(record.customer)}
                 <span className="vh-initials-badge"><Icon size={9} weight="fill" /></span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="vh-desk-line"><span className="truncate font-medium">{record.customer}</span><time>{record.date}</time></span>
-                <span className="vh-history-preview">{record.turns.find((turn) => turn.speaker === 'Customer')?.text ?? record.status}</span>
-                <span className="vh-desk-status" data-attention={needsAttention(record)}><i aria-hidden="true" />{record.status}</span>
+                <span className="vh-desk-line"><span className="truncate">{record.customer}</span><time>{record.date}</time></span>
+                <span className="vh-history-preview">
+                  <span className="vh-desk-status" data-attention={attention}>{record.status}</span>
+                  {record.turns.find((turn) => turn.speaker === 'Customer')?.text}
+                </span>
               </span>
             </button>;
           })}
           {filtered.length > limit && <button className="vh-more" type="button" onClick={() => setLimit(limit + 12)}>Show more <ArrowDown size={13} /></button>}
-          {!filtered.length && <p className="px-4 py-8 text-sm text-ink-muted">{records.length ? 'No matching records. Try a different search or status.' : 'Nothing here yet.'}</p>}
+          {!filtered.length && <p className="px-4 py-8 text-sm text-ink-muted">{records.length ? 'Nothing matches. Try another search or status.' : 'Nothing here yet.'}</p>}
         </div>
       </aside>
     </section>
