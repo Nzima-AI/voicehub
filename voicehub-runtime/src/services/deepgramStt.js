@@ -2,7 +2,10 @@ const { createClient, LiveTranscriptionEvents } = require('@deepgram/sdk');
 const config = require('../config');
 const logger = require('../lib/logger');
 
-const deepgram = createClient(config.deepgram.apiKey);
+// Created on first call: the SDK throws without a key, which would stop the
+// whole service (and its health check) from starting before keys are set.
+let client = null;
+const deepgram = () => (client ??= createClient(config.deepgram.apiKey));
 
 /**
  * Opens one Deepgram live-transcription socket for the lifetime of a call.
@@ -15,7 +18,7 @@ const deepgram = createClient(config.deepgram.apiKey);
  *                        this is the actual barge-in trigger, fired before final text exists
  */
 function openSttStream({ onFinal, onInterim, onUtteranceStart, onError, onMetadata }) {
-  const connection = deepgram.listen.live({
+  const connection = deepgram().listen.live({
     model: config.deepgram.model,
     language: 'en',
     encoding: 'mulaw',

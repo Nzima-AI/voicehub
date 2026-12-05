@@ -79,6 +79,27 @@ const deadLetterSweepInterval = setInterval(() => {
   deadLetterQueue.sweep(postCallEventOnce).catch((err) => logger.error({ err }, 'Dead-letter sweep failed'));
 }, 60_000);
 
+// The scheduler. On Render's free plan the service sleeps after 15 minutes
+// without inbound traffic, so it pings its own public address to stay awake,
+// and it triggers the control plane's 5-minute job (campaign dialling,
+// waiting-customer alerts, webhook retries, invoices), which GitHub's
+// schedule only runs every few hours. Each is on when its setting is present.
+const selfUrl = process.env.RENDER_EXTERNAL_URL;
+const tickUrl = process.env.CONTROL_PLANE_TICK_URL; // e.g. https://voicehub-nu.vercel.app/api/campaigns/dial-tick
+const cronSecret = process.env.CRON_SECRET;
+const keepAwakeInterval = selfUrl
+  ? setInterval(() => {
+    fetch(`${selfUrl}/healthz`, { signal: AbortSignal.timeout(10_000) }).catch(() => { /* the next ping tries again */ });
+  }, 4 * 60_000)
+  : null;
+const tickInterval = tickUrl && cronSecret
+  ? setInterval(() => {
+    fetch(tickUrl, { headers: { Authorization: `Bearer ${cronSecret}` }, signal: AbortSignal.timeout(55_000) })
+      .then((res) => { if (!res.ok) logger.warn({ status: res.status }, 'Scheduled tick was refused'); })
+      .catch((err) => logger.warn({ err: err.message }, 'Scheduled tick failed'));
+  }, 5 * 60_000)
+  : null;
+
 process.on('unhandledRejection', (err) => logger.error({ err }, 'Unhandled rejection'));
 process.on('uncaughtException', (err) => logger.error({ err }, 'Uncaught exception'));
 
@@ -98,6 +119,8 @@ function gracefulShutdown(signal) {
   logger.info({ signal, activeConnections }, 'Shutdown signal received — draining active calls');
 
   clearInterval(deadLetterSweepInterval);
+  if (keepAwakeInterval) clearInterval(keepAwakeInterval);
+  if (tickInterval) clearInterval(tickInterval);
   server.close(); // stop accepting new HTTP/WS connections
 
   const start = Date.now();

@@ -7,7 +7,9 @@ const { openTtsSession } = require('./services/cartesiaTts');
 const { CallCostTracker } = require('./services/costTracker');
 const controlPlaneClient = require('./services/controlPlaneClient');
 
-const twilioClient = twilio(config.twilio.accountSid, config.twilio.authToken);
+// Created on first use: the SDK throws without credentials, which would stop the service starting.
+let twilioRest = null;
+const twilioClient = () => (twilioRest ??= twilio(config.twilio.accountSid, config.twilio.authToken));
 
 const FILLER_PHRASES = [
   'Let me check that for you.',
@@ -221,7 +223,7 @@ class CallSession {
         // Built with the TwiML helper so a tenant-entered URI is XML-escaped.
         const twiml = new twilio.twiml.VoiceResponse();
         twiml.dial().sip(sipUri);
-        await twilioClient.calls(this.callSid).update({ twiml: twiml.toString() });
+        await twilioClient().calls(this.callSid).update({ twiml: twiml.toString() });
       } catch (err) {
         logger.error({ err }, 'SIP REFER transfer failed');
       }
@@ -264,7 +266,7 @@ class CallSession {
    */
   startRecording() {
     const callbackBase = config.controlPlane.apiBase.replace(/\/$/, '');
-    twilioClient.calls(this.callSid).recordings.create({
+    twilioClient().calls(this.callSid).recordings.create({
       recordingChannels: 'dual',
       recordingStatusCallback: `${callbackBase}/calls/recording`,
       recordingStatusCallbackEvent: ['completed'],
