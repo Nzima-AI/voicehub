@@ -697,3 +697,9 @@ a.vh-metric > span, a.vh-metric > small { padding-right: 58px; }
 @media (max-width: 767px) { a.vh-metric > span { padding-right: 44px; } a.vh-metric > small { padding-right: 0; } }
 /* no rule between the filters and the history list */
 .vh-desk-items { border-top: 0; padding-top: 6px; }
+/* roomier fields */
+.vh-workspace input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.vh-desk-search input), .vh-workspace textarea {
+  min-height: 52px; padding: 14px 20px;
+}
+.vh-workspace textarea { padding-top: 16px; line-height: 1.6; }
+.vh-workspace select:not(.vh-history-filter select) { min-height: 52px; padding: 14px 48px 14px 20px; background-position: right 18px center; }
