@@ -29,6 +29,14 @@ async function checkProviders() {
   } catch (err) {
     out.llm = { ok: false, error: err.message };
   }
+  // the models this Groq key can use, so a retired default shows up here
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${config.llm.groqApiKey}` }, signal: AbortSignal.timeout(10_000) });
+    const data = await res.json();
+    out.groqModels = (data.data ?? []).filter((m) => m.active !== false).map((m) => m.id).sort();
+  } catch (err) {
+    out.groqModels = { error: err.message };
+  }
   return out;
 }
 
