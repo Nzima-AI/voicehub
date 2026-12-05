@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import HandoverCard from '@/components/insights/HandoverCard';
 import { revalidatePath } from 'next/cache';
 import {
-  ArrowRight, ArrowUpRight, ChartLineUp, PhoneCall, Robot, Sparkle, Trash, WhatsappLogo, Globe, Ticket, CheckCircle, Circle,
+  ArrowRight, ArrowUpRight, ChartLineUp, PhoneCall, Robot, Sparkle, Trash, WhatsappLogo, Globe, CheckCircle, Circle,
 } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
@@ -12,7 +13,7 @@ import { CountUp } from '@/components/motion';
 import TrafficChart from '@/components/insights/TrafficChart';
 import { ChannelMix } from '@/components/insights/Breakdowns';
 import { interactionSeries, rangeStart } from '@/lib/interactionSeries';
-import { contactLabel, ChannelDot } from '@/components/ConversationStatusBadge';
+import { contactLabel } from '@/components/ConversationStatusBadge';
 
 const SA = 'Africa/Johannesburg';
 
@@ -24,7 +25,7 @@ export default async function DashboardOverviewPage() {
   const monthStart = rangeStart(now, monthDay);
   const since30 = rangeStart(now, 30);
 
-  const [agents, callsMonth, chatsMonth, calls30, chats30, waiting, urgentTickets, activity, sample, kbCount, numberCount] = await Promise.all([
+  const [agents, callsMonth, chatsMonth, calls30, chats30, waiting, urgentTickets, activity, sample, kbCount, numberCount, waitingCount] = await Promise.all([
     db.agent.findMany({ where: { accountId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, channels: true, isActive: true, _count: { select: { calls: true } } } }),
     db.call.findMany({ where: { accountId, createdAt: { gte: monthStart } }, select: { escalated: true, durationMin: true, costBreakdown: true } }),
     db.conversation.findMany({ where: { accountId, createdAt: { gte: monthStart } }, select: { status: true, handedOffAt: true } }),
@@ -39,6 +40,7 @@ export default async function DashboardOverviewPage() {
     hasSample(accountId),
     db.knowledgeBase.count({ where: { accountId } }),
     db.phoneNumber.count({ where: { accountId } }),
+    db.conversation.count({ where: { accountId, status: 'HUMAN' } }),
   ]);
 
   const minutes = callsMonth.reduce((n, c) => n + (c.durationMin ?? 0), 0);
@@ -88,50 +90,16 @@ export default async function DashboardOverviewPage() {
         </div>
         <div className="vh-analytics-grid">
           <TrafficChart days={series} />
-          <section data-rise data-tour="needs-you" className="panel vh-live-queue">
-            <div className="panel-head">
-              <h2 className="panel-title">Waiting for a person</h2>
-              <Link href="/dashboard/conversations?view=human" className="link text-sm">All conversations</Link>
-            </div>
-            <ul className="divide-y divide-line">
-              {waiting.map((c) => {
-                const turns = (c.turns as unknown as ChatTurn[]) ?? [];
-                const last = [...turns].reverse().find((t) => t.role === 'user');
-                return (
-                  <li key={c.id}>
-                    <Link href={`/dashboard/conversations/${c.id}`} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
-                      <ChannelDot channel={c.channel} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="truncate text-sm font-medium">{contactLabel(c.channel, c.externalContactId)}</span>
-                          <span className="shrink-0 text-xs text-ink-muted">{c.handedOffAt ? ago(c.handedOffAt) : ''}</span>
-                        </div>
-                        <div className="truncate text-sm text-ink-soft">{c.handoffReason ?? last?.text ?? 'Handed over'}</div>
-                      </div>
-                      <ArrowRight size={16} className="mt-1 text-ink-muted transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </li>
-                );
-              })}
-              {urgentTickets.map((t) => (
-                <li key={t.id}>
-                  <Link href={t.conversationId ? `/dashboard/conversations/${t.conversationId}` : '/dashboard/tickets'} className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-canvas/60">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600"><Ticket size={15} /></span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-medium">{t.subject}</span>
-                        <span className="shrink-0 text-xs text-ink-muted">{t.priority.toLowerCase()}</span>
-                      </div>
-                      <div className="truncate text-sm text-ink-soft">{t.name ?? t.phone ?? 'Ticket'}</div>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-              {waiting.length + urgentTickets.length === 0 && (
-                <li className="flex items-center gap-3 px-5 py-8 text-sm text-ink-muted"><CheckCircle size={20} className="text-teal-700" />Nothing is waiting. Handovers and urgent tickets show up here.</li>
-              )}
-            </ul>
-          </section>
+          <HandoverCard
+            count={waitingCount}
+            inboxHref="/dashboard/conversations?view=human"
+            longestWait={waiting[0]?.handedOffAt ? waitFor(waiting[0].handedOffAt) : null}
+            extra={urgentTickets.length ? `${urgentTickets.length} urgent ${urgentTickets.length === 1 ? 'ticket' : 'tickets'}` : null}
+            waiting={waiting.map((c) => {
+              const last = [...((c.turns as unknown as ChatTurn[]) ?? [])].reverse().find((t) => t.role === 'user');
+              return { id: c.id, name: contactLabel(c.channel, c.externalContactId), reason: c.handoffReason ?? last?.text ?? 'Handed over', channel: c.channel, href: `/dashboard/conversations/${c.id}` };
+            })}
+          />
         </div>
       </section>
 
@@ -233,6 +201,15 @@ function Step({ done, href, label }: { done: boolean; href: string; label: strin
       </Link>
     </li>
   );
+}
+
+/** "23 min", "2 h 5 min" or "3 days": how long the first customer in line has waited. */
+function waitFor(d: Date) {
+  const m = Math.max(1, Math.round((Date.now() - d.getTime()) / 60_000));
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ${m % 60} min`;
+  const days = Math.floor(m / 1440);
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 function ago(d: Date) {

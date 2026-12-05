@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HandoverCard from '@/components/insights/HandoverCard';
 import { Activity, ArrowUpRight, BookOpenText, ChatsCircle, ChartLineUp, PhoneCall, Robot, Ticket, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import TrafficChart from '@/components/insights/TrafficChart';
 import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
@@ -140,21 +141,16 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
         </div>
         <div className="vh-analytics-grid">
           <TrafficChart days={traffic} />
-          {overview ? <section className="vh-surface vh-queue-summary">
-            <div className="vh-queue-lead">
-              <div><h2>Handover queue</h2><p><strong>{waiting.length}</strong> waiting</p></div>
-              <Link href={demoHref('Conversations')} aria-label="Open inbox" className="vh-queue-open"><ArrowUpRight size={19} /></Link>
-            </div>
-            <ul className="divide-y divide-line">
-              {waiting.filter((thread, i) => waiting.findIndex((t) => t.reason === thread.reason) === i).slice(0, 4).map((thread) => <li key={thread.id}>
-                <Link href={`${demoHref('Conversations')}&record=${thread.id}`} className="vh-queue-link">
-                  <span className="vh-avatar vh-avatar-1"><ChatsCircle size={15} /></span>
-                  <span className="min-w-0 flex-1"><strong>{thread.customer}</strong><span className="line-clamp-2">{thread.reason}</span></span>
-                  <ArrowUpRight className="shrink-0" size={15} />
-                </Link>
-              </li>)}
-            </ul>
-          </section> : <ChannelMix channels={channels} />}
+          {overview ? <HandoverCard
+            count={waiting.length}
+            inboxHref={demoHref('Conversations')}
+            longestWait={waiting.length ? waitLabel(Math.min(...waiting.map((t) => t.date.getTime()))) : null}
+            waiting={waiting.filter((thread, i) => waiting.findIndex((t) => t.reason === thread.reason) === i).map((thread) => ({
+              id: String(thread.id), name: thread.customer, reason: thread.reason ?? 'Handed over', channel: thread.channel,
+              initials: thread.customer.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase(),
+              href: `${demoHref('Conversations')}&record=${thread.id}`,
+            }))}
+          /> : <ChannelMix channels={channels} />}
         </div>
         <div className="vh-analytics-grid">
           <ActivityHeatmap dates={interactionDates} />
@@ -211,4 +207,13 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
       )}
     </div>
   );
+}
+
+/** "23 min", "2 h" or "3 days": how long the first customer in line has waited. */
+function waitLabel(since: number) {
+  const m = Math.max(1, Math.round((Date.now() - since) / 60_000));
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.round(m / 60)} h`;
+  const d = Math.round(m / 1440);
+  return `${d} ${d === 1 ? 'day' : 'days'}`;
 }
