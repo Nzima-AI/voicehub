@@ -1,5 +1,5 @@
 import { db } from './db';
-import { resolveLlm } from './llmProviders';
+import { modelParams, resolveLlm } from './llmProviders';
 
 type Turn = { role: string; text: string };
 
@@ -18,7 +18,7 @@ async function summarise(turns: Turn[], provider: string | null, model: string |
     method: 'POST',
     headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: llm.model, temperature: 0.2, max_tokens: 200,
+      model: llm.model, ...modelParams(llm.model), temperature: 0.2, max_tokens: 400,
       messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: lines.join('\n').slice(-12_000) }],
     }),
     signal: AbortSignal.timeout(20_000),

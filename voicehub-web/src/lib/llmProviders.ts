@@ -10,7 +10,8 @@ export const LLM_PROVIDERS = {
     label: 'Groq',
     url: 'https://api.groq.com/openai/v1/chat/completions',
     apiKeyEnv: 'GROQ_API_KEY',
-    defaultModel: 'llama-3.3-70b-versatile',
+    // cheap, fast and good at tools; Groq retired the Llama 3.x models for this account in 2026
+    defaultModel: 'openai/gpt-oss-20b',
   },
   openai: {
     label: 'OpenAI',
@@ -32,6 +33,14 @@ export function isLlmProvider(value: string): value is LlmProviderKey {
  * key isn't configured, so a half-configured deployment still answers. With
  * no key at all, apiKey is undefined and the caller hands the thread to a person.
  */
+/** Models providers have withdrawn; agents saved with one run on their provider's default instead. */
+const RETIRED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-70b-8192', 'llama3-8b-8192', 'mixtral-8x7b-32768', 'gemma2-9b-it']);
+
+/** Extra request fields a model needs: gpt-oss thinks before answering, and "low" keeps that quick and cheap. */
+export function modelParams(model: string): Record<string, unknown> {
+  return model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
+}
+
 export function resolveLlm(provider: string | null | undefined, model: string | null | undefined) {
   const requested = provider && isLlmProvider(provider) ? provider : 'groq';
   // The requested provider if its key is set, else any provider that has one.
@@ -42,6 +51,6 @@ export function resolveLlm(provider: string | null | undefined, model: string | 
     provider: key,
     url: config.url,
     apiKey: hasKey(config.apiKeyEnv) ? process.env[config.apiKeyEnv] : undefined,
-    model: key === requested && model ? model : config.defaultModel,
+    model: key === requested && model && !RETIRED_MODELS.has(model) ? model : config.defaultModel,
   };
 }

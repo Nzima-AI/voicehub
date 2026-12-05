@@ -59,7 +59,7 @@ export default function AgentForm({
           <input
             name="llmModel" defaultValue={initialValues?.llmModel}
             className="w-full border px-3 py-2 font-mono text-sm"
-            placeholder="llama-3.3-70b-versatile"
+            placeholder="openai/gpt-oss-20b"
           />
         </Field>
       </div>

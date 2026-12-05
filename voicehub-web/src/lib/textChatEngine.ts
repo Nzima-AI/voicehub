@@ -2,7 +2,7 @@ import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledge
 import { executeAgentTool } from './toolDispatch';
 import { selectRelevantContext, retrieveRelevantChunks } from './knowledgeBase';
 import { AgentToolConfig } from '@/types/tool';
-import { resolveLlm } from './llmProviders';
+import { modelParams, resolveLlm } from './llmProviders';
 import { NotConfiguredError } from './integrations';
 import { languageInstruction } from './languages';
 
@@ -90,6 +90,7 @@ export async function generateChatReply(
       },
       body: JSON.stringify({
         model: llm.model,
+        ...modelParams(llm.model),
         messages,
         tools: toolDefs.length ? toolDefs : undefined,
         tool_choice: toolDefs.length ? 'auto' : undefined,

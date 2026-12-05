@@ -1,6 +1,6 @@
 import type { Campaign, CampaignLead } from '@prisma/client';
 import { db } from './db';
-import { resolveLlm } from './llmProviders';
+import { modelParams, resolveLlm } from './llmProviders';
 
 export const CAMPAIGN_STATUS = { DRAFT: 'Draft', RUNNING: 'Running', PAUSED: 'Paused', COMPLETED: 'Finished' } as const;
 export const LEAD_STATUS = { PENDING: 'Waiting', QUEUED: 'Waiting', CALLING: 'Calling', COMPLETED: 'Reached', NO_ANSWER: 'No answer', FAILED: 'Failed', DO_NOT_CONTACT: 'Do not call', VOICEMAIL: 'Voicemail left' } as const;
@@ -169,7 +169,7 @@ export async function classifyCampaignCall(callId: string) {
         method: 'POST',
         headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: llm.model, temperature: 0, max_tokens: 120, response_format: { type: 'json_object' },
+          model: llm.model, ...modelParams(llm.model), temperature: 0, max_tokens: 300, response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: `You label phone calls for a business's "${call.campaign.name}" campaign. Reply with JSON only: {"outcome": one of ${JSON.stringify(outcomes)}, "note": one short sentence for the team, e.g. when to call back or what they asked for}. Pick the closest outcome.` },
             { role: 'user', content: turns.map((t) => `${t.role === 'user' || t.role === 'caller' ? 'Customer' : 'Agent'}: ${t.text.trim()}`).join('\n').slice(-10_000) },

@@ -11,6 +11,11 @@ const PROVIDERS = {
   openai: { url: 'https://api.openai.com/v1/chat/completions', apiKey: () => config.llm.openaiApiKey, defaultModel: () => config.llm.openaiModel },
 };
 
+// Same list as voicehub-web/src/lib/llmProviders.ts: withdrawn models run on the provider's default.
+const RETIRED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-70b-8192', 'llama3-8b-8192', 'mixtral-8x7b-32768', 'gemma2-9b-it']);
+// gpt-oss thinks before answering; "low" keeps that quick enough for a phone call
+const modelParams = (model) => (String(model).startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {});
+
 function resolvePrimary(llm = {}) {
   const requested = PROVIDERS[llm.provider] ? llm.provider : 'groq';
   const key = PROVIDERS[requested].apiKey() ? requested : 'groq';
@@ -19,7 +24,7 @@ function resolvePrimary(llm = {}) {
     name: key,
     url: provider.url,
     apiKey: provider.apiKey(),
-    model: key === requested && llm.model ? llm.model : provider.defaultModel(),
+    model: key === requested && llm.model && !RETIRED_MODELS.has(llm.model) ? llm.model : provider.defaultModel(),
   };
 }
 // Spoken answers: brief and plain. Long replies cost more and callers interrupt them anyway.
@@ -143,6 +148,7 @@ class ConversationSession {
         messages: this.messages,
         tools: this.tools.length ? this.tools : undefined,
         tool_choice: this.tools.length ? 'auto' : undefined,
+        ...modelParams(model),
         stream: true,
         temperature: 0.4,
         max_tokens: config.llm.maxReplyTokens,

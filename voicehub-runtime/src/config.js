@@ -35,14 +35,15 @@ module.exports = {
   llm: {
     provider: process.env.LLM_PROVIDER || 'groq',
     groqApiKey: process.env.GROQ_API_KEY,
-    groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
     openaiApiKey: process.env.OPENAI_API_KEY,
     openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     fallbackBaseUrl: process.env.LLM_FALLBACK_BASE_URL,
     fallbackApiKey: process.env.LLM_FALLBACK_API_KEY,
     fallbackModel: process.env.LLM_FALLBACK_MODEL,
     // Spoken replies are short; the cap keeps a rambling answer from running up AI and voice costs.
-    maxReplyTokens: Number(process.env.LLM_MAX_REPLY_TOKENS || 200),
+    // includes gpt-oss's (low-effort) thinking tokens, so a little headroom over the spoken reply
+    maxReplyTokens: Number(process.env.LLM_MAX_REPLY_TOKENS || 320),
     // Messages kept besides the instructions; older turns are dropped so every turn doesn't resend the whole call.
     historyMessages: Number(process.env.LLM_HISTORY_MESSAGES || 16),
   },
