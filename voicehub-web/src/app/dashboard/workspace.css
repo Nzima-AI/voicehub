@@ -695,3 +695,5 @@ a.vh-metric:hover::after { background-color: var(--ws-dark); background-image: u
 /* metric labels stay clear of the round arrow */
 a.vh-metric > span, a.vh-metric > small { padding-right: 58px; }
 @media (max-width: 767px) { a.vh-metric > span { padding-right: 44px; } a.vh-metric > small { padding-right: 0; } }
+/* no rule between the filters and the history list */
+.vh-desk-items { border-top: 0; padding-top: 6px; }
