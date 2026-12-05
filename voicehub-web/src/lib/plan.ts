@@ -11,7 +11,9 @@ export async function getPlan(accountId: string) {
   const status = sub?.status ?? 'TRIALING';
   const tier = getTierConfig(sub?.plan ?? 'STARTER');
   const limitsFrom = status === 'TRIALING' ? getTierConfig('GROWTH') : tier;
-  const active = status === 'ACTIVE' || status === 'TRIALING' || (status === 'CANCELLED' && !!sub?.currentPeriodEnd && sub.currentPeriodEnd > new Date());
+  const active = tier.tier === 'PAYG'
+    ? (sub?.creditZar ?? 0) > 0
+    : status === 'ACTIVE' || status === 'TRIALING' || (status === 'CANCELLED' && !!sub?.currentPeriodEnd && sub.currentPeriodEnd > new Date());
   // a negotiated plan carries its own name, limits and included minutes
   const custom = tier.tier === 'CUSTOM' ? await db.customPlan.findUnique({ where: { accountId } }) : null;
   if (custom) {

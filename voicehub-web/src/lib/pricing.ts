@@ -58,6 +58,15 @@ export const PRICING_TIERS: PricingTier[] = [
     limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
   },
   {
+    // prepaid credit, charged per call minute; see lib/credit.ts
+    tier: 'PAYG',
+    label: 'Pay as you go',
+    priceZarPerMonth: null,
+    includedMinutes: null,
+    features: ['No monthly fee', 'Prepaid credit by card, from R200', '3 agents, 2 phone numbers', 'WhatsApp and web chat included'],
+    limits: { agents: 3, numbers: 2, whatsapp: true, campaigns: false },
+  },
+  {
     // the workspace's own CustomPlan row holds the negotiated rate and limits (lib/customPlan.ts)
     tier: 'CUSTOM',
     label: 'Custom',

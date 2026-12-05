@@ -5,6 +5,7 @@ import { logActivity } from '@/lib/activity';
 import { PRICING_TIERS } from '@/lib/pricing';
 import { db } from '@/lib/db';
 import { createInvoice } from '@/lib/invoices';
+import { moveCredit, TOPUP_PACKS } from '@/lib/credit';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { PlanTier } from '@prisma/client';
 
@@ -67,6 +68,36 @@ export async function POST(req: NextRequest) {
   }
 
   const paymentStatus = payload.payment_status; // "COMPLETE" | "FAILED" | "CANCELLED"
+
+  // A pay-as-you-go top-up is a once-off payment: it adds credit and moves the workspace onto pay as you go.
+  if (payload.custom_str1 === 'PAYG') {
+    if (paymentStatus !== 'COMPLETE') return new Response('OK', { status: 200 });
+    const paid = Number(payload.amount_gross);
+    if (!(TOPUP_PACKS as readonly number[]).some((pack) => Math.abs(pack - paid) <= 0.01) || !payload.pf_payment_id) {
+      console.error('[payfast-itn] top-up amount mismatch', { accountId, paid });
+      return new Response('Amount does not match a top-up', { status: 400 });
+    }
+    const previous = await db.subscription.findUnique({ where: { accountId } });
+    const entry = await moveCredit(accountId, paid, `payfast:${payload.pf_payment_id}`, 'topup', 'Card top-up through PayFast');
+    if (!entry) return new Response('OK', { status: 200 }); // already credited
+    await db.subscription.update({ where: { accountId }, data: { plan: 'PAYG', status: 'ACTIVE', payfastToken: null, currentPeriodEnd: null, cancelAtPeriodEnd: false } });
+    const now = new Date();
+    await createInvoice({ accountId, plan: 'PAYG', amountZar: paid, payfastPaymentId: payload.pf_payment_id, periodStart: now, periodEnd: now, paidAt: now });
+    await logActivity(accountId, null, 'credit_topped_up', { amount: paid, balance: entry.balanceAfter });
+    // moving off a monthly plan: stop its card subscription so it isn't charged again
+    if (previous?.payfastToken && previous.plan !== 'PAYG' && previous.status !== 'CANCELLED') {
+      const stopped = await cancelPayfastSubscription(previous.payfastToken);
+      if (!stopped.ok) {
+        await notifyTeam({
+          accountId, kind: 'billing', minRole: 'OWNER',
+          title: 'Your old plan’s PayFast subscription is still running',
+          body: `You’re now on pay as you go, but we couldn’t stop the monthly subscription (${stopped.reason}). Cancel it in your PayFast account or email us.`,
+          href: '/dashboard/billing',
+        });
+      }
+    }
+    return new Response('OK', { status: 200 });
+  }
   const tier = PRICING_TIERS.find((t) => t.tier === payload.custom_str1 && t.priceZarPerMonth !== null);
 
   if (paymentStatus === 'COMPLETE') {

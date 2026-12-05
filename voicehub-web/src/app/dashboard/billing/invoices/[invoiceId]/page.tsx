@@ -55,7 +55,7 @@ export default async function InvoicePage({ params }: { params: { invoiceId: str
 
         <dl className="mt-8 grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-2">
           <div><dt className="text-ink-muted">Billed to</dt><dd className="mt-0.5 font-medium">{invoice.account.name}</dd></div>
-          <div><dt className="text-ink-muted">Period</dt><dd className="mt-0.5 font-medium">{day(invoice.periodStart)} to {day(invoice.periodEnd)}</dd></div>
+          <div><dt className="text-ink-muted">{invoice.plan === 'PAYG' ? 'Date' : 'Period'}</dt><dd className="mt-0.5 font-medium">{invoice.plan === 'PAYG' ? day(invoice.createdAt) : `${day(invoice.periodStart)} to ${day(invoice.periodEnd)}`}</dd></div>
           {invoice.payfastPaymentId && <div><dt className="text-ink-muted">PayFast payment</dt><dd className="mt-0.5 font-medium">{invoice.payfastPaymentId}</dd></div>}
         </dl>
 
@@ -68,7 +68,7 @@ export default async function InvoicePage({ params }: { params: { invoiceId: str
               {topUp > 0 && <tr><td>Up to the agreed monthly minimum</td><td className="text-right tabular-nums">{rand(topUp)}</td></tr>}
             </>) : (
               <tr>
-                <td>VoiceHub {plan?.label ?? invoice.plan} plan, one month{plan?.includedMinutes ? `, ${plan.includedMinutes.toLocaleString('en-ZA')} call minutes included` : ''}</td>
+                <td>{invoice.plan === 'PAYG' ? 'VoiceHub call credit (pay as you go)' : <>VoiceHub {plan?.label ?? invoice.plan} plan, one month{plan?.includedMinutes ? `, ${plan.includedMinutes.toLocaleString('en-ZA')} call minutes included` : ''}</>}</td>
                 <td className="text-right tabular-nums">{rand(invoice.amountZar)}</td>
               </tr>
             )}

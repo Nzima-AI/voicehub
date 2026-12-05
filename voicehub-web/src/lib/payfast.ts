@@ -56,6 +56,8 @@ interface CheckoutParams {
   cancelUrl: string;
   notifyUrl: string;
   buyerEmail: string;
+  /** false for a once-off payment (a pay-as-you-go top-up); monthly otherwise */
+  recurring?: boolean;
 }
 
 /**
@@ -99,10 +101,12 @@ export function buildPayfastCheckoutUrl(params: CheckoutParams): string {
     custom_str1: params.planTier,
     // A monthly subscription that runs until cancelled: PayFast charges the
     // card each month and sends an ITN for every payment.
-    subscription_type: '1',
-    recurring_amount: params.amountZar.toFixed(2),
-    frequency: '3',
-    cycles: '0',
+    ...(params.recurring === false ? {} : {
+      subscription_type: '1',
+      recurring_amount: params.amountZar.toFixed(2),
+      frequency: '3',
+      cycles: '0',
+    }),
   };
 
   const signature = sign(fields);

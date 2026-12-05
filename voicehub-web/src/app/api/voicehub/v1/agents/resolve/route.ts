@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isOpenNow } from '@/lib/businessHours';
 import { languageInstruction } from '@/lib/languages';
 import { db } from '@/lib/db';
+import { outOfCredit } from '@/lib/credit';
 import { verifyRuntimeSignature } from '@/lib/hmac';
 import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledgeGapToolDef } from '@/lib/toolSchema';
 import { AgentToolConfig } from '@/types/tool';
@@ -35,6 +36,11 @@ export async function GET(req: NextRequest) {
 
   if (!phoneNumber?.agent || !phoneNumber.agent.isActive) {
     return NextResponse.json({ error: 'No active agent for this number' }, { status: 404 });
+  }
+
+  // a pay-as-you-go workspace with no credit left doesn't take new calls until it tops up
+  if (await outOfCredit(phoneNumber.accountId)) {
+    return NextResponse.json({ error: 'Out of call credit' }, { status: 402 });
   }
 
   const agent = phoneNumber.agent;

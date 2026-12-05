@@ -6,6 +6,7 @@ import { verifyRuntimeSignature } from '@/lib/hmac';
 import { executeAgentTool } from '@/lib/toolDispatch';
 import { emitEvent } from '@/lib/webhooks';
 import { checkUsageWarning } from '@/lib/plan';
+import { chargeCall } from '@/lib/credit';
 
 /**
  * POST /api/voicehub/v1/calls/events
@@ -119,6 +120,7 @@ async function handleCallEnded(event: any) {
   if (!call) return;
   waitUntil(summariseCall(call.id));
   await checkUsageWarning(event.account_id);
+  await chargeCall(event.account_id, event.call_sid, Number(event.cost?.duration_minutes ?? 0));
   await emitEvent(event.account_id, 'call.ended', {
     call_sid: event.call_sid, agent_id: event.agent_id, escalated: Boolean(event.escalated),
     duration_minutes: event.cost?.duration_minutes ?? null, cost_zar: event.cost?.total_cost_zar ?? null,
