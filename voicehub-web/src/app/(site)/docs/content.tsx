@@ -289,11 +289,11 @@ X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret
     body: <>
       <p>New workspaces start on a free trial. Choose a plan under <i>Billing</i>; payment is a monthly PayFast subscription.</p>
       <ul>
-        <li><b>Starter</b> R499 a month, 300 call minutes.</li>
-        <li><b>Growth</b> R1,499 a month, 1,500 call minutes, adds WhatsApp.</li>
-        <li><b>Business</b> R4,999 a month, 6,000 call minutes.</li>
+        <li><b>Starter</b> R499 a month, 800 call minutes.</li>
+        <li><b>Growth</b> R1,499 a month, 2,500 call minutes, adds WhatsApp.</li>
+        <li><b>Business</b> R4,999 a month, 9,000 call minutes.</li>
         <li>Minutes past your allowance are R0.58 a minute.</li>
-        <li><b>Pay as you go</b> R1.79 a call minute, no monthly fee. Buy credit by card (R200, R500, R1,000 or R2,500); each answered call is deducted as it ends. Admins are alerted below R50, and at R0 calls aren’t answered until you top up. WhatsApp and web chat keep working.</li>
+        <li><b>Pay as you go</b> R0.69 a call minute, no monthly fee. Buy credit by card (R100, R250, R500 or R1,000); each answered call is deducted as it ends. Admins are alerted below R50, and at R0 calls aren’t answered until you top up. WhatsApp and web chat keep working.</li>
         <li><b>Custom</b> plans for call centres and high volumes: ask from <i>Billing</i>, we agree a rate, and you’re invoiced monthly for the minutes used, paid by EFT.</li>
       </ul>
       <p>Your plan activates as soon as PayFast confirms the payment, usually within a minute. Only an owner or admin can change the plan.</p>

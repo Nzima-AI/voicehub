@@ -33,7 +33,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div aria-hidden className="auth-flutes absolute inset-0 -z-10" />
         <div className="relative">
           <p className="inline-flex items-center gap-2.5 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-[13px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)]">
-            <span className="auth-pulse relative h-2 w-2 rounded-full bg-orange-500" />From R499 a month, 300 call minutes included
+            <span className="auth-pulse relative h-2 w-2 rounded-full bg-orange-500" />From R0.69 a call minute, no monthly fee
           </p>
           <h2 className="mt-5 max-w-lg text-[44px] font-normal leading-[1.04] tracking-[-0.04em]">
             One agent for your calls, WhatsApp and <span className="bg-[linear-gradient(100deg,#f7b27a,#f2924a_45%,#e0703a)] bg-clip-text text-transparent">web chat</span>.

@@ -184,7 +184,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { st
                 <input type="hidden" name="accountId" value={ws.accountId} />
                 <input type="hidden" name="plan" value="PAYG" />
                 <input type="hidden" name="amount" value={amount} />
-                <button type="submit" className={`${i === 1 ? 'btn-primary' : 'btn-ghost'} btn-sm`} disabled={!ready || !canPay}>Top up {money(amount)}</button>
+                <button type="submit" className={`${i === 2 ? 'btn-primary' : 'btn-ghost'} btn-sm`} disabled={!ready || !canPay}>Top up {money(amount)}</button>
               </form>
             ))}
           </div>

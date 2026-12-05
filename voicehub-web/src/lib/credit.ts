@@ -2,12 +2,14 @@ import { db } from './db';
 import { notifyTeam } from './notify';
 
 /**
- * Pay as you go: R1.79 a call minute (about US$0.10), in line with the
- * all-in cost of Vapi, Retell and Bland, with no monthly fee. Credit is
- * bought by card in these amounts and calls are deducted as they end.
+ * Pay as you go: R0.69 a call minute (about US$0.04), no monthly fee. A
+ * minute costs us about R0.45-0.50 (AI ~R0.27 from the runtime's cost
+ * tracker, Twilio's SA inbound $0.0107 ~R0.18), so the margin is thin on
+ * purpose: volume over margin. Credit is bought by card in these amounts
+ * and calls are deducted as they end.
  */
-export const PAYG_RATE_ZAR = 1.79;
-export const TOPUP_PACKS = [200, 500, 1000, 2500] as const;
+export const PAYG_RATE_ZAR = 0.69;
+export const TOPUP_PACKS = [100, 250, 500, 1000] as const;
 export const LOW_CREDIT_ZAR = 50;
 
 const cents = (n: number) => Math.round(n * 100) / 100;
