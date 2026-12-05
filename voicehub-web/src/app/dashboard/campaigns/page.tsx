@@ -1,61 +1,52 @@
 import Link from 'next/link';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { PhoneIncoming, PhoneOutgoing, Plus } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
-import { Plus } from '@phosphor-icons/react/dist/ssr';
+import { getWorkspace } from '@/lib/workspace';
+import LibraryCard from '@/components/insights/LibraryCard';
+import { CAMPAIGN_STATUS } from '@/lib/campaigns';
 
-export default async function CampaignsListPage() {
-  const session = await getServerSession(authOptions);
-  const accountId = (session as any).activeAccountId;
+export const dynamic = 'force-dynamic';
 
+export default async function CampaignsPage() {
+  const ws = await getWorkspace();
   const campaigns = await db.campaign.findMany({
-    where: { accountId },
-    include: { agent: true, _count: { select: { leads: true } } },
-    orderBy: { createdAt: 'desc' },
+    where: { accountId: ws.accountId },
+    include: { agent: { select: { name: true } }, callerNumber: { select: { e164: true } }, _count: { select: { leads: true, calls: true } } },
+    orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
   });
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="page-title">Outbound campaigns</h1>
-        <div className="flex gap-3">
-          <Link href="/dashboard/settings/apollo" className="btn-ghost !bg-white">
-            Apollo settings
-          </Link>
-          <Link href="/dashboard/campaigns/new" className="btn-accent"><Plus size={16} />
-            New campaign
-          </Link>
+      <div data-rise className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="page-title">Campaigns</h1>
+          <p className="page-lead">Outbound: your agent calls a list. Inbound: a promotion’s number, with every call and result counted.</p>
         </div>
+        {ws.can('AGENT_MANAGER') && <Link href="/dashboard/campaigns/new" className="btn-accent"><Plus size={16} />New campaign</Link>}
       </div>
 
-      <div className="space-y-3">
-        {campaigns.map((c) => (
-          <Link
-            key={c.id}
-            href={`/dashboard/campaigns/${c.id}`}
-            className="block panel p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="panel-title">{c.name}</span>
-                <span className="text-sm text-ink-muted ml-2">{c.agent.name} · {c._count.leads} leads</span>
-              </div>
-              <StatusBadge status={c.status} />
-            </div>
-          </Link>
-        ))}
-        {campaigns.length === 0 && <p className="text-ink-muted text-sm">No campaigns yet.</p>}
-      </div>
+      {campaigns.length ? (
+        <div className="vh-library">
+          {campaigns.map((c) => (
+            <LibraryCard
+              key={c.id}
+              icon={c.type === 'INBOUND' ? PhoneIncoming : PhoneOutgoing}
+              title={c.name}
+              kind={`${c.type === 'INBOUND' ? 'Inbound' : 'Outbound'} · ${c.agent.name}`}
+              description={c.type === 'INBOUND'
+                ? `${c._count.calls} call${c._count.calls === 1 ? '' : 's'} to ${c.callerNumber.e164}${c.endsAt ? ` · until ${c.endsAt.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' })}` : ''}`
+                : `${c._count.leads} lead${c._count.leads === 1 ? '' : 's'} · ${c._count.calls} call${c._count.calls === 1 ? '' : 's'} so far`}
+              href={`/dashboard/campaigns/${c.id}`}
+              highlight={c.status === 'RUNNING'}
+              pill={<span className="vh-bcard-pill">{CAMPAIGN_STATUS[c.status]}</span>}
+            />
+          ))}
+        </div>
+      ) : (
+        <div data-rise className="panel p-6 text-sm text-ink-soft">
+          No campaigns yet. Start one to call a list of leads, or give a radio ad, flyer or sale its own number.
+        </div>
+      )}
     </div>
   );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    DRAFT: 'bg-slate-100 text-ink-muted',
-    RUNNING: 'bg-green-100 text-green-700',
-    PAUSED: 'bg-amber-100 text-amber-700',
-    COMPLETED: 'bg-blue-100 text-blue-700',
-  };
-  return <span className={`text-xs px-2 py-1 rounded-full ${styles[status] ?? ''}`}>{status}</span>;
 }

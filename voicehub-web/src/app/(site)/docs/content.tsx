@@ -150,17 +150,31 @@ export const ARTICLES: Article[] = [
     </>,
   },
   {
-    slug: 'campaigns', group: 'Working with customers', title: 'Outbound campaigns',
-    summary: 'Call a list of leads with an agent, inside calling hours.',
+    slug: 'campaigns', group: 'Working with customers', title: 'Campaigns',
+    summary: 'Call a list of leads, or give a promotion its own number and measure it.',
     body: <>
-      <p>A campaign has an agent call a list of leads from one of your numbers.</p>
+      <p>A campaign is either <b>outbound</b>, where an agent calls a list of people, or <b>inbound</b>, where a promotion (a radio ad, flyer or sale) gets a number and every call to it is counted.</p>
+      <h2>What both kinds have</h2>
       <ul>
-        <li><b>Leads</b> come from Apollo. Each workspace adds its own Apollo API key under <i>Apollo</i>; it is stored encrypted (AES-256-GCM).</li>
-        <li><b>Calling hours</b> default to 09:00 to 17:00 South African time. No new calls start outside them.</li>
-        <li><b>Pace:</b> up to two calls at once by default. Unanswered calls are retried up to three times, an hour apart.</li>
-        <li><b>Do not contact:</b> numbers on your list are skipped, and an agent can add a number with <code>mark_do_not_contact</code>.</li>
+        <li><b>Script and greeting:</b> extra instructions and an opening line just for these calls, on top of the agent’s own.</li>
+        <li><b>Outcomes:</b> after each conversation the AI picks one of your outcomes (by default Interested, Call back, Not interested, Wrong number) with a one-line note. The first outcome is the campaign’s goal, and the results show its count and cost per result.</li>
+        <li><b>Results:</b> calls, people reached, outcomes, leads captured, minutes and cost, on the campaign’s page.</li>
       </ul>
-      <Note>When you create a campaign you confirm you may contact these people. That record helps, but it doesn’t replace checking your outreach against POPIA with your legal advisor.</Note>
+      <h2>Outbound</h2>
+      <ul>
+        <li><b>Leads:</b> paste a list or upload a CSV (a header row with name, phone, company, or just name and number per line). South African numbers in any format. Extra columns are kept. Or find leads in Apollo, with your own Apollo key under <i>Apollo</i>, stored encrypted.</li>
+        <li><b>Personal calls:</b> use <code>{'{{first_name}}'}</code>, <code>{'{{name}}'}</code>, <code>{'{{company}}'}</code>, <code>{'{{title}}'}</code> or any column of your list in the greeting, script and voicemail.</li>
+        <li><b>Voicemail:</b> answering machines are detected. With a voicemail message, it’s left after the beep in a South African voice; without one the call ends. Either way the lead can be tried again.</li>
+        <li><b>When and how often:</b> choose calling days and hours (South African time), how many calls at once, how many attempts per lead and how long between them. A campaign finishes by itself when everyone has been reached or tried.</li>
+        <li><b>Do not contact:</b> numbers on your list are skipped, and an agent can add a number with <code>mark_do_not_contact</code>.</li>
+        <li>Outbound campaigns are on the Business plan and custom plans.</li>
+      </ul>
+      <h2>Inbound</h2>
+      <ul>
+        <li>Choose the number, the agent and optional start and end times. While it runs, calls to that number get the campaign’s agent, greeting and script; outside those times the number goes back to its usual agent.</li>
+        <li>One inbound campaign runs on a number at a time. Inbound campaigns work on every plan.</li>
+      </ul>
+      <Note>When you create an outbound campaign you confirm you may contact these people. That record helps, but it doesn’t replace checking your outreach against POPIA with your legal advisor.</Note>
     </>,
   },
   {

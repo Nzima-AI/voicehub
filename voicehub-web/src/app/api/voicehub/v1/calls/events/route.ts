@@ -7,6 +7,7 @@ import { executeAgentTool } from '@/lib/toolDispatch';
 import { emitEvent } from '@/lib/webhooks';
 import { checkUsageWarning } from '@/lib/plan';
 import { chargeCall } from '@/lib/credit';
+import { classifyCampaignCall } from '@/lib/campaigns';
 
 /**
  * POST /api/voicehub/v1/calls/events
@@ -99,8 +100,12 @@ async function handleStatusCallback(event: any) {
   // signal the dialer gets. Anything that DID connect is left alone here;
   // call_ended will mark it COMPLETED with the real transcript/cost.
   if (event.campaign_lead_id) {
+    // the runtime reports an answering machine before Twilio's own status:
+    // "voicemail-left" when the campaign's message was played, "machine" when it hung up
     const terminalStatus =
-      event.call_status === 'no-answer' || event.call_status === 'busy'
+      event.call_status === 'voicemail-left'
+        ? 'VOICEMAIL'
+        : event.call_status === 'no-answer' || event.call_status === 'busy' || event.call_status === 'machine'
         ? 'NO_ANSWER'
         : event.call_status === 'failed' || event.call_status === 'canceled'
         ? 'FAILED'
@@ -118,7 +123,7 @@ async function handleStatusCallback(event: any) {
 async function handleCallEnded(event: any) {
   const call = await recordCallEnded(event);
   if (!call) return;
-  waitUntil(summariseCall(call.id));
+  waitUntil(summariseCall(call.id).then(() => call.campaignId ? classifyCampaignCall(call.id) : undefined));
   await checkUsageWarning(event.account_id);
   await chargeCall(event.account_id, event.call_sid, Number(event.cost?.duration_minutes ?? 0));
   await emitEvent(event.account_id, 'call.ended', {
@@ -131,18 +136,27 @@ async function recordCallEnded(event: any) {
   const { call_sid, account_id, agent_id, transcript, escalated, cost } = event;
   if (!account_id || !agent_id) return null; // agent resolution failed upstream — nothing to attach this to
 
+  // the campaign comes from the agent lookup (inbound promotions) or from the lead being called
+  const campaignId: string | null = event.campaign_id
+    ?? (event.campaign_lead_id ? (await db.campaignLead.findUnique({ where: { id: event.campaign_lead_id }, select: { campaignId: true } }))?.campaignId ?? null : null);
   const call = await db.call.upsert({
     where: { callSid: call_sid },
     create: {
       callSid: call_sid,
       accountId: account_id,
       agentId: agent_id,
+      campaignId,
+      fromNumber: event.from_number ?? null,
+      toNumber: event.to_number ?? null,
       durationMin: cost?.duration_minutes ?? null,
       escalated: Boolean(escalated),
       costBreakdown: cost ?? undefined,
     },
     update: {
       durationMin: cost?.duration_minutes ?? undefined,
+      campaignId: campaignId ?? undefined,
+      fromNumber: event.from_number ?? undefined,
+      toNumber: event.to_number ?? undefined,
       escalated: Boolean(escalated),
       costBreakdown: cost ?? undefined,
     },

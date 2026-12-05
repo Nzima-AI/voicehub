@@ -53,16 +53,18 @@ async function controlPlaneRequest(path, { method = 'GET', body } = {}) {
  * hours obviously shouldn't tell the lead "we're closed", the business is
  * the one calling.
  */
-const agentConfigCache = new Map(); // "phoneNumber:direction" -> { config, expiresAt }
+const agentConfigCache = new Map(); // "phoneNumber:direction:lead" -> { config, expiresAt }
 const AGENT_CACHE_TTL_MS = 30_000;
 
-async function getAgentConfigForNumber(twilioNumber, direction = 'inbound') {
-  const cacheKey = `${twilioNumber}:${direction}`;
+async function getAgentConfigForNumber(twilioNumber, direction = 'inbound', campaignLeadId = null) {
+  // an outbound campaign call is personalised to its lead, so each lead is its own entry
+  const cacheKey = `${twilioNumber}:${direction}:${campaignLeadId || ''}`;
   const cached = agentConfigCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.config;
 
+  const lead = campaignLeadId ? `&campaign_lead_id=${encodeURIComponent(campaignLeadId)}` : '';
   const agentConfig = await controlPlaneRequest(
-    `/agents/resolve?number=${encodeURIComponent(twilioNumber)}&direction=${encodeURIComponent(direction)}`
+    `/agents/resolve?number=${encodeURIComponent(twilioNumber)}&direction=${encodeURIComponent(direction)}${lead}`
   );
   agentConfigCache.set(cacheKey, { config: agentConfig, expiresAt: Date.now() + AGENT_CACHE_TTL_MS });
   return agentConfig;

@@ -3,6 +3,7 @@ import { isOpenNow } from '@/lib/businessHours';
 import { languageInstruction } from '@/lib/languages';
 import { db } from '@/lib/db';
 import { outOfCredit } from '@/lib/credit';
+import { activeInboundCampaign, campaignPrompt, fillTemplate, leadVars } from '@/lib/campaigns';
 import { verifyRuntimeSignature } from '@/lib/hmac';
 import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledgeGapToolDef } from '@/lib/toolSchema';
 import { AgentToolConfig } from '@/types/tool';
@@ -43,7 +44,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Out of call credit' }, { status: 402 });
   }
 
-  const agent = phoneNumber.agent;
+  // A campaign can take over the call: an outbound one for the lead being
+  // called (personalised to them), or an inbound promotion running on this number.
+  const leadId = req.nextUrl.searchParams.get('campaign_lead_id');
+  const lead = leadId && direction === 'outbound'
+    ? await db.campaignLead.findFirst({ where: { id: leadId, campaign: { accountId: phoneNumber.accountId } }, include: { campaign: true } })
+    : null;
+  const campaign = lead?.campaign ?? (direction === 'inbound' ? await activeInboundCampaign(phoneNumber.id) : null);
+  const vars = leadVars(lead);
+  const campaignAgent = campaign && campaign.agentId !== phoneNumber.agent.id
+    ? await db.agent.findFirst({ where: { id: campaign.agentId, accountId: phoneNumber.accountId, isActive: true }, include: { knowledgeBase: true } })
+    : null;
+  const agent = campaignAgent ?? phoneNumber.agent;
 
   // The LLM only ever sees the OpenAI-shaped function defs — handler
   // routing info (webhook URLs, static responses, builtin names) stays
@@ -64,7 +76,7 @@ export async function GET(req: NextRequest) {
   // call happening outside business hours is still the business calling
   // the lead — telling them "we're closed" would be nonsensical there, so
   // this deliberately never runs for direction=outbound.
-  let firstMessage = agent.firstMessage;
+  let firstMessage = campaign?.firstMessage?.trim() ? fillTemplate(campaign.firstMessage, vars) : agent.firstMessage;
   let escalation = agent.escalation as Record<string, unknown>;
   if (direction === 'inbound' && agent.businessHoursEnabled) {
     const account = await db.account.findUnique({ where: { id: phoneNumber.accountId }, select: { holidays: true } });
@@ -79,7 +91,8 @@ export async function GET(req: NextRequest) {
     account_id: phoneNumber.accountId,
     agent_id: agent.id,
     agent_name: agent.name,
-    system_prompt: agent.systemPrompt + languageInstruction(agent.language, false, 'voice'),
+    system_prompt: agent.systemPrompt + (campaign ? campaignPrompt(campaign, vars) : '') + languageInstruction(agent.language, false, 'voice'),
+    campaign_id: campaign?.id ?? null,
     first_message: firstMessage,
     llm: { provider: agent.llmProvider, model: agent.llmModel },
     tts: { provider: agent.ttsProvider, voice_id: agent.ttsVoiceId },

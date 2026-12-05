@@ -72,12 +72,17 @@ class CallSession {
     const toNumber = startPayload.customParameters?.to || startPayload.customParameters?.To;
     const direction = startPayload.customParameters?.direction || 'inbound';
     this.campaignLeadId = startPayload.customParameters?.campaign_lead_id || null;
+    // who placed the call and who received it, for the call record: on an
+    // outbound call the business number dials the lead ("from" is the lead there)
+    const otherParty = startPayload.customParameters?.from || startPayload.customParameters?.From || null;
+    this.fromNumber = direction === 'outbound' ? toNumber : otherParty;
+    this.toNumber = direction === 'outbound' ? otherParty : toNumber;
 
     logger.info({ callSid: this.callSid, toNumber, direction }, 'Call started — resolving agent config');
     this.costTracker = new CallCostTracker(this.callSid);
 
     try {
-      this.agentConfig = await controlPlaneClient.getAgentConfigForNumber(toNumber, direction);
+      this.agentConfig = await controlPlaneClient.getAgentConfigForNumber(toNumber, direction, this.campaignLeadId);
     } catch (err) {
       logger.error({ err }, 'Could not resolve agent config — aborting call gracefully');
       return this.hangUp();
@@ -291,6 +296,9 @@ class CallSession {
       account_id: this.agentConfig?.account_id,
       agent_id: this.agentConfig?.agent_id,
       campaign_lead_id: this.campaignLeadId || undefined,
+      campaign_id: this.agentConfig?.campaign_id || undefined,
+      from_number: this.fromNumber || undefined,
+      to_number: this.toNumber || undefined,
       transcript: this.transcript,
       escalated: this.escalated,
       cost,

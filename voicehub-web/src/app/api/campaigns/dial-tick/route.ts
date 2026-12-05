@@ -4,10 +4,9 @@ import { db } from '@/lib/db';
 import { placeOutboundCall } from '@/lib/twilioOutbound';
 import { isConfigured } from '@/lib/integrations';
 import { featureAllowed } from '@/lib/plan';
+import { fillTemplate, isCallingDay, leadVars } from '@/lib/campaigns';
 
 const STALE_CALLING_MS = 3 * 60 * 1000; // a call stuck "CALLING" this long with no webhook update is treated as abandoned
-const RETRY_COOLDOWN_MS = 60 * 60 * 1000; // wait an hour before retrying a no-answer
-const MAX_ATTEMPTS = 3;
 
 /**
  * Hit every 5 minutes by the GitHub Actions schedule in
@@ -34,8 +33,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, housekeeping, skipped: 'Twilio or the voice runtime is not configured yet' });
   }
 
+  // inbound promotions past their end date are finished; the number goes back to its own agent
+  await db.campaign.updateMany({ where: { type: 'INBOUND', status: 'RUNNING', endsAt: { lte: new Date() } }, data: { status: 'COMPLETED' } });
+
   const campaigns = await db.campaign.findMany({
-    where: { status: 'RUNNING' },
+    where: { status: 'RUNNING', type: 'OUTBOUND' },
     include: { callerNumber: true },
   });
 
@@ -46,7 +48,7 @@ export async function GET(req: NextRequest) {
       results.push({ campaignId: campaign.id, skipped: 'plan does not include campaigns' });
       continue;
     }
-    if (!isWithinCallWindow(campaign.callWindowStart, campaign.callWindowEnd)) {
+    if (!isCallingDay(campaign.callDays) || !isWithinCallWindow(campaign.callWindowStart, campaign.callWindowEnd)) {
       results.push({ campaignId: campaign.id, skipped: 'outside calling hours' });
       continue;
     }
@@ -82,8 +84,8 @@ export async function GET(req: NextRequest) {
           { status: 'PENDING' },
           {
             status: 'NO_ANSWER',
-            attempts: { lt: MAX_ATTEMPTS },
-            lastAttemptAt: { lt: new Date(Date.now() - RETRY_COOLDOWN_MS) },
+            attempts: { lt: campaign.maxAttempts },
+            lastAttemptAt: { lt: new Date(Date.now() - campaign.retryHours * 60 * 60 * 1000) },
           },
         ],
       },
@@ -92,6 +94,16 @@ export async function GET(req: NextRequest) {
     });
 
     const toDial = candidates.filter((c) => !dncPhones.has(c.phone)).slice(0, availableSlots);
+
+    // nobody left to call or retry and nothing in flight: the campaign is done
+    if (!candidates.length && !inFlight) {
+      const retryLater = await db.campaignLead.count({ where: { campaignId: campaign.id, status: 'NO_ANSWER', attempts: { lt: campaign.maxAttempts } } });
+      if (!retryLater) {
+        await db.campaign.update({ where: { id: campaign.id }, data: { status: 'COMPLETED' } });
+        results.push({ campaignId: campaign.id, completed: true });
+        continue;
+      }
+    }
 
     // Anything left over that IS on the DNC list gets marked so it stops
     // showing as biddable in the leads table instead of silently skipping forever.
@@ -116,6 +128,7 @@ export async function GET(req: NextRequest) {
           fromNumber: campaign.callerNumber.e164,
           campaignLeadId: lead.id,
           agentId: campaign.agentId,
+          voicemailMessage: campaign.voicemailMessage?.trim() ? fillTemplate(campaign.voicemailMessage, leadVars(lead)) : null,
         });
         await db.campaignLead.update({ where: { id: lead.id }, data: { callSid } });
         dialed++;

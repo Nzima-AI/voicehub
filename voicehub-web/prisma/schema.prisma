@@ -76,6 +76,12 @@ enum CampaignLeadStatus {
   NO_ANSWER
   FAILED
   DO_NOT_CONTACT
+  VOICEMAIL // an answering machine took the call and the campaign's message was left
+}
+
+enum CampaignType {
+  OUTBOUND // VoiceHub calls a list of leads
+  INBOUND // a promotion's number: calls to it get the campaign's agent and script, and are counted
 }
 
 /// Sliding-window rate limiting for public, unauthenticated-by-design
@@ -271,27 +277,32 @@ model KnowledgeChunk {
 }
 
 model Call {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   accountId        String
-  account          Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account          Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
   agentId          String
-  agent            Agent    @relation(fields: [agentId], references: [id])
-  callSid          String   @unique
+  agent            Agent     @relation(fields: [agentId], references: [id])
+  callSid          String    @unique
   fromNumber       String?
   toNumber         String?
   durationMin      Float?
-  escalated        Boolean  @default(false)
+  escalated        Boolean   @default(false)
   costBreakdown    Json? // { provider_cost_zar, platform_fee_zar, total_cost_zar, breakdown_zar }
   recordingSid     String? // Twilio recording, when the agent records calls
   recordingSeconds Int?
-  summary          String?  @db.Text
-  isSample         Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
-  createdAt        DateTime @default(now())
+  summary          String?   @db.Text
+  isSample         Boolean   @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
+  createdAt        DateTime  @default(now())
+  campaignId       String? // the inbound or outbound campaign this call belonged to
+  campaign         Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  outcome          String? // picked from the campaign's outcomes after the call
+  outcomeNote      String?   @db.Text
 
   transcript Transcript?
   lead       Lead?
 
   @@index([accountId, createdAt])
+  @@index([campaignId])
 }
 
 model Transcript {
@@ -572,7 +583,19 @@ model Campaign {
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 
+  type             CampaignType @default(OUTBOUND)
+  script           String?      @db.Text // extra instructions for the agent on these calls; {{first_name}} etc. are filled per lead
+  firstMessage     String? // replaces the agent's greeting on these calls
+  voicemailMessage String? // left on answering machines; blank hangs up instead
+  outcomes         String[]     @default(["Interested", "Call back", "Not interested", "Wrong number"])
+  maxAttempts      Int          @default(3)
+  retryHours       Int          @default(4)
+  callDays         Int[]        @default([1, 2, 3, 4, 5]) // ISO weekdays, 1 = Monday
+  startsAt         DateTime? // inbound: when the number starts answering as this campaign
+  endsAt           DateTime? // inbound: when it goes back to its usual agent
+
   leads CampaignLead[]
+  calls Call[]
 }
 
 /// One row per lead in a campaign. `apolloPersonId` links back to the
@@ -593,6 +616,9 @@ model CampaignLead {
   attempts       Int                @default(0)
   lastAttemptAt  DateTime?
   callSid        String? // set once a call is actually placed, links to Call.callSid
+  fields         Json? // extra columns from an imported list, usable as {{column}} in the script
+  outcome        String? // the campaign outcome the AI picked from the call
+  outcomeNote    String?            @db.Text
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
