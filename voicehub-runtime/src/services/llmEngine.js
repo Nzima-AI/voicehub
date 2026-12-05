@@ -22,6 +22,9 @@ function resolvePrimary(llm = {}) {
     model: key === requested && llm.model ? llm.model : provider.defaultModel(),
   };
 }
+// Spoken answers: brief and plain. Long replies cost more and callers interrupt them anyway.
+const VOICE_STYLE = '\n\nThis is a phone call. Keep each reply to one or two short sentences, ask one question at a time, and never read out lists, links or formatting.';
+
 // A model that keeps calling tools without ever answering would otherwise
 // loop forever while the caller sits in silence.
 const MAX_TOOL_ROUNDS = 4;
@@ -47,15 +50,32 @@ class ConversationSession {
     this.messages = [
       {
         role: 'system',
-        content: knowledgeBaseContext
+        content: (knowledgeBaseContext
           ? `${systemPrompt}\n\nReference knowledge (use only if relevant, never invent facts not here):\n${knowledgeBaseContext}`
-          : systemPrompt,
+          : systemPrompt) + VOICE_STYLE,
       },
     ];
   }
 
   addUserTurn(text) {
     this.messages.push({ role: 'user', content: text });
+    this.trimHistory();
+  }
+
+  /**
+   * Keeps the instructions plus roughly the last `historyMessages` messages,
+   * cutting only at a caller turn so a tool call is never separated from its
+   * result (providers reject that).
+   */
+  trimHistory() {
+    const keep = config.llm.historyMessages;
+    if (this.messages.length - 1 <= keep) return;
+    const start = this.messages.length - keep;
+    let cut = -1;
+    for (let i = start; i < this.messages.length; i++) {
+      if (this.messages[i].role === 'user') { cut = i; break; }
+    }
+    if (cut > 1) this.messages.splice(1, cut - 1);
   }
 
   /**
@@ -125,6 +145,7 @@ class ConversationSession {
         tool_choice: this.tools.length ? 'auto' : undefined,
         stream: true,
         temperature: 0.4,
+        max_tokens: config.llm.maxReplyTokens,
       }),
       signal: AbortSignal.timeout(15000),
     });

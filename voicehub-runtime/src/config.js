@@ -25,7 +25,12 @@ module.exports = {
   deepgram: {
     apiKey: required('DEEPGRAM_API_KEY'),
     model: process.env.DEEPGRAM_MODEL || 'nova-2',
+    // Aura voice for text-to-speech when TTS_PROVIDER is deepgram (the default)
+    ttsModel: process.env.DEEPGRAM_TTS_MODEL || 'aura-2-thalia-en',
   },
+
+  // deepgram: Aura on the same key as speech-to-text, no monthly plan; cartesia: Sonic
+  ttsProvider: process.env.TTS_PROVIDER === 'cartesia' ? 'cartesia' : 'deepgram',
 
   llm: {
     provider: process.env.LLM_PROVIDER || 'groq',
@@ -36,10 +41,21 @@ module.exports = {
     fallbackBaseUrl: process.env.LLM_FALLBACK_BASE_URL,
     fallbackApiKey: process.env.LLM_FALLBACK_API_KEY,
     fallbackModel: process.env.LLM_FALLBACK_MODEL,
+    // Spoken replies are short; the cap keeps a rambling answer from running up AI and voice costs.
+    maxReplyTokens: Number(process.env.LLM_MAX_REPLY_TOKENS || 200),
+    // Messages kept besides the instructions; older turns are dropped so every turn doesn't resend the whole call.
+    historyMessages: Number(process.env.LLM_HISTORY_MESSAGES || 16),
+  },
+
+  call: {
+    // dead air: ask once after this long, then say goodbye and hang up after the second limit
+    silencePromptMs: Number(process.env.CALL_SILENCE_PROMPT_SECONDS || 20) * 1000,
+    silenceHangupMs: Number(process.env.CALL_SILENCE_HANGUP_SECONDS || 35) * 1000,
+    maxMinutes: Number(process.env.CALL_MAX_MINUTES || 15),
   },
 
   cartesia: {
-    apiKey: required('CARTESIA_API_KEY'),
+    apiKey: process.env.TTS_PROVIDER === 'cartesia' ? required('CARTESIA_API_KEY') : process.env.CARTESIA_API_KEY,
     model: process.env.CARTESIA_MODEL || 'sonic-3',
     defaultVoiceId: process.env.CARTESIA_DEFAULT_VOICE_ID,
   },

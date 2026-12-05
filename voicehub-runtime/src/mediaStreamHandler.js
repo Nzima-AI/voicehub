@@ -1,9 +1,11 @@
 const twilio = require('twilio');
 const config = require('./config');
 const logger = require('./lib/logger');
+const metrics = require('./lib/metrics');
 const { openSttStream } = require('./services/deepgramStt');
 const { ConversationSession } = require('./services/llmEngine');
-const { openTtsSession } = require('./services/cartesiaTts');
+const cartesiaTts = require('./services/cartesiaTts');
+const deepgramTts = require('./services/deepgramTts');
 const { CallCostTracker } = require('./services/costTracker');
 const controlPlaneClient = require('./services/controlPlaneClient');
 
@@ -98,7 +100,9 @@ class CallSession {
       llm: this.agentConfig.llm,
     });
 
-    this.tts = openTtsSession({
+    // Deepgram's voices by default (same key as speech-to-text, no monthly plan); Cartesia when chosen and keyed
+    const ttsModule = config.ttsProvider === 'cartesia' && config.cartesia.apiKey ? cartesiaTts : deepgramTts;
+    this.tts = ttsModule.openTtsSession({
       voiceId: this.agentConfig.tts?.voice_id,
       onAudioFrames: (frames, contextId) => this.sendAudioFrames(frames, contextId),
       onSpeakStart: (contextId) => { this.currentSpeechContextId = contextId; this.isBotSpeaking = true; },
@@ -107,8 +111,9 @@ class CallSession {
     });
 
     this.stt = openSttStream({
-      onUtteranceStart: () => this.handleBargeIn(),
+      onUtteranceStart: () => { this.lastCallerAt = Date.now(); this.handleBargeIn(); },
       onFinal: (text) => {
+        this.lastCallerAt = Date.now();
         this.turnQueue = this.turnQueue
           .then(() => this.handleUserUtterance(text))
           .catch((err) => logger.error({ err, callSid: this.callSid }, 'Turn failed'));
@@ -116,9 +121,51 @@ class CallSession {
       onError: (err) => logger.error({ err }, 'STT error'),
     });
 
+    this.startCallLimits();
     if (this.agentConfig.first_message) {
       await this.speak(this.agentConfig.first_message);
     }
+  }
+
+  /**
+   * Every second of a call costs speech-to-text, so dead air and endless
+   * calls are cut short: after a stretch of silence the agent asks once if
+   * the caller is still there, then says goodbye and hangs up; and a call
+   * ends politely at the maximum length.
+   */
+  startCallLimits() {
+    this.lastCallerAt = Date.now();
+    const { silencePromptMs, silenceHangupMs, maxMinutes } = config.call;
+    const startedAt = Date.now();
+    let prompted = false;
+    this.limitTimer = setInterval(() => {
+      if (this.ended || this.escalated || this.closing) return;
+      const now = Date.now();
+      if (maxMinutes > 0 && now - startedAt > maxMinutes * 60_000) {
+        return this.endCall('We’ve reached the time limit for this call. Thank you for calling, goodbye.', 'max_duration');
+      }
+      if (this.isBotSpeaking || now < this.botAudioUntil) return;
+      const quietFor = now - Math.max(this.lastCallerAt, this.botAudioUntil || 0);
+      if (quietFor > silenceHangupMs && prompted) {
+        return this.endCall('It sounds like we’ve lost you. Please call again any time, goodbye.', 'silence');
+      }
+      if (quietFor > silencePromptMs && !prompted) {
+        prompted = true;
+        this.speak('Are you still there?');
+      }
+      if (now - this.lastCallerAt < silencePromptMs) prompted = false;
+    }, 2000);
+  }
+
+  /** Says a last line, waits for it to finish playing, then hangs up. */
+  async endCall(line, reason) {
+    if (this.closing) return;
+    this.closing = true;
+    logger.info({ callSid: this.callSid, reason }, 'Ending call');
+    metrics.incCounter('voicehub_calls_ended_by_limit_total', { reason });
+    await this.speak(line);
+    const wait = Math.max(0, (this.botAudioUntil || 0) - Date.now()) + 500;
+    setTimeout(() => this.hangUp(), wait);
   }
 
   /** Caller started talking while the bot was mid-sentence — stop immediately. */
@@ -127,6 +174,7 @@ class CallSession {
     this.turnId++;
     logger.debug({ callSid: this.callSid }, 'Barge-in detected — clearing playback');
     this.twilioWs.send(JSON.stringify({ event: 'clear', streamSid: this.streamSid }));
+    this.botAudioUntil = Date.now();
     this.tts?.cancel(this.currentSpeechContextId);
     this.isBotSpeaking = false;
   }
@@ -188,6 +236,8 @@ class CallSession {
 
   sendAudioFrames(frames) {
     if (this.twilioWs.readyState !== 1 /* OPEN */) return;
+    // each frame is 20ms of audio: track when the caller will have heard it all
+    this.botAudioUntil = Math.max(Date.now(), this.botAudioUntil || 0) + frames.length * 20;
     for (const payload of frames) {
       this.twilioWs.send(JSON.stringify({
         event: 'media',
@@ -282,6 +332,7 @@ class CallSession {
   async onStop() {
     if (this.ended) return;
     this.ended = true;
+    clearInterval(this.limitTimer);
     logger.info({ callSid: this.callSid }, 'Call ended');
     this.stt?.close();
     this.tts?.close();
