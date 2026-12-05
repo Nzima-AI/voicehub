@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Plus } from '@phosphor-icons/react/dist/ssr';
 
 export default async function KnowledgeBasesPage() {
   const session = await getServerSession(authOptions);
@@ -17,8 +18,8 @@ export default async function KnowledgeBasesPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="page-title">Knowledge bases</h1>
-        <Link href="/dashboard/knowledge-bases/new" className="bg-orange-500 text-white rounded-md px-4 py-2 text-sm font-medium">
-          + New knowledge base
+        <Link href="/dashboard/knowledge-bases/new" className="btn-accent"><Plus size={16} />
+          New knowledge base
         </Link>
       </div>
       <p className="text-sm text-ink-muted mb-6">

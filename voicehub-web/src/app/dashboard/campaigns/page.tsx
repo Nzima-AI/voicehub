@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Plus } from '@phosphor-icons/react/dist/ssr';
 
 export default async function CampaignsListPage() {
   const session = await getServerSession(authOptions);
@@ -18,11 +19,11 @@ export default async function CampaignsListPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="page-title">Outbound campaigns</h1>
         <div className="flex gap-3">
-          <Link href="/dashboard/settings/apollo" className="text-sm text-teal-700 font-medium self-center">
+          <Link href="/dashboard/settings/apollo" className="btn-ghost !bg-white">
             Apollo settings
           </Link>
-          <Link href="/dashboard/campaigns/new" className="bg-orange-500 text-white rounded-md px-4 py-2 text-sm font-medium">
-            + New campaign
+          <Link href="/dashboard/campaigns/new" className="btn-accent"><Plus size={16} />
+            New campaign
           </Link>
         </div>
       </div>

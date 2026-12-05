@@ -227,7 +227,7 @@ export default function CampaignLeadPicker({
 
         <button
           type="submit" disabled={selectedLeads.length === 0}
-          className="bg-orange-500 text-white rounded-md px-5 py-2 font-medium disabled:opacity-50"
+          className="btn-accent disabled:opacity-50"
         >
           Create campaign (draft)
         </button>

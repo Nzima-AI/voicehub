@@ -92,7 +92,7 @@ export default function NumberBuyer({ agents }: { agents: AgentOption[] }) {
               <span className="text-ink-muted">{n.locality ?? n.friendlyName}</span>
               <button
                 type="button" onClick={() => buy(n.phoneNumber)} disabled={purchasing === n.phoneNumber}
-                className="bg-orange-500 text-white text-xs rounded-md px-3 py-1 disabled:opacity-50"
+                className="btn-accent btn-sm disabled:opacity-50"
               >
                 {purchasing === n.phoneNumber ? 'Buying...' : 'Buy'}
               </button>
