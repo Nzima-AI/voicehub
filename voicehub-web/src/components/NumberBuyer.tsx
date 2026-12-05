@@ -76,7 +76,7 @@ export default function NumberBuyer({ agents }: { agents: AgentOption[] }) {
         </select>
         <button
           type="button" onClick={search} disabled={loading}
-          className="btn-primary disabled:opacity-50"
+          className="btn-primary vh-field-btn disabled:opacity-50"
         >
           {loading ? 'Searching...' : 'Search'}
         </button>
