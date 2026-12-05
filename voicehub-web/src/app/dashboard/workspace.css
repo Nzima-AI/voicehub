@@ -1040,7 +1040,7 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 
 /* ---------- History list as day-grouped cards (Chat Results style) ---------- */
 .vh-history .vh-desk-items {
-  display: grid; align-content: start; gap: 8px; margin: 0 10px 10px; padding: 6px 10px 12px; border-top: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; margin: 0 10px 10px; padding: 6px 10px 12px; border-top: 0;
   border-radius: 28px;
   background:
     radial-gradient(120% 60% at 100% 0%, rgba(242, 146, 74, .07), transparent 60%),
@@ -1056,6 +1056,8 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
   transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease, background-color .2s ease;
 }
 .vh-history .vh-desk-row + .vh-desk-row { margin-top: 0; }
+.vh-history .vh-desk-row, .vh-history .vh-desk-row > .min-w-0 { min-width: 0; max-width: 100%; }
+.vh-history .vh-history-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vh-history .vh-desk-row:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 16px 30px -22px rgba(11, 59, 60, .55); }
 .vh-history .vh-desk-row[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 2px var(--ws-dark), 0 16px 30px -22px rgba(11, 59, 60, .55); }
 .vh-history .vh-desk-row .vh-initials { width: 44px; height: 44px; flex: none; font-size: .74rem; background: var(--ws-canvas); }
