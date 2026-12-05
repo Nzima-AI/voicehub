@@ -610,6 +610,32 @@
 
   /* the hero's words sit on the same middle line as the call card beside them */
   @media (min-width: 1024px) { .hero--split .hero__text { align-self: center; } }
+
+  /* ---------- the dashboard's touch: round chips, round arrows, hatched fills, light numbers ---------- */
+  .vh-ic, .vh-ic--sm, .vh-chan .vh-ic, .vh-plan__chan .vh-ic--sm, .vh-pipe__step .vh-ic, .vh-facts-rows .vh-ic--sm, .vh-photo-note__ic { border-radius: 50%; }
+  .vh-go {
+    position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: background-color .25s ease, box-shadow .25s ease;
+  }
+  .vh-go::before {
+    content: ""; width: 18px; height: 18px; background: #eef4f2; transition: transform .3s cubic-bezier(.2,.8,.2,1), background-color .25s ease;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .vh-go:hover, :is(.biz-card, .vh-chan):hover .vh-go { background: #f2924a; box-shadow: none; }
+  .vh-go:hover::before, :is(.biz-card, .vh-chan):hover .vh-go::before { background: #061a1b; transform: rotate(45deg); }
+  .vh-chan__top { justify-content: flex-start; gap: 12px; }
+  .vh-chan__top .vh-go { margin-left: auto; }
+  .biz-card__body { position: relative; }
+  .biz-card__body .vh-go { position: absolute; top: 18px; right: 14px; }
+  .biz-card__body h3 { padding-right: 52px; }
+  /* the minute meters fill with the dashboard's hatched accent */
+  .vh-meter__track { height: 10px; background: rgba(255,255,255,.06); }
+  .vh-meter__track i { background: repeating-linear-gradient(135deg, #f2924a 0 2px, rgba(242,146,74,.28) 2px 6px); box-shadow: inset 0 0 0 1px rgba(242,146,74,.5); }
+  /* big numbers, light */
+  .vh-price__num { font-weight: 300; }
+  /* FAQ numbers as round markers */
+  .vh-faq-n { display: grid; place-items: center; width: 34px; height: 34px; margin-top: -5px; padding: 0; border-radius: 50%; color: #f7b27a; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 </style>
 </head>
 <body>
@@ -898,13 +924,13 @@
       </div>
       <div class="vh-chans">
         <article class="vh-chan">
-          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/twilio.svg)"></span><span class="vh-chan__live"><i></i>On a call · <span data-vh-timer2>00:48</span></span></div>
+          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/twilio.svg)"></span><span class="vh-chan__live"><i></i>On a call · <span data-vh-timer2>00:48</span></span><a class="vh-go" href="#pricing" aria-label="See which plans include this channel"></a></div>
           <h3>Calls on a Twilio number</h3>
           <p>Callers reach the agent on a South African number, any hour of the day.</p>
           <div class="vh-chan__demo vh-chan__demo--call" aria-hidden="true"><div class="vh-chan__label"><span>Front desk agent</span><span>Speaking</span></div><div class="vh-fwave"><i style="--d:0.32;--a:0.45"></i><i style="--d:0.65;--a:0.40"></i><i style="--d:0.54;--a:0.59"></i><i style="--d:0.06;--a:0.68"></i><i style="--d:0.04;--a:0.63"></i><i style="--d:0.07;--a:0.41"></i><i style="--d:0.42;--a:0.89"></i><i style="--d:0.12;--a:0.50"></i><i style="--d:0.63;--a:0.97"></i><i style="--d:0.58;--a:0.61"></i><i style="--d:0.98;--a:0.38"></i><i style="--d:0.86;--a:0.54"></i><i style="--d:0.14;--a:0.43"></i><i style="--d:0.31;--a:0.88"></i><i style="--d:0.18;--a:0.73"></i><i style="--d:0.64;--a:0.59"></i><i style="--d:0.55;--a:0.39"></i><i style="--d:0.06;--a:0.48"></i><i style="--d:0.68;--a:0.63"></i><i style="--d:0.31;--a:0.73"></i><i style="--d:0.45;--a:0.54"></i><i style="--d:0.79;--a:0.80"></i><i style="--d:0.24;--a:0.72"></i><i style="--d:0.53;--a:0.92"></i><i style="--d:0.73;--a:0.54"></i><i style="--d:0.98;--a:0.43"></i><i style="--d:0.42;--a:0.84"></i><i style="--d:0.15;--a:0.67"></i><i style="--d:0.04;--a:0.78"></i><i style="--d:0.76;--a:0.72"></i><i style="--d:0.88;--a:0.55"></i><i style="--d:0.70;--a:0.74"></i><i style="--d:0.58;--a:0.65"></i><i style="--d:0.84;--a:0.96"></i><i style="--d:0.47;--a:0.78"></i><i style="--d:0.06;--a:0.81"></i><i style="--d:0.65;--a:1.00"></i><i style="--d:0.82;--a:0.53"></i><i style="--d:0.39;--a:0.78"></i><i style="--d:0.02;--a:0.65"></i><i style="--d:0.17;--a:0.43"></i><i style="--d:0.06;--a:0.85"></i><i style="--d:0.13;--a:0.51"></i><i style="--d:0.39;--a:0.92"></i></div></div>
         </article>
         <article class="vh-chan">
-          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span><span class="vh-chan__live"><i></i>Your business number</span></div>
+          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/si-whatsapp.svg)"></span><span class="vh-chan__live"><i></i>Your business number</span><a class="vh-go" href="#pricing" aria-label="See which plans include this channel"></a></div>
           <h3>WhatsApp on your business number</h3>
           <p>Customers message the number they already have saved, and the agent replies.</p>
           <div class="vh-chan__demo" aria-hidden="true">
@@ -914,7 +940,7 @@
           </div>
         </article>
         <article class="vh-chan">
-          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/ui-message-circle.svg)"></span><span class="vh-chan__live"><i></i>One script tag</span></div>
+          <div class="vh-chan__top"><span class="vh-ic" aria-hidden="true" style="--ic:url(/landing/assets/icons/ui-message-circle.svg)"></span><span class="vh-chan__live"><i></i>One script tag</span><a class="vh-go" href="#pricing" aria-label="See which plans include this channel"></a></div>
           <h3>Web chat on your site</h3>
           <p>Paste one line into your website and the same agent answers visitors there.</p>
           <div class="vh-chan__demo" aria-hidden="true">
@@ -937,6 +963,7 @@
           <article class="biz-card span-3">
             <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61716670-960.jpg" srcset="/landing/assets/img/photo-m61716670-500.jpg 500w, /landing/assets/img/photo-m61716670-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Espresso running from a machine into a white cup" loading="lazy" decoding="async" style="object-position: 30% 50%" data-source="stand-in" data-subject="Cafés and restaurants"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Booking request</b><small>Sat 19:00 · table for 4</small></span></span></figure>
             <div class="biz-card__body">
+              <a class="vh-go" href="/signup" aria-label="Start a free trial for cafés and restaurants"></a>
               <h3>Cafés and restaurants</h3>
               <p>Takes booking requests and answers “are you open on Sunday?” while the kitchen is busy.</p>
               <ul class="biz-tags"><li>Bookings</li><li>Opening hours</li><li>Menus</li></ul>
@@ -945,6 +972,7 @@
           <article class="biz-card span-3">
             <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777177-960.jpg" srcset="/landing/assets/img/photo-m61777177-500.jpg 500w, /landing/assets/img/photo-m61777177-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="Folded wool blankets stacked on a wooden table" loading="lazy" decoding="async" style="object-position: 50% 50%" data-source="stand-in" data-subject="Shops and homeware"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Lead saved</b><small>Quote for two throws</small></span></span></figure>
             <div class="biz-card__body">
+              <a class="vh-go" href="/signup" aria-label="Start a free trial for shops and homeware"></a>
               <h3>Shops and homeware</h3>
               <p>Checks stock and delivery dates, and saves a lead when someone asks for a quote.</p>
               <ul class="biz-tags"><li>Stock checks</li><li>Quotes</li><li>Delivery dates</li></ul>
@@ -953,6 +981,7 @@
           <article class="biz-card span-3">
             <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61660576-960.jpg" srcset="/landing/assets/img/photo-m61660576-500.jpg 500w, /landing/assets/img/photo-m61660576-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A copper basket of tomatoes and squash on a dark counter" loading="lazy" decoding="async" style="object-position: 40% 60%" data-source="stand-in" data-subject="Grocers and delis"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>WhatsApp sent</b><small>Delivery on Thursday</small></span></span></figure>
             <div class="biz-card__body">
+              <a class="vh-go" href="/signup" aria-label="Start a free trial for grocers and delis"></a>
               <h3>Grocers and delis</h3>
               <p>Confirms orders and delivery days on WhatsApp, and hands complaints to your team.</p>
               <ul class="biz-tags"><li>Orders</li><li>Delivery days</li><li>Complaints</li></ul>
@@ -961,6 +990,7 @@
           <article class="biz-card span-3">
             <figure class="biz-card__media"><img src="/landing/assets/img/photo-m61777357-960.jpg" srcset="/landing/assets/img/photo-m61777357-500.jpg 500w, /landing/assets/img/photo-m61777357-960.jpg 960w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 24vw" alt="A window above unmade striped linen, steam rising outside" loading="lazy" decoding="async" style="object-position: 60% 50%" data-source="stand-in" data-subject="Guesthouses and lodges"><span class="vh-photo-note" aria-hidden="true"><span class="vh-photo-note__ic"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 4.8 8.5 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="vh-photo-note__txt"><b>Message taken</b><small>23:40 · check-in Friday</small></span></span></figure>
             <div class="biz-card__body">
+              <a class="vh-go" href="/signup" aria-label="Start a free trial for guesthouses and lodges"></a>
               <h3>Guesthouses and lodges</h3>
               <p>Answers late booking calls and takes the guest’s details for the morning.</p>
               <ul class="biz-tags"><li>Late calls</li><li>Bookings</li><li>Check-in details</li></ul>
