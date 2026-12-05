@@ -1085,17 +1085,21 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
     radial-gradient(70% 45% at 85% 0%, rgba(143, 208, 189, .55), transparent 70%),
     radial-gradient(80% 55% at 50% 62%, rgba(242, 146, 74, .5), transparent 70%),
     linear-gradient(180deg, #2a7a73 0%, #14524f 45%, #0b3b3c 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 0 40px rgba(255, 255, 255, .08), 0 24px 48px -28px rgba(11, 59, 60, .7);
+  box-shadow: 0 28px 56px -36px rgba(11, 59, 60, .4), 0 0 60px -8px rgba(255, 255, 255, .7);
 }
-.vh-handover::after { /* soft frosted rim, like glass */
+/* thick frosted glass: light gathers at the rim and fades inward, with no hard edge or frame */
+.vh-handover::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  box-shadow: inset 0 0 0 10px rgba(255, 255, 255, .05), inset 0 0 60px 6px rgba(255, 255, 255, .1);
+  box-shadow:
+    inset 0 0 26px 6px rgba(255, 255, 255, .4),
+    inset 0 0 70px 18px rgba(255, 255, 255, .14),
+    inset 0 2px 2px rgba(255, 255, 255, .28);
 }
 .vh-handover-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .vh-handover-top h2 { font-size: 1.6rem; font-weight: 500; letter-spacing: -.025em; color: #fff; }
 .vh-handover-open {
   display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; color: #fff;
-  background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 14px rgba(255, 255, 255, .14);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background-color .2s ease, color .2s ease, transform .25s ease;
 }
 .vh-handover-open:hover { color: var(--ws-dark); background: #fff; transform: translateY(-2px); }
@@ -1107,7 +1111,7 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 .vh-handover-face {
   position: absolute; left: calc(50% - 52px); top: 50%; display: grid; place-items: center;
   width: 104px; height: 104px; margin-top: -52px; border-radius: 50%; font-size: 1.6rem; font-weight: 500; color: #fff;
-  background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 18px 30px -18px rgba(0, 0, 0, .5);
+  background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 16px rgba(255, 255, 255, .22), 0 18px 30px -18px rgba(0, 0, 0, .45);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); z-index: 4;
 }
 .vh-handover-face--1 { width: 64px; height: 64px; margin-top: -32px; left: calc(50% - 128px); font-size: 1rem; z-index: 3; opacity: .85; }
@@ -1117,7 +1121,7 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 .vh-handover-more { position: absolute; left: calc(50% - 150px); top: calc(50% + 24px); font-size: .82rem; color: rgba(255, 255, 255, .75); }
 .vh-handover-next {
   display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 24px;
-  background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 18px rgba(255, 255, 255, .08), 0 10px 30px -18px rgba(0, 0, 0, .35);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: background-color .2s ease, transform .25s ease;
 }
 a.vh-handover-next:hover { background: rgba(255, 255, 255, .24); transform: translateY(-2px); }
