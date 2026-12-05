@@ -59,6 +59,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
           id: conversation.id,
           customer: contactLabel(conversation.channel, conversation.externalContactId),
           date: timeAgo(conversation.updatedAt),
+          at: conversation.updatedAt.toISOString(),
           channel: channelLabel(conversation.channel) as Interaction['channel'],
           status: { AI: 'With agent', HUMAN: 'Needs a person', CLOSED: 'Closed' }[conversation.status],
           agent: conversation.agent.name,

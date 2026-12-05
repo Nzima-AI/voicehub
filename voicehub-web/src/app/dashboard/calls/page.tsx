@@ -70,6 +70,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
           return {
             id: call.id, customer: call.fromNumber ?? 'Unknown caller', channel: 'Voice', agent: call.agent.name,
             date: call.createdAt.toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' }),
+            at: call.createdAt.toISOString(),
             status: call.escalated ? 'Transferred' : call.lead ? 'Lead saved' : 'Finished by agent',
             turns: turns.map((turn): Interaction['turns'][number] => ({
               text: turn.text, speaker: turn.role === 'user' ? 'Customer' : turn.role === 'staff' ? 'Team' : 'Agent',

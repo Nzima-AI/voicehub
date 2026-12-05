@@ -175,12 +175,12 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
         <InteractionDesk key={`${section}-${searchParams.record ?? ''}`} kind={section}
           initialSelection={section === 'Conversations' && chats.some((chat) => String(chat.id) === searchParams.record) ? Number(searchParams.record) : undefined} records={section === 'Conversations'
           ? chats.map((chat) => ({
-            id: chat.id, customer: chat.customer, date: dateLabel.format(chat.date), channel: chat.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat',
+            id: chat.id, customer: chat.customer, date: dateLabel.format(chat.date), at: chat.date.toISOString(), channel: chat.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat',
             status: chatStatus[chat.status], agent: agents[0].title, reason: chat.reason,
             turns: chat.text.map((text, i) => ({ text, speaker: i % 2 === 0 ? 'Customer' : 'Agent' })),
           }))
           : calls.map((call) => ({
-            id: call.id, customer: call.customer, date: dateLabel.format(call.date), channel: 'Voice', status: call.outcome, agent: call.agent,
+            id: call.id, customer: call.customer, date: dateLabel.format(call.date), at: call.date.toISOString(), channel: 'Voice', status: call.outcome, agent: call.agent,
             turns: call.turns.map((text, i) => ({ text, speaker: i % 2 === 0 ? 'Customer' : 'Agent' })),
             facts: [{ label: 'Duration', value: `${call.minutes} min` }, { label: 'Cost', value: `R${(call.minutes * 0.98).toFixed(2)}` }, { label: 'Agent', value: call.agent }],
           }))} />

@@ -15,6 +15,8 @@ export interface Interaction {
   reason?: string | null;
   href?: string;
   facts?: { label: string; value: string }[];
+  /** When it happened (ISO), for the Today / Yesterday groups in the list. */
+  at?: string;
   /** Who on the team has it, if anyone ("You" for the viewer). */
   assignee?: string | null;
   /** When the customer's unanswered message arrived, while a person has the thread. */
@@ -40,6 +42,19 @@ function WaitingChip({ since, slaMinutes = 15 }: { since: string; slaMinutes?: n
   const label = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
   return <span className="vh-wait" data-overdue={minutes >= slaMinutes} title={`Customer has waited ${label}. Target: ${slaMinutes} min.`}>Waiting {label}</span>;
 }
+/** "Today", "Yesterday" or "3 December", in South African time. */
+const SAST = 'Africa/Johannesburg';
+const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: SAST });
+function dayLabel(iso?: string) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const today = dayKey(new Date());
+  const yesterday = dayKey(new Date(Date.now() - 86_400_000));
+  const key = dayKey(d);
+  return key === today ? 'Today' : key === yesterday ? 'Yesterday' : d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', timeZone: SAST });
+}
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', timeZone: SAST });
+
 const needsAttention = (record: Interaction) => Boolean(record.reason) || record.status === 'Transferred' || record.status === 'Needs a person';
 
 export default function InteractionDesk({ records, kind, initialSelection }: { records: Interaction[]; initialSelection?: Interaction['id']; kind: 'Conversations' | 'Calls' }) {
@@ -215,10 +230,14 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
           </div>}
         </div>
         <div className="vh-desk-items">
-          {filtered.slice(0, limit).map((record) => {
+          {filtered.slice(0, limit).map((record, index, shown) => {
             const Icon = icons[record.channel];
             const attention = needsAttention(record);
-            return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
+            const day = dayLabel(record.at);
+            const firstOfDay = day && day !== dayLabel(shown[index - 1]?.at);
+            return <div key={record.id} className="contents">
+            {firstOfDay && <h3 className="vh-day-heading">{day}</h3>}
+            <button type="button" className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
               onClick={() => {
                 if (!detail && window.matchMedia('(max-width: 767px)').matches) focusOnChange.current = true;
                 setSelection(record.id);
@@ -229,14 +248,20 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
                 <span className="vh-initials-badge"><Icon size={9} weight="fill" /></span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="vh-desk-line"><span className="truncate">{record.customer}</span><time>{record.date}</time></span>
-                <span className="vh-history-preview">
+                <span className="vh-desk-line"><span className="truncate">{record.customer}</span></span>
+                <span className="vh-desk-meta">
+                  <time>{record.at ? `${day} · ${timeOf(record.at)}` : record.date}</time>
+                  <span aria-hidden="true">·</span>
                   <span className="vh-desk-status" data-attention={attention}>{record.status}</span>
                   {record.waitingSince && <WaitingChip since={record.waitingSince} slaMinutes={record.slaMinutes} />}
-                  {record.turns.find((turn) => turn.speaker === 'Customer')?.text}
                 </span>
+                {record.turns.find((turn) => turn.speaker === 'Customer') && (
+                  <span className="vh-history-preview">{record.turns.find((turn) => turn.speaker === 'Customer')?.text}</span>
+                )}
               </span>
-            </button>;
+              <span className="vh-desk-go" aria-hidden="true"><ArrowUpRight size={14} /></span>
+            </button>
+            </div>;
           })}
           {filtered.length > limit && <button className="vh-more" type="button" onClick={() => setLimit(limit + 12)}>Show more <ArrowDown size={13} /></button>}
           {!filtered.length && <p className="px-4 py-8 text-sm text-ink-muted">{records.length ? 'Nothing matches. Try another search or status.' : 'Nothing here yet.'}</p>}

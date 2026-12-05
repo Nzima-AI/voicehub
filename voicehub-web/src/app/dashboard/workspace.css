@@ -874,7 +874,7 @@ a.vh-metric > span, a.vh-metric > small { padding-right: 58px; }
 .vh-docs-card strong { font-size: 1.1rem; font-weight: 400; }
 .vh-docs-card span { font-size: .88rem; color: var(--ws-muted); }
 .vh-docs-card i { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ws-canvas); transition: background-color .2s ease, color .2s ease, transform .3s ease; }
-.vh-docs-card:hover i { color: #fff; background: var(--ws-dark); transform: rotate(45deg); }
+.vh-docs-card:hover i { color: #fff; background: var(--ws-dark); }
 .vh-docs-kicker { font-size: .85rem; color: var(--ws-muted); }
 .vh-docs-title { margin-top: 6px; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 400; line-height: 1.1; letter-spacing: -.03em; }
 .vh-docs-lead { margin-top: 10px; font-size: 1.1rem; color: var(--ws-soft); }
@@ -1037,3 +1037,42 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 .vh-timeline > li > div { padding: 14px 18px; border-radius: 18px; background: var(--ws-card); }
 .vh-timeline > li > a { margin-top: 12px; }
 .vh-timeline-dot { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-top: 12px; border-radius: 50%; color: var(--ws-dark); background: #e4efec; box-shadow: 0 0 0 4px var(--ws-canvas); }
+
+/* ---------- History list as day-grouped cards (Chat Results style) ---------- */
+.vh-history .vh-desk-items {
+  display: grid; align-content: start; gap: 8px; margin: 0 10px 10px; padding: 6px 10px 12px; border-top: 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(242, 146, 74, .07), transparent 60%),
+    radial-gradient(120% 70% at 0% 100%, rgba(29, 107, 102, .08), transparent 65%),
+    linear-gradient(180deg, #f1f3f2, #eceeed);
+}
+.vh-day-heading { padding: 14px 6px 2px; font-size: 1.25rem; font-weight: 400; letter-spacing: -.02em; color: var(--ws-ink); }
+.vh-day-heading:first-child { padding-top: 8px; }
+.vh-history .vh-desk-row {
+  position: relative; align-items: flex-start; gap: 12px; padding: 14px 14px 14px 12px; border-radius: 22px;
+  background: rgba(255, 255, 255, .86); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 10px 24px -20px rgba(11, 59, 60, .45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease, background-color .2s ease;
+}
+.vh-history .vh-desk-row + .vh-desk-row { margin-top: 0; }
+.vh-history .vh-desk-row:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 16px 30px -22px rgba(11, 59, 60, .55); }
+.vh-history .vh-desk-row[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 2px var(--ws-dark), 0 16px 30px -22px rgba(11, 59, 60, .55); }
+.vh-history .vh-desk-row .vh-initials { width: 44px; height: 44px; flex: none; font-size: .74rem; background: var(--ws-canvas); }
+.vh-history .vh-desk-row[aria-pressed="true"] .vh-initials { background: var(--ws-canvas); }
+.vh-history .vh-desk-row .vh-initials-badge { box-shadow: 0 0 0 2px #fff; }
+.vh-history .vh-desk-line { padding-right: 40px; font-size: .95rem; font-weight: 500; letter-spacing: -.01em; }
+.vh-desk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: .74rem; color: var(--ws-muted); }
+.vh-desk-meta > span[aria-hidden] { color: #c3cac8; }
+.vh-history .vh-desk-meta .vh-desk-status::after { content: none; }
+.vh-history .vh-desk-meta .vh-wait { margin: 0; }
+.vh-history .vh-history-preview {
+  margin-top: 8px; padding: 8px 12px; border-radius: 14px; font-size: .8rem; color: var(--ws-soft); background: var(--ws-canvas);
+}
+.vh-desk-go {
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  color: var(--ws-ink); background: var(--ws-canvas); transition: background-color .2s ease, color .2s ease, transform .25s ease;
+}
+.vh-history .vh-desk-row:hover .vh-desk-go, .vh-history .vh-desk-row[aria-pressed="true"] .vh-desk-go { color: #fff; background: var(--ws-dark); }
+.vh-history .vh-more { background: #fff; }
+@media (min-width: 768px) { .vh-desk { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); } }
