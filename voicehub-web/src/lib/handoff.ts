@@ -1,5 +1,8 @@
 import { db } from './db';
 import { logActivity } from './activity';
+import { notifyTeam } from './notify';
+import { contactLabel } from '@/components/ConversationStatusBadge';
+import { emitEvent } from './webhooks';
 
 export const HANDOFF_REPLY =
   "I'm passing you to one of our team members now — they'll reply right here as soon as they can.";
@@ -38,12 +41,20 @@ export async function handOffConversation({
 
   await db.conversation.update({
     where: { id: conversationId },
-    data: { status: 'HUMAN', handoffReason: reason, handedOffAt: new Date() },
+    data: { status: 'HUMAN', handoffReason: reason, handedOffAt: new Date(), slaAlertedAt: null },
   });
 
   await logActivity(accountId, null, 'conversation_handed_over', { reason, contact: conversation.externalContactId });
 
   const channelLabel = conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat';
+  const who = name ?? contactLabel(conversation.channel, conversation.externalContactId);
+  await notifyTeam({
+    accountId, kind: 'handover',
+    title: `${who} needs a person on ${channelLabel}`,
+    body: reason,
+    href: `/dashboard/conversations/${conversationId}`,
+  });
+  await emitEvent(accountId, 'conversation.handed_over', { conversation_id: conversationId, channel: conversation.channel.toLowerCase(), contact: conversation.externalContactId, reason });
   return db.supportTicket.create({
     data: {
       accountId,

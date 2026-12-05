@@ -46,6 +46,18 @@ export const ARTICLES: Article[] = [
     </>,
   },
   {
+    slug: 'agent-quality', group: 'Start here', title: 'Practice questions, history and unanswered questions',
+    summary: 'Check answers before a change goes live, undo a bad change, and fill gaps in what agents know.',
+    body: <>
+      <h2>Practice questions</h2>
+      <p>On an agent, open <i>Quality and history</i>. Add the questions customers ask most and the words a good answer must contain, for example “Soweto, R60”. <i>Run</i> asks the agent each one and marks it passed when every phrase is in the answer. Practice runs never use tools, so nothing is booked or sent.</p>
+      <h2>Version history</h2>
+      <p>Every save of an agent is kept with who saved it. Each version lists what differs from the agent now; <i>Restore</i> puts it back, after saving the current settings, so a restore can be undone too.</p>
+      <h2>Unanswered questions</h2>
+      <p>When a customer asks something the agent can’t answer from its instructions or knowledge base, the agent notes the question. <i>Unanswered questions</i> lists them, most asked first. Write the answer once and it is added to the agent’s knowledge base, so every agent using it knows from the next message. Dismiss questions that don’t need an answer.</p>
+    </>,
+  },
+  {
     slug: 'knowledge-bases', group: 'Start here', title: 'Knowledge bases',
     summary: 'Give agents your real facts so answers are right.',
     body: <>
@@ -113,6 +125,14 @@ export const ARTICLES: Article[] = [
         <li>the AI can’t reply, for example because no AI provider is connected. The customer is told a team member will reply, so nobody is left waiting on an error.</li>
       </ul>
       <p>Open the thread from <i>Conversations</i>, reply, and choose to hand it back to the AI or close it. <i>Saved replies</i> holds answers your team sends often. On calls, the agent transfers to your escalation SIP URI with a summary.</p>
+      <h2>Alerts, owners and waiting times</h2>
+      <ul>
+        <li><b>Alerts.</b> Every handover rings the bell in the top bar for owners, admins and agent managers, and emails those who keep email alerts on. Each person sets that under <i>Hours and alerts</i>.</li>
+        <li><b>Assign.</b> On a thread, pick a teammate or <i>Assign to me</i>. <i>Assigned to me</i> in Conversations lists your open threads.</li>
+        <li><b>Waiting time.</b> A thread with a person shows how long the customer has waited since their last message. Past the workspace’s response target (15 minutes unless an admin changes it under <i>Hours and alerts</i>) it turns orange and managers get a second alert.</li>
+      </ul>
+      <h2>After hours</h2>
+      <p>When an agent has business hours switched on, outside them, and on the closed days listed under <i>Hours and alerts</i>, calls get the after-hours greeting and aren’t transferred. A chat handover tells the customer when the team is back, for example “tomorrow at 08:00”. Add South Africa’s public holidays for the year with one button.</p>
     </>,
   },
   {
@@ -171,6 +191,37 @@ function isFromVoiceHub(rawBody, signature, secret) {
     </>,
   },
   {
+    slug: 'api', group: 'Developers', title: 'API and event webhooks',
+    summary: 'Read and create records from your own systems, and get told when things happen.',
+    body: <>
+      <p>An owner or admin creates keys and webhooks under <i>Developers</i>. A key is shown once; keep it in your server’s secrets, never in a browser or app.</p>
+      <h2>Authentication</h2>
+      <Code>{`curl https://voicehub-nu.vercel.app/api/v1/tickets \\
+  -H "Authorization: Bearer vh_live_…"`}</Code>
+      <p>Each key can make 120 requests a minute. Errors come back as <code>{`{ "error": "…" }`}</code> with a 4xx status.</p>
+      <h2>Endpoints</h2>
+      <dl>
+        <dt><code>GET /api/v1/conversations</code></dt><dd>WhatsApp and web chat threads with their messages, newest first.</dd>
+        <dt><code>GET /api/v1/calls</code></dt><dd>Calls with numbers, duration, cost and whether they were escalated.</dd>
+        <dt><code>GET /api/v1/tickets</code> · <code>POST /api/v1/tickets</code></dt><dd>Create with <code>subject</code> (required), <code>description</code>, <code>name</code>, <code>phone</code> and <code>priority</code> (low, normal, high, urgent).</dd>
+        <dt><code>GET /api/v1/leads</code> · <code>POST /api/v1/leads</code></dt><dd>Create with <code>name</code> or <code>phone</code>, plus <code>stage</code> and <code>notes</code>.</dd>
+      </dl>
+      <p>Lists return up to 50 rows (<code>?limit=</code> up to 100). For the next page pass the <code>next_before</code> value back as <code>?before=</code>.</p>
+      <Code>{`{ "data": [ { "id": "…", "subject": "Parcel not delivered", "status": "open", … } ],
+  "next_before": "clx…" }`}</Code>
+      <h2>Event webhooks</h2>
+      <p>Add an https address and pick events: <code>conversation.handed_over</code>, <code>ticket.created</code>, <code>ticket.updated</code>, <code>lead.created</code>, <code>lead.updated</code> and <code>call.ended</code>. Each delivery is a POST:</p>
+      <Code>{`POST https://your-server.example/voicehub-events
+X-VoiceHub-Event: ticket.created
+X-VoiceHub-Delivery: <delivery id>
+X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret>
+
+{ "id": "…", "event": "ticket.created", "created_at": "2026-12-05T09:30:00.000Z",
+  "data": { "ticket_id": "…", "subject": "Parcel not delivered" } }`}</Code>
+      <p>Answer with any 2xx within five seconds. Otherwise we retry after 1, 5, 15, 60 and 240 minutes, then mark it failed; you can retry it by hand from the delivery log. Verify the signature the same way as for tools, using the webhook’s own secret. <i>Send test</i> posts a sample event straight away.</p>
+    </>,
+  },
+  {
     slug: 'team-and-roles', group: 'Account', title: 'Team and roles',
     summary: 'Invite colleagues and decide what each person can do.',
     body: <>
@@ -198,7 +249,21 @@ function isFromVoiceHub(rawBody, signature, secret) {
         <li><b>Business</b> R4,999 a month, 6,000 call minutes.</li>
         <li>Minutes past your allowance are R0.58 a minute.</li>
       </ul>
-      <p>Your plan activates as soon as PayFast confirms the payment, usually within a minute. Only an owner or admin can change the plan. To cancel, email <a href="mailto:hello@nzimasolutions.co.za">hello@nzimasolutions.co.za</a>; your plan runs to the end of the month you paid for.</p>
+      <p>Your plan activates as soon as PayFast confirms the payment, usually within a minute. Only an owner or admin can change the plan.</p>
+      <h2>What each plan includes</h2>
+      <ul>
+        <li><b>Starter:</b> one agent and one number; calls and web chat.</li>
+        <li><b>Growth</b> (and the free trial): three agents, three numbers, WhatsApp.</li>
+        <li><b>Business:</b> unlimited agents and numbers, WhatsApp and outbound campaigns.</li>
+      </ul>
+      <h2>Usage, invoices, changes and cancelling</h2>
+      <ul>
+        <li><i>Billing</i> shows this month’s call minutes against your allowance. Owners and admins are alerted once at 80%.</li>
+        <li>Every payment PayFast confirms creates an invoice you can open, print or save as a PDF.</li>
+        <li>To upgrade or downgrade, choose the other plan. It starts that day at its full price and the old subscription is stopped, so you’re never charged for both.</li>
+        <li><i>Cancel plan</i> stops future payments at PayFast straight away. Everything keeps working until the end of the month you paid for.</li>
+        <li>If a payment fails, owners and admins are told and the plan shows <i>Payment due</i>.</li>
+      </ul>
     </>,
   },
   {

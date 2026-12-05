@@ -1,11 +1,19 @@
 import { PlanTier } from '@prisma/client';
 
+export interface PlanLimits {
+  agents: number | null;   // null = unlimited
+  numbers: number | null;
+  whatsapp: boolean;
+  campaigns: boolean;
+}
+
 export interface PricingTier {
   tier: PlanTier;
   label: string;
   priceZarPerMonth: number | null; // null = custom/contact sales
   includedMinutes: number | null;  // null = unlimited
   features: string[];
+  limits: PlanLimits;
 }
 
 export const PRICING_TIERS: PricingTier[] = [
@@ -15,6 +23,7 @@ export const PRICING_TIERS: PricingTier[] = [
     priceZarPerMonth: 499,
     includedMinutes: 300,
     features: ['1 agent', '1 phone number', 'Web widget channel only', 'Email support'],
+    limits: { agents: 1, numbers: 1, whatsapp: false, campaigns: false },
   },
   {
     tier: 'GROWTH',
@@ -22,6 +31,7 @@ export const PRICING_TIERS: PricingTier[] = [
     priceZarPerMonth: 1499,
     includedMinutes: 1500,
     features: ['3 agents', 'WhatsApp channel', 'Built-in CRM/leads', 'Priority email support'],
+    limits: { agents: 3, numbers: 3, whatsapp: true, campaigns: false },
   },
   {
     tier: 'BUSINESS',
@@ -29,6 +39,7 @@ export const PRICING_TIERS: PricingTier[] = [
     priceZarPerMonth: 4999,
     includedMinutes: 6000,
     features: ['Unlimited agents', 'Multi-agent handoff (Squads)', 'Priority SIP warm transfer', 'Phone support'],
+    limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
   },
   {
     tier: 'ENTERPRISE',
@@ -36,6 +47,7 @@ export const PRICING_TIERS: PricingTier[] = [
     priceZarPerMonth: null,
     includedMinutes: null,
     features: ['Custom SLA', 'Dedicated runtime capacity', 'Custom compliance review', 'Volume-discounted per-minute rate'],
+    limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
   },
   {
     tier: 'RESELLER',
@@ -43,6 +55,7 @@ export const PRICING_TIERS: PricingTier[] = [
     priceZarPerMonth: null,
     includedMinutes: null,
     features: ['White-label branding', 'Per-sub-account billing', 'Revenue share'],
+    limits: { agents: null, numbers: null, whatsapp: true, campaigns: true },
   },
 ];
 

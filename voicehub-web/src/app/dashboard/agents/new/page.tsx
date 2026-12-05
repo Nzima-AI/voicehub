@@ -10,10 +10,12 @@ import AgentForm from '@/components/AgentForm';
 import { logActivity } from '@/lib/activity';
 import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 import { AGENT_TEMPLATES } from '@/lib/agentTemplates';
+import { agentDataFromForm, snapshotAgent } from '@/lib/agentForm';
+import { overLimit } from '@/lib/plan';
 
 const TEMPLATE_ICONS: Record<string, typeof Headset> = { customer_service: Headset, sales_outbound: Megaphone, blank: File };
 
-export default async function NewAgentPage({ searchParams }: { searchParams: { template?: string } }) {
+export default async function NewAgentPage({ searchParams }: { searchParams: { template?: string; limit?: string } }) {
   const session = await getServerSession(authOptions);
   const accountId = (session as any).activeAccountId;
   const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
@@ -33,41 +35,23 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
 
   async function createAgent(formData: FormData) {
     'use server';
-
-    const triggerPhrases = String(formData.get('escalationTriggerPhrases') ?? '')
-      .split(',').map((s) => s.trim()).filter(Boolean);
-    const channels = formData.getAll('channels').map(String) as ('VOICE' | 'WHATSAPP' | 'WEBCHAT')[];
-    const knowledgeBaseId = String(formData.get('knowledgeBaseId') ?? '') || null;
-
-    await db.agent.create({
-      data: {
-        accountId,
-        name: String(formData.get('name')),
-        systemPrompt: String(formData.get('systemPrompt')),
-        firstMessage: String(formData.get('firstMessage') ?? '') || null,
-        ttsVoiceId: String(formData.get('ttsVoiceId') ?? '') || null,
-        ...readLlmFields(formData),
-        channels: channels.length ? channels : ['VOICE'],
-        knowledgeBaseId,
-        businessHoursEnabled: formData.get('businessHoursEnabled') === 'on',
-        businessHoursStart: String(formData.get('businessHoursStart') ?? '08:00'),
-        businessHoursEnd: String(formData.get('businessHoursEnd') ?? '17:00'),
-        afterHoursMessage: String(formData.get('afterHoursMessage') ?? '') || null,
-        tools: template.defaultTools as any, // pre-populated from the template; editable under Tools afterward
-        escalation: {
-          sip_uri: String(formData.get('escalationSipUri') ?? ''),
-          trigger_phrases: triggerPhrases,
-        },
-      },
+    const limit = await overLimit(accountId, 'agents');
+    if (limit) redirect(`/dashboard/agents/new?template=${templateKey}&limit=1`);
+    const { data, whatsappRemoved } = await agentDataFromForm(formData, accountId);
+    const agent = await db.agent.create({
+      data: { accountId, ...data, tools: template.defaultTools as any }, // tools editable under Tools afterwards
     });
-
-    await logActivity(accountId, session?.user?.email ?? null, 'agent_created', { agentName: String(formData.get('name')) });
-    redirect('/dashboard/agents');
+    await snapshotAgent(agent.id, session?.user?.email ?? null);
+    await logActivity(accountId, session?.user?.email ?? null, 'agent_created', { agentName: data.name });
+    redirect(whatsappRemoved ? `/dashboard/agents/${agent.id}?notice=whatsapp` : '/dashboard/agents');
   }
+
+  const limitMessage = searchParams.limit ? await overLimit(accountId, 'agents') : null;
 
   return (
     <div>
       <h1 className="page-title mb-2">New agent</h1>
+      {limitMessage && <p role="alert" className="vh-plan-notice">{limitMessage} <a href="/dashboard/billing">Billing</a></p>}
 
       <div className="flex flex-wrap gap-2 mb-6">
         {Object.values(AGENT_TEMPLATES).map((t) => (
@@ -100,9 +84,3 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
 }
 
 /** Provider must be one we know how to call; a blank model means the provider's default. */
-function readLlmFields(formData: FormData) {
-  const provider = String(formData.get('llmProvider') ?? 'groq');
-  const llmProvider = isLlmProvider(provider) ? provider : 'groq';
-  const llmModel = String(formData.get('llmModel') ?? '').trim() || LLM_PROVIDERS[llmProvider].defaultModel;
-  return { llmProvider, llmModel };
-}

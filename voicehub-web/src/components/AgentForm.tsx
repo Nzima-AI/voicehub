@@ -124,9 +124,10 @@ export default function AgentForm({
             checked={businessHoursEnabled}
             onChange={(e) => setBusinessHoursEnabled(e.target.checked)}
           />
-          Business hours (inbound calls only)
+          Business hours
         </label>
 
+        <span className="block text-xs text-ink-muted -mt-1 mb-2">Outside these hours the agent still answers, but handovers wait for the morning instead of transferring calls or alerting a live team.</span>
         {businessHoursEnabled && (
           <div className="space-y-3 bg-canvas border border-line rounded-xl p-3">
             <div className="grid grid-cols-2 gap-3">
@@ -147,8 +148,21 @@ export default function AgentForm({
                 />
               </label>
             </div>
+            <div>
+              <span className="block text-xs text-ink-muted mb-1.5">Open on</span>
+              <div className="flex flex-wrap gap-2">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
+                  <label key={day} className="vh-day">
+                    <input type="checkbox" name="businessDays" value={String(i + 1)}
+                      defaultChecked={(initialValues?.businessDays ?? '1,2,3,4,5').split(',').includes(String(i + 1))} />
+                    <span>{day}</span>
+                  </label>
+                ))}
+              </div>
+              <span className="block text-xs text-ink-muted mt-1.5">Closed days and public holidays for the whole workspace are set under Hours and alerts in the sidebar.</span>
+            </div>
             <label className="block">
-              <span className="block text-xs text-ink-muted mb-1">After-hours greeting</span>
+              <span className="block text-xs text-ink-muted mb-1">After-hours greeting (calls)</span>
               <textarea
                 name="afterHoursMessage" rows={2}
                 defaultValue={initialValues?.afterHoursMessage}

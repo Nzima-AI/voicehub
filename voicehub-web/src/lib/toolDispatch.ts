@@ -3,6 +3,7 @@ import { AgentToolConfig } from '@/types/tool';
 import { sendSignedToolWebhook } from './toolWebhook';
 import { retrieveRelevantChunks, selectRelevantContext } from './knowledgeBase';
 import { handOffConversation } from './handoff';
+import { emitEvent } from './webhooks';
 
 /**
  * Shared tool-execution dispatch — used by the voice runtime's tool_call
@@ -43,6 +44,10 @@ export async function executeAgentTool({
       return { success: false, error: 'No knowledge base attached to this agent.' };
     }
     return searchKnowledgeBase(agent.knowledgeBaseId, String(args?.query ?? ''));
+  }
+
+  if (toolName === 'report_knowledge_gap') {
+    return recordKnowledgeGap(agent.accountId, agent.id, String(args?.question ?? ''));
   }
 
   const configuredTools = (agent.tools as unknown as AgentToolConfig[]) ?? [];
@@ -101,6 +106,7 @@ async function runBuiltinTool(
           callId: call && !call.lead ? call.id : null,
         },
       });
+      await emitEvent(ctx.accountId, 'lead.created', { lead_id: lead.id, name: lead.name, phone: lead.phone, notes: lead.notes, call_sid: ctx.callSid ?? null });
       return { success: true, lead_id: lead.id };
     }
     case 'mark_do_not_contact': {
@@ -130,6 +136,7 @@ async function runBuiltinTool(
           priority: priority as any,
         },
       });
+      await emitEvent(ctx.accountId, 'ticket.created', { ticket_id: ticket.id, subject: ticket.subject, priority: ticket.priority, conversation_id: ticket.conversationId, call_sid: ticket.callSid });
       return { success: true, ticket_id: ticket.id };
     }
     case 'handoff_to_human': {
@@ -156,6 +163,7 @@ async function runBuiltinTool(
           description: reason,
         },
       });
+      await emitEvent(ctx.accountId, 'ticket.created', { ticket_id: ticket.id, subject: ticket.subject, priority: ticket.priority, call_sid: ticket.callSid });
       return { success: true, handoff: true, ticket_id: ticket.id };
     }
     default:
@@ -179,4 +187,21 @@ async function searchKnowledgeBase(knowledgeBaseId: string, query: string) {
     if (!kb?.rawContext) return { success: false, error: 'This knowledge base has no content yet.' };
     return { success: true, result: selectRelevantContext(kb.rawContext, query) };
   }
+}
+
+/** Same question asked again (ignoring case and punctuation) counts up instead of adding a row. */
+async function recordKnowledgeGap(accountId: string, agentId: string, question: string) {
+  const text = question.trim().slice(0, 300);
+  const normalized = text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!normalized) return { success: false, error: 'No question given.' };
+  try {
+    await db.knowledgeGap.upsert({
+      where: { agentId_normalized: { agentId, normalized } },
+      create: { accountId, agentId, question: text, normalized },
+      update: { count: { increment: 1 }, lastAskedAt: new Date(), status: 'OPEN' },
+    });
+  } catch (err) {
+    console.error('[tools] could not record a knowledge gap:', err);
+  }
+  return { success: true, result: 'Noted for the team. Tell the customer you don’t have that detail and offer to pass them to a person.' };
 }

@@ -4,6 +4,7 @@ import { sendWhatsappMessage, toE164 } from '@/lib/whatsapp';
 import { handleInboundText } from '@/lib/inboundText';
 import { verifyWhatsappSignature } from '@/lib/hmac';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { featureAllowed } from '@/lib/plan';
 
 /**
  * GET — Meta's one-time webhook verification handshake when you register
@@ -69,6 +70,10 @@ export async function POST(req: NextRequest) {
   }
 
   const agent = phoneNumber.agent;
+  if (!(await featureAllowed(agent.accountId, 'whatsapp'))) {
+    console.error('[whatsapp] message ignored: the workspace plan does not include WhatsApp', agent.accountId);
+    return NextResponse.json({ ok: true, note: 'Plan does not include WhatsApp' });
+  }
 
   const conversation = await db.conversation.upsert({
     where: { agentId_channel_externalContactId: { agentId: agent.id, channel: 'WHATSAPP', externalContactId: fromWaId } },

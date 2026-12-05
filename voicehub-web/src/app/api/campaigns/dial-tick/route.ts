@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { runHousekeeping } from '@/lib/housekeeping';
 import { db } from '@/lib/db';
 import { placeOutboundCall } from '@/lib/twilioOutbound';
 import { isConfigured } from '@/lib/integrations';
+import { featureAllowed } from '@/lib/plan';
 
 const STALE_CALLING_MS = 3 * 60 * 1000; // a call stuck "CALLING" this long with no webhook update is treated as abandoned
 const RETRY_COOLDOWN_MS = 60 * 60 * 1000; // wait an hour before retrying a no-answer
@@ -21,9 +23,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // The same 5-minute job also runs waiting-customer alerts and webhook retries.
+  const housekeeping = await runHousekeeping().catch((err) => {
+    console.error('[dial-tick] housekeeping failed:', err);
+    return null;
+  });
+
   // Without Twilio or the runtime every dial would fail and burn the lead's attempts; wait instead.
   if (!isConfigured('twilio') || !isConfigured('runtime')) {
-    return NextResponse.json({ ok: true, skipped: 'Twilio or the voice runtime is not configured yet' });
+    return NextResponse.json({ ok: true, housekeeping, skipped: 'Twilio or the voice runtime is not configured yet' });
   }
 
   const campaigns = await db.campaign.findMany({
@@ -34,6 +42,10 @@ export async function GET(req: NextRequest) {
   const results: any[] = [];
 
   for (const campaign of campaigns) {
+    if (!(await featureAllowed(campaign.accountId, 'campaigns'))) {
+      results.push({ campaignId: campaign.id, skipped: 'plan does not include campaigns' });
+      continue;
+    }
     if (!isWithinCallWindow(campaign.callWindowStart, campaign.callWindowEnd)) {
       results.push({ campaignId: campaign.id, skipped: 'outside calling hours' });
       continue;
@@ -115,7 +127,7 @@ export async function GET(req: NextRequest) {
     results.push({ campaignId: campaign.id, dialed, inFlight: inFlight + dialed });
   }
 
-  return NextResponse.json({ ok: true, results });
+  return NextResponse.json({ ok: true, housekeeping, results });
 }
 
 /** Calling-hours check in Africa/Johannesburg — this platform targets the SA market exclusively for now. */

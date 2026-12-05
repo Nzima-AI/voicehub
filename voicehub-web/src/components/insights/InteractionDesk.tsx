@@ -15,6 +15,11 @@ export interface Interaction {
   reason?: string | null;
   href?: string;
   facts?: { label: string; value: string }[];
+  /** Who on the team has it, if anyone ("You" for the viewer). */
+  assignee?: string | null;
+  /** When the customer's unanswered message arrived, while a person has the thread. */
+  waitingSince?: string | null;
+  slaMinutes?: number;
 }
 
 const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall };
@@ -27,6 +32,14 @@ const turnBars = (text: string, turns: number) => {
   const count = Math.max(6, Math.min(Math.floor(220 / Math.max(1, turns)), Math.round(text.length / 1.4)));
   return Array.from({ length: count }, (_, i) => 22 + ((text.charCodeAt(i % text.length) * 7 + i * 13) % 74));
 };
+/** "Waiting 12 min", past the workspace's response target counts as overdue. Ticks each minute. */
+function WaitingChip({ since, slaMinutes = 15 }: { since: string; slaMinutes?: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const minutes = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
+  const label = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return <span className="vh-wait" data-overdue={minutes >= slaMinutes} title={`Customer has waited ${label}. Target: ${slaMinutes} min.`}>Waiting {label}</span>;
+}
 const needsAttention = (record: Interaction) => Boolean(record.reason) || record.status === 'Transferred' || record.status === 'Needs a person';
 
 export default function InteractionDesk({ records, kind, initialSelection }: { records: Interaction[]; initialSelection?: Interaction['id']; kind: 'Conversations' | 'Calls' }) {
@@ -116,6 +129,8 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
               </div>
               <div className="vh-review-actions">
                 <span className="vh-pill" data-attention={needsAttention(active)}><span aria-hidden="true" />{active.status}</span>
+                {active.waitingSince && <WaitingChip since={active.waitingSince} slaMinutes={active.slaMinutes} />}
+                {active.assignee && <span className="vh-assignee">With {active.assignee}</span>}
                 {active.turns.length > 0 && <button type="button" className="vh-glass-btn" onClick={() => copyTranscript(active)}><Copy size={15} />Copy transcript</button>}
                 {active.href && <Link href={active.href} className="vh-glass-btn vh-glass-btn--accent">{kind === 'Calls' ? 'Call details' : 'Open conversation'}<ArrowUpRight size={14} /></Link>}
               </div>
@@ -217,6 +232,7 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
                 <span className="vh-desk-line"><span className="truncate">{record.customer}</span><time>{record.date}</time></span>
                 <span className="vh-history-preview">
                   <span className="vh-desk-status" data-attention={attention}>{record.status}</span>
+                  {record.waitingSince && <WaitingChip since={record.waitingSince} slaMinutes={record.slaMinutes} />}
                   {record.turns.find((turn) => turn.speaker === 'Customer')?.text}
                 </span>
               </span>

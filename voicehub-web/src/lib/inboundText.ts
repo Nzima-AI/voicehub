@@ -2,6 +2,7 @@ import { Agent, Conversation, KnowledgeBase } from '@prisma/client';
 import { db } from './db';
 import { generateChatReply, ChatTurn, trimTurns } from './textChatEngine';
 import { HANDOFF_REPLY, handOffConversation, matchesTriggerPhrase } from './handoff';
+import { afterHoursHandoffReply, isOpenNow } from './businessHours';
 
 /**
  * One inbound customer message on a text channel (WhatsApp or webchat),
@@ -44,8 +45,9 @@ export async function handleInboundText(
 
   if (matchesTriggerPhrase(agent.escalation, userText)) {
     await handOffConversation({ conversationId: conversation.id, accountId: conversation.accountId, reason: userText });
-    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: HANDOFF_REPLY, t: Date.now() }]);
-    return { reply: HANDOFF_REPLY, handedOff: true };
+    const reply = await handoffReply(agent, conversation.accountId);
+    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: reply, t: Date.now() }]);
+    return { reply, handedOff: true };
   }
 
   let replyText: string;
@@ -70,8 +72,9 @@ export async function handleInboundText(
     // from Needs a person rather than the customer seeing an error.
     console.error('[inbound-text] AI reply failed, handing to a person:', err);
     await handOffConversation({ conversationId: conversation.id, accountId: conversation.accountId, reason: 'The AI could not reply; a person needs to answer.' });
-    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: HANDOFF_REPLY, t: Date.now() }]);
-    return { reply: HANDOFF_REPLY, handedOff: true };
+    const reply = await handoffReply(agent, conversation.accountId);
+    await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: reply, t: Date.now() }]);
+    return { reply, handedOff: true };
   }
 
   await saveTurns(conversation.id, [...history, userTurn, { role: 'assistant', text: replyText, t: Date.now() }]);
@@ -83,4 +86,12 @@ export async function handleInboundText(
 
 async function saveTurns(conversationId: string, turns: ChatTurn[]) {
   await db.conversation.update({ where: { id: conversationId }, data: { turns: trimTurns(turns) as any } });
+}
+
+/** The handover message: "a team member will reply here", or when the business is closed, when they're back. */
+async function handoffReply(agent: Agent, accountId: string) {
+  if (!agent.businessHoursEnabled) return HANDOFF_REPLY;
+  const account = await db.account.findUnique({ where: { id: accountId }, select: { holidays: true } });
+  const holidays = account?.holidays ?? [];
+  return isOpenNow(agent, holidays) ? HANDOFF_REPLY : afterHoursHandoffReply(agent, holidays);
 }

@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
-import { verifyPayfastItnSignature, isValidPayfastSourceIp, confirmItnWithPayfast, isOwnMerchant } from '@/lib/payfast';
+import { verifyPayfastItnSignature, isValidPayfastSourceIp, confirmItnWithPayfast, isOwnMerchant, cancelPayfastSubscription } from '@/lib/payfast';
+import { notifyTeam } from '@/lib/notify';
+import { logActivity } from '@/lib/activity';
 import { PRICING_TIERS } from '@/lib/pricing';
 import { db } from '@/lib/db';
 import { checkRateLimit } from '@/lib/rateLimit';
@@ -75,8 +77,15 @@ export async function POST(req: NextRequest) {
       return new Response('Amount does not match the plan', { status: 400 });
     }
 
+    const periodStart = new Date();
     const currentPeriodEnd = new Date();
     currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+
+    // PayFast resends an ITN until it gets a 200; a payment already on file is done.
+    if (payload.pf_payment_id && await db.invoice.findUnique({ where: { payfastPaymentId: payload.pf_payment_id } })) {
+      return new Response('OK', { status: 200 });
+    }
+    const previous = await db.subscription.findUnique({ where: { accountId } });
 
     console.log('[payfast-itn] plan activated', { accountId, plan: tier.tier });
     await db.subscription.upsert({
@@ -93,15 +102,56 @@ export async function POST(req: NextRequest) {
         status: 'ACTIVE',
         payfastToken: payload.token ?? undefined,
         currentPeriodEnd,
+        cancelAtPeriodEnd: false,
       },
     });
+    await createInvoice(accountId, tier.tier as PlanTier, paid, payload.pf_payment_id || null, periodStart, currentPeriodEnd);
+
+    // A plan change is a new subscription: stop the old one so the card isn't charged twice.
+    if (previous?.payfastToken && payload.token && previous.payfastToken !== payload.token) {
+      const stopped = await cancelPayfastSubscription(previous.payfastToken);
+      if (!stopped.ok) {
+        await notifyTeam({
+          accountId, kind: 'billing', minRole: 'OWNER',
+          title: 'Your old plan’s PayFast subscription is still running',
+          body: `We moved you to ${tier.label}, but couldn’t stop the previous subscription (${stopped.reason}). Cancel it in your PayFast account or email us.`,
+          href: '/dashboard/billing',
+        });
+      }
+    }
   } else if (paymentStatus === 'CANCELLED') {
     // The subscription was cancelled at PayFast; the plan runs to the end of the paid month.
-    await db.subscription.updateMany({ where: { accountId }, data: { status: 'CANCELLED' } });
+    // A cancelled old token after a plan change is expected and leaves the new plan alone.
+    await db.subscription.updateMany({ where: { accountId, OR: [{ payfastToken: payload.token || undefined }, { payfastToken: null }] }, data: { status: 'CANCELLED', cancelAtPeriodEnd: true } });
   } else if (paymentStatus === 'FAILED') {
     await db.subscription.updateMany({ where: { accountId, status: 'ACTIVE' }, data: { status: 'PAST_DUE' } });
+    await notifyTeam({
+      accountId, kind: 'billing', minRole: 'ADMIN',
+      title: 'Your VoiceHub payment didn’t go through',
+      body: 'PayFast couldn’t take this month’s payment. Update your card in PayFast, or choose your plan again under Billing, to keep your agents answering.',
+      href: '/dashboard/billing',
+    });
+    await logActivity(accountId, null, 'payment_failed');
   }
 
   // PayFast expects a bare 200 OK, not a JSON body.
   return new Response('OK', { status: 200 });
+}
+
+/** Numbered VH-YYYYMM-0001, counting this month's invoices across all workspaces. */
+async function createInvoice(accountId: string, plan: PlanTier, amountZar: number, payfastPaymentId: string | null, periodStart: Date, periodEnd: Date) {
+  const month = `${periodStart.getFullYear()}${String(periodStart.getMonth() + 1).padStart(2, '0')}`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const count = await db.invoice.count({ where: { number: { startsWith: `VH-${month}-` } } });
+    try {
+      return await db.invoice.create({
+        data: { accountId, plan, amountZar, payfastPaymentId, periodStart, periodEnd, number: `VH-${month}-${String(count + 1 + attempt).padStart(4, '0')}` },
+      });
+    } catch (err: any) {
+      if (err?.code !== 'P2002') throw err; // a number taken at the same moment: try the next
+      if (payfastPaymentId && await db.invoice.findUnique({ where: { payfastPaymentId } })) return null;
+    }
+  }
+  console.error('[payfast-itn] could not number an invoice', { accountId });
+  return null;
 }

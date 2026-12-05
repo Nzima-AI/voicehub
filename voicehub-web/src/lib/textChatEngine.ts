@@ -1,4 +1,4 @@
-import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef } from './toolSchema';
+import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledgeGapToolDef } from './toolSchema';
 import { executeAgentTool } from './toolDispatch';
 import { selectRelevantContext, retrieveRelevantChunks } from './knowledgeBase';
 import { AgentToolConfig } from '@/types/tool';
@@ -45,6 +45,8 @@ export async function generateChatReply(
   const tools = (agent.tools as unknown as AgentToolConfig[]) ?? [];
   const toolDefs = toOpenAiFunctionDefs(tools);
   if (agent.knowledgeBaseId) toolDefs.push(getSearchKnowledgeBaseToolDef());
+  // only live conversations record gaps; a practice run has no conversation
+  if (conversationId) toolDefs.push(getReportKnowledgeGapToolDef());
 
   // Real semantic search first (this function runs fresh every turn with
   // the actual user message, so per-turn relevance is fully available

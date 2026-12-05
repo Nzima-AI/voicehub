@@ -26,6 +26,19 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   member_removed: 'Removed a teammate',
   reset_link_created: 'Created a password reset link',
   member_left: 'Left the workspace',
+  conversation_assigned: 'Assigned a conversation',
+  payment_failed: 'A monthly payment failed',
+  agent_tests_run: 'Ran practice questions',
+  holiday_added: 'Added a closed day',
+  sla_changed: 'Changed the response target',
+  api_key_created: 'Created an API key',
+  api_key_revoked: 'Revoked an API key',
+  webhook_saved: 'Saved a webhook',
+  webhook_deleted: 'Deleted a webhook',
+  agent_version_restored: 'Restored an agent version',
+  knowledge_gap_answered: 'Answered a question the agent couldn’t',
+  knowledge_gap_dismissed: 'Dismissed an unanswered question',
+  plan_cancelled: 'Cancelled the plan',
 };
 
 export function activityLabel(action: string) {

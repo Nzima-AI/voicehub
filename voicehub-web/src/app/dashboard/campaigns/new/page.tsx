@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import CampaignLeadPicker from '@/components/CampaignLeadPicker';
 import { ApolloLead } from '@/lib/apollo';
+import { featureAllowed } from '@/lib/plan';
 
 export default async function NewCampaignPage() {
   const session = await getServerSession(authOptions);
@@ -13,6 +14,15 @@ export default async function NewCampaignPage() {
 
   if (!hasRole(role, 'AGENT_MANAGER')) {
     return <p className="text-red-600">You don't have permission to create campaigns on this account.</p>;
+  }
+
+  if (!(await featureAllowed(accountId, 'campaigns'))) {
+    return (
+      <div>
+        <h1 className="page-title mb-4">New campaign</h1>
+        <p className="vh-plan-notice">Outbound campaigns are part of the Business plan. <a href="/dashboard/billing">Upgrade under Billing</a> to start calling leads.</p>
+      </div>
+    );
   }
 
   const [agents, numbers, apolloConnection] = await Promise.all([

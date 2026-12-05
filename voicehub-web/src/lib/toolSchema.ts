@@ -38,6 +38,30 @@ export function toOpenAiFunctionDefs(tools: AgentToolConfig[]) {
  * once at call start with no mechanism to refresh it, but a tool call
  * works mid-call exactly like any other tool already does.
  */
+/**
+ * Always offered on live conversations (not practice runs): when the agent
+ * can't answer from what it knows, it records the question, and the team
+ * sees it under Unanswered questions to add to the knowledge base.
+ */
+export function getReportKnowledgeGapToolDef() {
+  return {
+    type: 'function',
+    function: {
+      name: 'report_knowledge_gap',
+      description:
+        "Call this when the customer asks something you can't answer from your instructions or the knowledge base. " +
+        'It tells the business so they can add the answer. Then tell the customer honestly you don\'t have that detail and offer a person.',
+      parameters: {
+        type: 'object',
+        properties: {
+          question: { type: 'string', description: "The customer's question, in a short plain sentence." },
+        },
+        required: ['question'],
+      },
+    },
+  };
+}
+
 export function getSearchKnowledgeBaseToolDef() {
   return {
     type: 'function',

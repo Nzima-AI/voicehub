@@ -5,6 +5,7 @@ import { hasRole } from '@/lib/rbac';
 import { purchaseNumber } from '@/lib/twilioNumbers';
 import { db } from '@/lib/db';
 import { safeErrorResponse } from '@/lib/apiError';
+import { overLimit } from '@/lib/plan';
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -18,6 +19,9 @@ export async function POST(req: NextRequest) {
 
   const { phoneNumber, label, agentId } = await req.json();
   if (!phoneNumber) return NextResponse.json({ error: 'phoneNumber is required' }, { status: 400 });
+
+  const limit = await overLimit(accountId, 'numbers');
+  if (limit) return NextResponse.json({ error: limit }, { status: 402 });
 
   let confirmedNumber: string;
   try {

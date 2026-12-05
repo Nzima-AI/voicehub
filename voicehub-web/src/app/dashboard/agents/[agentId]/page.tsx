@@ -5,9 +5,9 @@ import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import AgentForm from '@/components/AgentForm';
 import { logActivity } from '@/lib/activity';
-import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
+import { agentDataFromForm, snapshotAgent } from '@/lib/agentForm';
 
-export default async function EditAgentPage({ params }: { params: { agentId: string } }) {
+export default async function EditAgentPage({ params, searchParams }: { params: { agentId: string }; searchParams: { notice?: string } }) {
   const session = await getServerSession(authOptions);
   const accountId = (session as any).activeAccountId;
   const role = (session as any).accounts?.find((a: any) => a.accountId === accountId)?.role;
@@ -24,35 +24,11 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
   async function updateAgent(formData: FormData) {
     'use server';
     if (!hasRole(role, 'AGENT_MANAGER')) throw new Error('Insufficient permissions.');
-
-    const triggerPhrases = String(formData.get('escalationTriggerPhrases') ?? '')
-      .split(',').map((s) => s.trim()).filter(Boolean);
-    const channels = formData.getAll('channels').map(String) as ('VOICE' | 'WHATSAPP' | 'WEBCHAT')[];
-    const knowledgeBaseId = String(formData.get('knowledgeBaseId') ?? '') || null;
-
-    await db.agent.update({
-      where: { id: params.agentId },
-      data: {
-        name: String(formData.get('name')),
-        systemPrompt: String(formData.get('systemPrompt')),
-        firstMessage: String(formData.get('firstMessage') ?? '') || null,
-        ttsVoiceId: String(formData.get('ttsVoiceId') ?? '') || null,
-        ...readLlmFields(formData),
-        channels: channels.length ? channels : ['VOICE'],
-        knowledgeBaseId,
-        businessHoursEnabled: formData.get('businessHoursEnabled') === 'on',
-        businessHoursStart: String(formData.get('businessHoursStart') ?? '08:00'),
-        businessHoursEnd: String(formData.get('businessHoursEnd') ?? '17:00'),
-        afterHoursMessage: String(formData.get('afterHoursMessage') ?? '') || null,
-        escalation: {
-          sip_uri: String(formData.get('escalationSipUri') ?? ''),
-          trigger_phrases: triggerPhrases,
-        },
-      },
-    });
-
-    await logActivity(accountId, session?.user?.email ?? null, 'agent_updated', { agentName: String(formData.get('name')) });
-    redirect('/dashboard/agents');
+    const { data, whatsappRemoved } = await agentDataFromForm(formData, accountId);
+    await db.agent.update({ where: { id: params.agentId }, data });
+    await snapshotAgent(params.agentId, session?.user?.email ?? null);
+    await logActivity(accountId, session?.user?.email ?? null, 'agent_updated', { agentName: data.name });
+    redirect(whatsappRemoved ? `/dashboard/agents/${params.agentId}?notice=whatsapp` : '/dashboard/agents');
   }
 
   const escalation = (agent.escalation as any) ?? {};
@@ -61,13 +37,15 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="page-title">Edit agent</h1>
-        <div className="flex gap-4 text-sm">
+        <div className="flex flex-wrap gap-4 text-sm">
+          <a href={`/dashboard/agents/${agent.id}/quality`} className="text-teal-700 font-medium">Quality and history →</a>
           <a href={`/dashboard/agents/${agent.id}/tools`} className="text-teal-700 font-medium">Manage tools →</a>
           <a href={`/dashboard/agents/${agent.id}/keywords`} className="text-teal-700 font-medium">Keyword replies →</a>
           <a href={`/dashboard/agents/${agent.id}/widget`} className="text-teal-700 font-medium">Web widget →</a>
           <a href="/dashboard/knowledge-bases" className="text-teal-700 font-medium">Knowledge bases →</a>
         </div>
       </div>
+      {searchParams.notice === 'whatsapp' && <p role="alert" className="vh-plan-notice">Saved without WhatsApp: your plan doesn’t include it. <a href="/dashboard/billing">Upgrade under Billing</a> to turn it on.</p>}
       <AgentForm
         action={updateAgent}
         knowledgeBases={knowledgeBases}
@@ -86,6 +64,7 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
           businessHoursEnabled: agent.businessHoursEnabled,
           businessHoursStart: agent.businessHoursStart,
           businessHoursEnd: agent.businessHoursEnd,
+          businessDays: agent.businessDays,
           afterHoursMessage: agent.afterHoursMessage ?? '',
         }}
       />
@@ -93,10 +72,3 @@ export default async function EditAgentPage({ params }: { params: { agentId: str
   );
 }
 
-/** Provider must be one we know how to call; a blank model means the provider's default. */
-function readLlmFields(formData: FormData) {
-  const provider = String(formData.get('llmProvider') ?? 'groq');
-  const llmProvider = isLlmProvider(provider) ? provider : 'groq';
-  const llmModel = String(formData.get('llmModel') ?? '').trim() || LLM_PROVIDERS[llmProvider].defaultModel;
-  return { llmProvider, llmModel };
-}

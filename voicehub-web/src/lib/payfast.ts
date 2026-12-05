@@ -189,3 +189,33 @@ export async function confirmItnWithPayfast(rawBody: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Cancels a recurring subscription through PayFast's API. The API signs
+ * differently from checkout: header fields plus the passphrase, sorted by
+ * name, URL-encoded and MD5-hashed. Sandbox calls take `?testing=true`.
+ */
+export async function cancelPayfastSubscription(token: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const ready = payfastReady();
+  if (!ready.ok) return ready;
+  const headers: Record<string, string> = {
+    'merchant-id': PAYFAST_MERCHANT_ID,
+    version: 'v1',
+    timestamp: new Date().toISOString().slice(0, 19),
+  };
+  const signed: Record<string, string> = { ...headers, ...(PAYFAST_PASSPHRASE ? { passphrase: PAYFAST_PASSPHRASE.trim() } : {}) };
+  const base = Object.keys(signed).sort().map((key) => `${key}=${phpUrlencode(signed[key])}`).join('&');
+  headers.signature = crypto.createHash('md5').update(base).digest('hex');
+  try {
+    const res = await fetch(`https://api.payfast.co.za/subscriptions/${encodeURIComponent(token)}/cancel${IS_LIVE ? '' : '?testing=true'}`, {
+      method: 'PUT', headers, signal: AbortSignal.timeout(10_000),
+    });
+    if (res.ok) return { ok: true };
+    const text = (await res.text()).slice(0, 200);
+    console.error('[payfast] cancel failed', res.status, text);
+    return { ok: false, reason: `PayFast answered ${res.status}.` };
+  } catch (err) {
+    console.error('[payfast] cancel failed', err);
+    return { ok: false, reason: 'PayFast could not be reached.' };
+  }
+}

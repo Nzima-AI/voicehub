@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { verifyRuntimeSignature } from '@/lib/hmac';
 import { executeAgentTool } from '@/lib/toolDispatch';
+import { emitEvent } from '@/lib/webhooks';
+import { checkUsageWarning } from '@/lib/plan';
 
 /**
  * POST /api/voicehub/v1/calls/events
@@ -111,6 +113,16 @@ async function handleStatusCallback(event: any) {
 }
 
 async function handleCallEnded(event: any) {
+  await recordCallEnded(event);
+  if (!event.account_id || !event.agent_id) return;
+  await checkUsageWarning(event.account_id);
+  await emitEvent(event.account_id, 'call.ended', {
+    call_sid: event.call_sid, agent_id: event.agent_id, escalated: Boolean(event.escalated),
+    duration_minutes: event.cost?.duration_minutes ?? null, cost_zar: event.cost?.total_cost_zar ?? null,
+  });
+}
+
+async function recordCallEnded(event: any) {
   const { call_sid, account_id, agent_id, transcript, escalated, cost } = event;
   if (!account_id || !agent_id) return; // agent resolution failed upstream — nothing to attach this to
 

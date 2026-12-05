@@ -5,6 +5,7 @@ import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
 import NumberBuyer from '@/components/NumberBuyer';
 import { isConfigured } from '@/lib/integrations';
+import { overLimit } from '@/lib/plan';
 
 export default async function NumbersPage() {
   const session = await getServerSession(authOptions);
@@ -29,6 +30,8 @@ export default async function NumbersPage() {
       throw new Error('Number must be in E.164 format, e.g. +27871234567');
     }
 
+    const limit = await overLimit(accountId, 'numbers');
+    if (limit) throw new Error(limit);
     await db.phoneNumber.create({ data: { accountId, e164, label, agentId } });
     revalidatePath('/dashboard/numbers');
   }

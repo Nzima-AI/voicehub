@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isOpenNow } from '@/lib/businessHours';
 import { db } from '@/lib/db';
 import { verifyRuntimeSignature } from '@/lib/hmac';
-import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef } from '@/lib/toolSchema';
+import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledgeGapToolDef } from '@/lib/toolSchema';
 import { AgentToolConfig } from '@/types/tool';
 
 /**
@@ -50,15 +51,20 @@ export async function GET(req: NextRequest) {
   // agent can pull specific info on demand instead of only ever having
   // whatever fit in the initial hard-capped context.
   if (agent.knowledgeBaseId) tools.push(getSearchKnowledgeBaseToolDef());
+  tools.push(getReportKnowledgeGapToolDef());
 
   // Only ever swap the greeting for INBOUND calls. An outbound campaign
   // call happening outside business hours is still the business calling
   // the lead — telling them "we're closed" would be nonsensical there, so
   // this deliberately never runs for direction=outbound.
   let firstMessage = agent.firstMessage;
-  if (direction === 'inbound' && agent.businessHoursEnabled && agent.afterHoursMessage) {
-    if (!isWithinBusinessHours(agent.businessHoursStart, agent.businessHoursEnd)) {
-      firstMessage = agent.afterHoursMessage;
+  let escalation = agent.escalation as Record<string, unknown>;
+  if (direction === 'inbound' && agent.businessHoursEnabled) {
+    const account = await db.account.findUnique({ where: { id: phoneNumber.accountId }, select: { holidays: true } });
+    if (!isOpenNow(agent, account?.holidays ?? [])) {
+      if (agent.afterHoursMessage) firstMessage = agent.afterHoursMessage;
+      // Nobody is there to take a live transfer: the handover becomes a callback ticket instead.
+      escalation = { ...escalation, sip_uri: '' };
     }
   }
 
@@ -71,7 +77,7 @@ export async function GET(req: NextRequest) {
     llm: { provider: agent.llmProvider, model: agent.llmModel },
     tts: { provider: agent.ttsProvider, voice_id: agent.ttsVoiceId },
     tools,
-    escalation: agent.escalation,
+    escalation,
     // Still a hard cap, not real per-turn relevance — that's the whole
     // point of the search_knowledge_base tool above now covering the gap
     // this alone can't: this is just a small always-present baseline (a
@@ -80,16 +86,4 @@ export async function GET(req: NextRequest) {
     knowledge_base_context: (agent.knowledgeBase?.rawContext ?? '').slice(0, 4000),
     channels: agent.channels.map((c) => c.toLowerCase()),
   });
-}
-
-/** Same Africa/Johannesburg single-timezone assumption used for campaign calling windows. */
-function isWithinBusinessHours(startHHMM: string, endHHMM: string): boolean {
-  const nowInJhb = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Johannesburg',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date());
-
-  return nowInJhb >= startHHMM && nowInJhb <= endHHMM;
 }

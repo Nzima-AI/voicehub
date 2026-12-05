@@ -27,11 +27,30 @@ export default async function ConversationPage({
   const [conversation, savedReplies] = await Promise.all([
     db.conversation.findFirst({
       where: { id: params.conversationId, accountId }, // scoped — can't open another tenant's thread
-      include: { agent: { select: { id: true, name: true } }, tickets: { orderBy: { createdAt: 'desc' } } },
+      include: { agent: { select: { id: true, name: true } }, tickets: { orderBy: { createdAt: 'desc' } }, assignedTo: { select: { id: true, name: true, email: true } } },
     }),
     db.savedReply.findMany({ where: { accountId }, orderBy: { title: 'asc' }, select: { id: true, title: true, body: true } }),
   ]);
   if (!conversation) notFound();
+  const members = canManage
+    ? (await db.accountUser.findMany({ where: { accountId, role: { in: ['OWNER', 'ADMIN', 'AGENT_MANAGER'] } }, include: { user: true } }))
+      .map((m) => ({ id: m.userId, label: m.user.name ?? m.user.email }))
+    : [];
+
+  async function assign(formData: FormData) {
+    'use server';
+    const w = await getWorkspace();
+    if (!w.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
+    const raw = String(formData.get('assignee') ?? '');
+    const assignee = raw === 'me' ? w.userId : raw || null;
+    if (assignee) {
+      const member = await db.accountUser.findUnique({ where: { accountId_userId: { accountId: w.accountId, userId: assignee } } });
+      if (!member) throw new Error('That person isn’t in this workspace.');
+    }
+    await db.conversation.updateMany({ where: { id: params.conversationId, accountId: w.accountId }, data: { assignedToId: assignee } });
+    await logActivity(w.accountId, w.email, 'conversation_assigned', { contact: conversation!.externalContactId });
+    revalidatePath(path);
+  }
 
   const turns = (conversation.turns as unknown as ChatTurn[]) ?? [];
   const contact = contactLabel(conversation.channel, conversation.externalContactId);
@@ -110,10 +129,22 @@ export default async function ConversationPage({
             <span>{conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'}</span>·
             <Link href={`/dashboard/agents/${conversation.agent.id}`} className="link">{conversation.agent.name}</Link>·
             <ConversationStatusBadge status={conversation.status} />
+            {conversation.assignedTo && <>·<span>Assigned to {conversation.assignedTo.id === ws.userId ? 'you' : conversation.assignedTo.name ?? conversation.assignedTo.email}</span></>}
           </div>
         </div>
         {canManage && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <form action={assign} className="vh-assign">
+              <label className="sr-only" htmlFor="assignee">Assigned to</label>
+              <select key={conversation.assignedToId ?? 'none'} id="assignee" name="assignee" defaultValue={conversation.assignedToId ?? ''}>
+                <option value="">Unassigned</option>
+                {members.map((m) => <option key={m.id} value={m.id}>{m.id === ws.userId ? `${m.label} (you)` : m.label}</option>)}
+              </select>
+              <button className="btn-ghost btn-sm">Assign</button>
+            </form>
+            {conversation.assignedToId !== ws.userId && (
+              <form action={assign}><input type="hidden" name="assignee" value="me" /><button className="btn-ghost btn-sm">Assign to me</button></form>
+            )}
             {conversation.status === 'HUMAN' && (
               <form action={setStatus}><input type="hidden" name="status" value="AI" /><button className="btn-ghost btn-sm"><Robot size={14} />Hand back to AI</button></form>
             )}

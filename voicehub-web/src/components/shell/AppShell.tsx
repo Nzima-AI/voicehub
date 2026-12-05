@@ -9,6 +9,7 @@ import Sidebar, { Logo } from './Sidebar';
 import CommandPalette, { OPEN_COMMANDS } from './CommandPalette';
 import Tour, { OPEN_TOUR } from './Tour';
 import PageMotion from '../PageMotion';
+import NotificationBell from './NotificationBell';
 
 const SIDEBAR_PREFERENCE = 'voicehub:sidebar-collapsed';
 
@@ -22,7 +23,7 @@ export default function AppShell({
   accountName: string;
   userName: string | null;
   userEmail: string | null;
-  counts: { needsPerson: number; openTickets: number };
+  counts: { needsPerson: number; openTickets: number; openGaps: number };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -87,8 +88,9 @@ export default function AppShell({
             <Link href={pathname === '/dashboard/demo' ? '/dashboard' : '/dashboard/demo'} className="vh-round-pill" aria-label={pathname === '/dashboard/demo' ? 'Exit demo mode' : 'Open demo mode'}>
               <Sparkle size={17} /><span className="hidden sm:inline">{pathname === '/dashboard/demo' ? 'Exit demo' : 'Demo'}</span>
             </Link>
+            {!isDemo && <NotificationBell />}
             <Link href="/docs" target="_blank" className="vh-round hidden sm:grid" aria-label="Docs (opens in a new tab)" title="Docs"><BookOpenText size={18} /></Link>
-            {!isDemo && <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} className="vh-round" aria-label="Take the tour" title="Take the tour"><Question size={19} /></button>}
+            {!isDemo && <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} className="vh-round hidden sm:grid" aria-label="Take the tour" title="Take the tour"><Question size={19} /></button>}
             <button type="button" onClick={() => signOut({ callbackUrl: '/' })} className="vh-round hidden sm:grid" aria-label="Sign out" title="Sign out"><SignOut size={18} /></button>
             <Link href="/dashboard/account" className="vh-avatar-round" title={`${userName || userEmail || ''} · Account`} aria-label="Account and team">{initials}</Link>
           </div>

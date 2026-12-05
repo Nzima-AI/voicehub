@@ -5,6 +5,7 @@ import { PhoneCall, UserPlus } from '@phosphor-icons/react/dist/ssr';
 import { getWorkspace } from '@/lib/workspace';
 import { db } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { emitEvent } from '@/lib/webhooks';
 import LeadStageSelect from '@/components/LeadStageSelect';
 
 export default async function LeadsPage({ searchParams }: { searchParams: { view?: string } }) {
@@ -31,6 +32,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
       where: { id: leadId, accountId }, // scoped — can't touch another tenant's lead
       data: { stage },
     });
+    await emitEvent(accountId, 'lead.updated', { lead_id: leadId, stage });
     revalidatePath('/dashboard/leads');
   }
 

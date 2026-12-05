@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import TicketStatusSelect from '@/components/TicketStatusSelect';
 import { logActivity } from '@/lib/activity';
+import { emitEvent } from '@/lib/webhooks';
 
 export default async function TicketsPage({ searchParams }: { searchParams: { view?: string } }) {
   const workspace = await getWorkspace();
@@ -33,6 +34,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: { vi
       data: { status: status as any },
     });
     await logActivity(accountId, workspace.email, 'ticket_status_changed', { reason: status.toLowerCase() });
+    await emitEvent(accountId, 'ticket.updated', { ticket_id: ticketId, status: status.toLowerCase() });
     revalidatePath('/dashboard/tickets');
   }
 

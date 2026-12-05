@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   CaretDoubleLeft, SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
-  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, UserCircleGear, type Icon,
+  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, UserCircleGear, Question, Clock, Code, type Icon,
 } from '@phosphor-icons/react';
 import { demoHref, demoSections, demoView } from '@/app/dashboard/demo/navigation';
 import AccountSwitcher from '../AccountSwitcher';
@@ -19,7 +19,7 @@ export default function Sidebar({
   onToggle,
 }: {
   accountName: string;
-  counts: { needsPerson: number; openTickets: number };
+  counts: { needsPerson: number; openTickets: number; openGaps: number };
   onNavigate?: () => void;
   collapsed?: boolean;
   onToggle?: () => void;
@@ -43,6 +43,7 @@ export default function Sidebar({
       items: [
         { href: '/dashboard/agents', label: 'Agents', icon: Robot },
         { href: '/dashboard/knowledge-bases', label: 'Knowledge bases', icon: BookOpenText },
+        { href: '/dashboard/knowledge-gaps', label: 'Unanswered', icon: Question, badge: counts.openGaps },
         { href: '/dashboard/numbers', label: 'Numbers', icon: Hash },
       ],
     },
@@ -58,7 +59,9 @@ export default function Sidebar({
       items: [
         { href: '/dashboard/activity', label: 'Activity', icon: ClockCounterClockwise },
         { href: '/dashboard/settings/saved-replies', label: 'Saved replies', icon: Quotes },
+        { href: '/dashboard/settings/hours', label: 'Hours and alerts', icon: Clock },
         { href: '/dashboard/settings/apollo', label: 'Apollo', icon: PlugsConnected },
+        { href: '/dashboard/settings/developers', label: 'Developers', icon: Code },
         { href: '/dashboard/account', label: 'Account and team', icon: UserCircleGear },
         { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
         { href: '/dashboard/settings/setup', label: 'Setup', icon: ListChecks },
