@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUpRight, CaretDown, ChatCircleDots, ChatsCircle, Copy, Globe, MagnifyingGlass, PhoneCall, Robot, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { ArrowDown, ArrowLeft, ArrowUpRight, CaretDown, ChatsCircle, Copy, Globe, MagnifyingGlass, Pause, PhoneCall, Play, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
 
 export interface Interaction {
   id: string | number;
@@ -18,6 +18,12 @@ export interface Interaction {
 }
 
 const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall };
+const REPLAY_STEP_MS = 1600;
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+// A steady tone per customer, so the same person looks the same in every list.
+const tone = (name: string) => [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
+const needsAttention = (record: Interaction) => Boolean(record.reason) || record.status === 'Transferred' || record.status === 'Needs a person';
 
 export default function InteractionDesk({ records, kind, initialSelection }: { records: Interaction[]; initialSelection?: Interaction['id']; kind: 'Conversations' | 'Calls' }) {
   const [search, setSearch] = useState('');
@@ -26,6 +32,7 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
   const [copyResult, setCopyResult] = useState<{ id: Interaction['id']; message: string }>();
   const [limit, setLimit] = useState(12);
   const [inspected, setInspected] = useState<{ id: Interaction['id']; index: number }>();
+  const [replaying, setReplaying] = useState(false);
   const [detail, setDetail] = useState(initialSelection !== undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const selectedButton = useRef<HTMLButtonElement>(null);
@@ -49,15 +56,23 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
 
   function inspectTurn(id: Interaction['id'], index: number) {
     setInspected({ id, index });
-    turnList.current?.children[index]?.scrollIntoView({
-      block: 'nearest',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    turnList.current?.children[index]?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
   }
 
   useEffect(() => {
     if (threadBody.current) threadBody.current.scrollTop = 0;
+    setReplaying(false);
   }, [active?.id]);
+
+  // Replay walks the transcript turn by turn, so a call reads the way it happened.
+  useEffect(() => {
+    if (!replaying || !active) return;
+    const next = activeTurn === undefined ? 0 : activeTurn + 1;
+    if (next >= active.turns.length) { setReplaying(false); return; }
+    const timer = window.setTimeout(() => inspectTurn(active.id, next), activeTurn === undefined ? 0 : REPLAY_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [replaying, activeTurn, active]);
 
   async function copyTranscript(record: Interaction) {
     try {
@@ -70,114 +85,135 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
       setCopyResult({ id: record.id, message: 'Could not copy. Select the transcript text to copy it.' });
     }
   }
+
+  const facts = active ? [
+    { label: 'Agent', value: active.agent },
+    ...(active.facts ?? []).filter((fact) => fact.label !== 'Agent'),
+    { label: 'Turns', value: String(active.turns.length) },
+  ] : [];
+
   return (
-    <section className="vh-desk vh-surface" aria-label={kind}>
-      <article className={`vh-thread ${detail && active ? 'flex' : 'hidden md:flex'}`} aria-label="Transcript viewer">
+    <section className="vh-desk" aria-label={kind}>
+      <article className={`vh-review ${detail && active ? 'flex' : 'hidden md:flex'}`} aria-label="Transcript viewer">
         {active ? <>
-          <header className="vh-thread-head">
+          <header className="vh-review-head">
             <button type="button" ref={backButton} className="vh-history-back md:hidden" onClick={() => { focusOnChange.current = true; setDetail(false); }}>
               <ArrowLeft size={15} />Back to history
             </button>
-            <div className="vh-thread-title">
-              <span className="vh-avatar"><Channel size={21} weight="duotone" /></span>
+            <div className="vh-review-id">
+              <span className="vh-initials vh-initials--lg" data-tone={tone(active.customer)}>
+                {initials(active.customer)}
+                <span className="vh-initials-badge"><Channel size={11} weight="fill" /></span>
+              </span>
               <div className="min-w-0">
-                <h2 className="break-words">{active.customer}</h2>
+                <h2>{active.customer}</h2>
                 <p>{active.channel} <span aria-hidden="true">·</span> {active.date}</p>
               </div>
-              <span className="vh-thread-status" data-attention={Boolean(active.reason || active.status === 'Transferred' || active.status === 'Needs a person')}>
-                <span aria-hidden="true" />{active.status}
-              </span>
+              <span className="vh-pill" data-attention={needsAttention(active)}><span aria-hidden="true" />{active.status}</span>
             </div>
-            <dl className="vh-thread-metadata">
-              <div><dt>Agent</dt><dd>{active.agent}</dd></div>
-              {active.facts?.filter((fact) => fact.label !== 'Agent').map((fact) => (
-                <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
-              ))}
-            </dl>
-            {active.turns.length > 1 && <div className="vh-turn-map">
-              <div className="vh-turn-map-top">
-                <span>{active.turns.length} transcript turns</span>
-                <div>{Array.from(new Set(active.turns.map((turn) => turn.speaker))).map((speaker) => (
-                  <span key={speaker} data-speaker={speaker.toLowerCase()}><i aria-hidden="true" />{speaker}</span>
-                ))}</div>
-              </div>
-              <div className="vh-turn-track" role="group" aria-label="Jump to transcript turn">
-                {active.turns.map((turn, index) => (
-                  <button type="button" key={index} data-speaker={turn.speaker.toLowerCase()}
-                    aria-label={`Turn ${index + 1}, ${turn.speaker.toLowerCase()}`}
-                    aria-pressed={activeTurn === index} onClick={() => inspectTurn(active.id, index)}
-                    style={{ flexGrow: 1 + 2 * turn.text.length / largestTurn }}><span /></button>
-                ))}
-              </div>
-            </div>}
+            <div className="vh-review-actions">
+              {active.turns.length > 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => copyTranscript(active)}><Copy size={15} />Copy transcript</button>}
+              {active.href && <Link href={active.href} className="btn-primary btn-sm">{kind === 'Calls' ? 'Call details' : 'Open conversation'}<ArrowUpRight size={14} /></Link>}
+            </div>
           </header>
-          <div className="vh-thread-body" ref={threadBody}>
+
+          <dl className="vh-review-facts">
+            {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+          </dl>
+
+          {active.turns.length > 1 && <div className="vh-timeline">
+            <div className="vh-timeline-top">
+              <span className="vh-timeline-label">Timeline</span>
+              <div className="vh-timeline-legend">{Array.from(new Set(active.turns.map((turn) => turn.speaker))).map((speaker) => (
+                <span key={speaker} data-speaker={speaker.toLowerCase()}><i aria-hidden="true" />{speaker === 'Agent' ? active.agent : speaker}</span>
+              ))}</div>
+              <button type="button" className="vh-replay" aria-pressed={replaying}
+                onClick={() => { if (replaying) setReplaying(false); else { setInspected(undefined); setReplaying(true); } }}>
+                {replaying ? <Pause size={12} weight="fill" /> : <Play size={12} weight="fill" />}{replaying ? 'Pause' : 'Replay'}
+              </button>
+            </div>
+            <div className="vh-timeline-track" role="group" aria-label="Jump to transcript turn">
+              {active.turns.map((turn, index) => (
+                <button type="button" key={index} data-speaker={turn.speaker.toLowerCase()}
+                  data-past={activeTurn !== undefined && index < activeTurn}
+                  aria-label={`Turn ${index + 1}, ${turn.speaker.toLowerCase()}`}
+                  aria-pressed={activeTurn === index} onClick={() => { setReplaying(false); inspectTurn(active.id, index); }}
+                  style={{ flexGrow: 1 + 2 * turn.text.length / largestTurn }}><span /></button>
+              ))}
+            </div>
+          </div>}
+
+          <div className="vh-review-body" ref={threadBody}>
             {active.reason && <div className="vh-handoff">
-              <WarningCircle size={19} weight="duotone" aria-hidden="true" />
+              <WarningCircle size={18} weight="fill" aria-hidden="true" />
               <div><strong>Handover reason</strong><p>{active.reason}</p></div>
             </div>}
-            <ol className="vh-transcript" aria-label="Transcript" ref={turnList}>
-              {active.turns.map((turn, index) => {
-                const SpeakerIcon = turn.speaker === 'Agent' ? Robot : ChatCircleDots;
-                return <li key={index} className="vh-message" data-speaker={turn.speaker.toLowerCase()} data-inspected={activeTurn === index}>
-                  <span className="vh-message-icon"><SpeakerIcon size={19} weight="regular" aria-hidden="true" /></span>
-                  <div className="vh-message-content">
-                    <div><strong>{turn.speaker === 'Agent' ? active.agent : turn.speaker === 'Customer' ? active.customer : turn.speaker}</strong><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span></div>
-                    <p>{turn.text}</p>
+            <ol className="vh-chat" aria-label="Transcript" ref={turnList}>
+              {active.turns.map((turn, index) => (
+                <li key={index} className="vh-bubble-row" data-speaker={turn.speaker.toLowerCase()} data-inspected={activeTurn === index}
+                  data-dim={replaying && activeTurn !== undefined && index > activeTurn}>
+                  <div className="vh-bubble-meta">
+                    <strong>{turn.speaker === 'Agent' ? active.agent : turn.speaker === 'Customer' ? active.customer : 'Your team'}</strong>
+                    <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                   </div>
-                </li>;
-              })}
+                  <p className="vh-bubble">{turn.text}</p>
+                </li>
+              ))}
               {!active.turns.length && <li className="text-sm text-ink-muted">No transcript yet.</li>}
             </ol>
           </div>
-          <footer className="vh-thread-actions">
-            {active.turns.length > 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => copyTranscript(active)}><Copy size={15} />Copy transcript</button>}
-            <span className="vh-copy-status" role="status">{copyResult?.id === active.id ? copyResult?.message : ''}</span>
-            {active.href && <Link href={active.href} className="btn-primary btn-sm">{kind === 'Calls' ? 'Open call details' : 'Open conversation'}<ArrowUpRight size={14} /></Link>}
-          </footer>
-        </> : <div className="m-auto px-6 py-12 text-center text-sm text-ink-muted"><ChatsCircle size={30} className="mx-auto mb-3" />Select a record to view its transcript.</div>}
+          <span className="vh-copy-status" role="status">{copyResult?.id === active.id ? copyResult?.message : ''}</span>
+        </> : <div className="vh-review-empty">
+          <span className="vh-review-empty-icon"><ChatsCircle size={24} weight="duotone" /></span>
+          <strong>{records.length ? 'Pick a record' : kind === 'Calls' ? 'No calls yet' : 'No conversations yet'}</strong>
+          <p>{records.length ? 'Choose one from the history to read its transcript.' : kind === 'Calls'
+            ? 'Calls your agents answer appear here with a transcript, duration and cost.'
+            : 'WhatsApp and web chat threads appear here as customers message your agents.'}</p>
+        </div>}
       </article>
-      <div className={`vh-desk-queue ${detail && active ? 'hidden md:flex' : 'flex'}`}>
-        <div className="vh-history">
-          <div className="vh-desk-tools">
-            <div className="flex items-center justify-between gap-2">
-              <h2>{kind === 'Calls' ? 'Call history' : 'Conversation history'}</h2>
-              <span className="vh-count">{filtered.length}</span>
-            </div>
-            <label className="vh-desk-search">
-              <MagnifyingGlass size={16} />
-              <input aria-label={`Search ${kind.toLowerCase()}`} placeholder={kind === 'Calls' ? 'Find a call…' : 'Find a conversation…'} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(12); }} />
-            </label>
-            {statuses.length > 1 && <label className="vh-history-filter">
-              <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setLimit(12); }}>
-                <option value="">All statuses</option>
-                {statuses.map((value) => <option key={value}>{value}</option>)}
-              </select>
-              <CaretDown size={13} aria-hidden="true" />
-            </label>}
+
+      <aside className={`vh-history ${detail && active ? 'hidden md:flex' : 'flex'}`}>
+        <div className="vh-desk-tools">
+          <div className="flex items-center justify-between gap-2">
+            <h2>{kind === 'Calls' ? 'Call history' : 'Conversation history'}</h2>
+            <span className="vh-count">{filtered.length}</span>
           </div>
-          <div className="vh-desk-items">
-            {filtered.slice(0, limit).map((record) => {
-              const Icon = icons[record.channel];
-              return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
-                onClick={() => {
-                  if (!detail && window.matchMedia('(max-width: 767px)').matches) focusOnChange.current = true;
-                  setSelection(record.id);
-                  setDetail(true);
-                }}>
-                <span className={`vh-avatar ${record.channel === 'Web chat' ? 'vh-avatar-2' : ''}`}><Icon size={18} weight="duotone" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{record.customer}</span>
-                  <span className="vh-history-preview">{record.turns.find((turn) => turn.speaker === 'Customer')?.text ?? record.status}</span>
-                  <span className="vh-desk-meta"><span data-attention={record.status === 'Needs a person' || record.status === 'Transferred'}>{record.status}</span><time>{record.date}</time></span>
-                </span>
-              </button>;
-            })}
-            {filtered.length > limit && <button className="vh-more" type="button" onClick={() => setLimit(limit + 12)}>Show more <ArrowDown size={13} /></button>}
-            {!filtered.length && <p className="px-5 py-8 text-sm text-ink-muted">{records.length ? 'No matching records. Try a different search or status.' : 'No records in this view yet.'}</p>}
-          </div>
+          <label className="vh-desk-search">
+            <MagnifyingGlass size={15} />
+            <input aria-label={`Search ${kind.toLowerCase()}`} placeholder={kind === 'Calls' ? 'Find a call…' : 'Find a conversation…'} value={search} onChange={(e) => { setSearch(e.target.value); setLimit(12); }} />
+          </label>
+          {statuses.length > 1 && <label className="vh-history-filter">
+            <select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setLimit(12); }}>
+              <option value="">All statuses</option>
+              {statuses.map((value) => <option key={value}>{value}</option>)}
+            </select>
+            <CaretDown size={13} aria-hidden="true" />
+          </label>}
         </div>
-      </div>
+        <div className="vh-desk-items">
+          {filtered.slice(0, limit).map((record) => {
+            const Icon = icons[record.channel];
+            return <button type="button" key={record.id} className="vh-desk-row" aria-pressed={active?.id === record.id} ref={active?.id === record.id ? selectedButton : undefined}
+              onClick={() => {
+                if (!detail && window.matchMedia('(max-width: 767px)').matches) focusOnChange.current = true;
+                setSelection(record.id);
+                setDetail(true);
+              }}>
+              <span className="vh-initials" data-tone={tone(record.customer)}>
+                {initials(record.customer)}
+                <span className="vh-initials-badge"><Icon size={9} weight="fill" /></span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="vh-desk-line"><span className="truncate font-medium">{record.customer}</span><time>{record.date}</time></span>
+                <span className="vh-history-preview">{record.turns.find((turn) => turn.speaker === 'Customer')?.text ?? record.status}</span>
+                <span className="vh-desk-status" data-attention={needsAttention(record)}><i aria-hidden="true" />{record.status}</span>
+              </span>
+            </button>;
+          })}
+          {filtered.length > limit && <button className="vh-more" type="button" onClick={() => setLimit(limit + 12)}>Show more <ArrowDown size={13} /></button>}
+          {!filtered.length && <p className="px-4 py-8 text-sm text-ink-muted">{records.length ? 'No matching records. Try a different search or status.' : 'Nothing here yet.'}</p>}
+        </div>
+      </aside>
     </section>
   );
 }
