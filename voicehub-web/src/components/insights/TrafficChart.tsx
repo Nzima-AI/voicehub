@@ -30,7 +30,7 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
       const x = (i: number) => PLOT_INSET + i * (width - PLOT_INSET * 2) / Math.max(points.length - 1, 1);
       const y = (n: number) => bottom - (bottom - top) * n / max;
       const columnWidth = Math.max(2, Math.min(24, (width - PLOT_INSET * 2) / points.length * .64));
-      ctx.strokeStyle = '#e5e9e8';
+      ctx.strokeStyle = '#e6edea';
       for (let n = 0; n <= 4; n++) {
         ctx.beginPath();
         ctx.moveTo(0, y(n * max / 4));
@@ -40,27 +40,27 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
       if (!selected) return;
 
       const selectedX = x(index);
-      ctx.fillStyle = '#e9f2ef';
+      ctx.fillStyle = 'rgba(11, 59, 60, .05)';
       ctx.fillRect(selectedX - columnWidth * .75, top, columnWidth * 1.5, bottom - top);
       for (const [i, point] of points.entries()) {
         const height = bottom - y(point.calls);
         if (!height) continue;
         ctx.beginPath();
         ctx.roundRect(x(i) - columnWidth / 2, bottom - height, columnWidth, height, [2, 2, 0, 0]);
-        ctx.fillStyle = i === index ? '#185c54' : '#79a79f';
+        ctx.fillStyle = i === index ? '#0b3b3c' : '#bdd3ce';
         ctx.fill();
       }
 
       ctx.beginPath();
       points.forEach((point, i) => i === 0 ? ctx.moveTo(x(i), y(point.chats)) : ctx.lineTo(x(i), y(point.chats)));
-      ctx.strokeStyle = '#b55128';
+      ctx.strokeStyle = '#f2924a';
       ctx.lineJoin = 'round';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.beginPath();
       ctx.arc(selectedX, y(selected.chats), 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#b55128';
+      ctx.fillStyle = '#f2924a';
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.stroke();
@@ -77,7 +77,7 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
         <div>
           <h2>Interaction volume</h2>
           <div className="mt-2 flex gap-4 text-xs text-ink-muted">
-            <span><i style={{ background: '#185c54' }} />Calls</span>
+            <span><i style={{ background: '#0b3b3c' }} />Calls</span>
             <span><i className="vh-line-key" />Chats</span>
           </div>
         </div>

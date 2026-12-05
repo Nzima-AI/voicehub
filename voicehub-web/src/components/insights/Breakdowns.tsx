@@ -1,4 +1,5 @@
-const tones = ['#185c54', '#bb6339', '#8b9eb4'];
+// Brand teal for voice, its orange for WhatsApp, a quiet slate for web chat.
+const tones = ['#0b3b3c', '#f2924a', '#a7bcb8'];
 
 export function ChannelMix({ channels }: { channels: { label: string; total: number }[] }) {
   const total = channels.reduce((sum, channel) => sum + channel.total, 0);
@@ -43,8 +44,8 @@ export function ActivityHeatmap({ dates }: { dates: Date[] }) {
       <table className="vh-heatmap" aria-label="Interactions by weekday and three-hour block">
         <thead><tr><td />{hours.map((hour) => <th scope="col" key={hour}>{String(hour).padStart(2, '0')}</th>)}</tr></thead>
         <tbody>{grid.map((row, r) => <tr key={days[r]}><th scope="row">{days[r]}</th>
-          {row.map((total, c) => <td key={hours[c]} style={{ background: total ? `color-mix(in srgb, #25886c ${Math.round(20 + 65 * total / peak)}%, #edf2ed)` : '#edf2ed' }} title={`${days[r]} ${String(hours[c]).padStart(2, '0')}:00 · ${total} interactions`}>
-            <span className={total / peak > .75 ? 'text-white' : 'text-ink-soft'}>{total || '·'}</span>
+          {row.map((total, c) => <td key={hours[c]} style={{ background: total ? `color-mix(in srgb, #155e5f ${Math.round(14 + 80 * total / peak)}%, #eef4f2)` : '#f2f6f4' }} title={`${days[r]} ${String(hours[c]).padStart(2, '0')}:00 · ${total} interactions`}>
+            <span className={total / peak > .45 ? 'text-white' : 'text-ink-soft'}>{total || '·'}</span>
           </td>)}
         </tr>)}</tbody>
       </table>

@@ -5,7 +5,7 @@ import { ActivityHeatmap, ChannelMix } from '@/components/insights/Breakdowns';
 import InteractionDesk from '@/components/insights/InteractionDesk';
 import StageBoard from '@/components/insights/StageBoard';
 import { interactionSeries, rangeStart } from '@/lib/interactionSeries';
-import { CALL_LINES, CHAT_THREADS } from './scenarios';
+import { CALL_LINES, CHAT_THREADS, SALES_LINE } from './scenarios';
 import { demoHref, demoSections, demoView } from './navigation';
 
 
@@ -68,14 +68,15 @@ function demoRecords() {
   const dailyCalls = Array.from({ length: 30 }, (_, offset) =>
     Array.from({ length: offset % 7 < 5 ? 3 + (offset * 7) % 5 : offset % 3 }, (_, number) => {
       const index = offset * 7 + number;
-      const scenario = CALL_LINES[(offset + number) % CALL_LINES.length];
+      const sales = index % 6 === 0;
+      const scenario = sales ? SALES_LINE : CALL_LINES[(offset + number) % CALL_LINES.length];
       return {
         id: index,
         date: new Date(offset === 0
           ? today + (now - today) * (1 - (number + 1) / 8)
           : today - offset * day + ((17 - number + offset % 3) * 60 + (index * 17) % 60) * 60_000),
         customer: customers[index % customers.length],
-        agent: agents[index % 6 === 0 ? 1 : 0].title,
+        agent: agents[sales ? 1 : 0].title,
         minutes: 2 + index % 7,
         outcome: scenario === CALL_LINES[4] ? 'Transferred' : 'Completed',
         turns: scenario.filter(Boolean),
@@ -144,7 +145,7 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
               <Link href={demoHref('Conversations')} aria-label="Open inbox" className="vh-queue-open"><ArrowUpRight size={19} /></Link>
             </div>
             <ul className="divide-y divide-line">
-              {waiting.slice(0, 4).map((thread) => <li key={thread.id}>
+              {waiting.filter((thread, i) => waiting.findIndex((t) => t.reason === thread.reason) === i).slice(0, 4).map((thread) => <li key={thread.id}>
                 <Link href={`${demoHref('Conversations')}&record=${thread.id}`} className="vh-queue-link">
                   <span className="vh-avatar vh-avatar-1"><ChatsCircle size={15} /></span>
                   <span className="min-w-0 flex-1"><strong>{thread.customer}</strong><span className="line-clamp-2">{thread.reason}</span></span>
@@ -164,7 +165,7 @@ export default function DemoPage({ searchParams }: { searchParams: { view?: stri
               const count = calls.filter((call) => call.agent === agent.title).length + (i === 0 ? chats.length : 0);
               return <li key={agent.title}>
                 <div className="flex justify-between gap-2 text-sm"><strong>{agent.title}</strong><span className="tabular-nums">{count}</span></div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-[#185c54]" style={{ width: `${100 * count / (calls.length + chats.length)}%` }} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-teal-900" style={{ width: `${100 * count / (calls.length + chats.length)}%` }} /></div>
               </li>;
             })}</ul>
           </section>}

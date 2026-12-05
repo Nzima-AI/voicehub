@@ -1,12 +1,12 @@
 .vh-workspace {
   --vh-paper: #f1f3f3;
   --vh-border: #d9e0e0;
-  --vh-green: #185c54;
+  --vh-green: #0b3b3c;
   --vh-muted: #52636a;
   background: var(--vh-paper);
 }
 .vh-workspace ::selection { background: #cfe8df; color: #132a2b; }
-.vh-workspace :focus-visible { outline-color: #b55128; outline-offset: 3px; }
+.vh-workspace :focus-visible { outline-color: #f2924a; outline-offset: 3px; }
 .vh-sidebar { background: #14272d; }
 .vh-workspace .page-title, .vh-page-heading h1 {
   font-size: 2.125rem; line-height: 1.12; letter-spacing: -.04em; font-weight: 620;
@@ -28,10 +28,10 @@
 }
 .vh-metric + .vh-metric { border-left: 1px solid var(--vh-border); }
 a.vh-metric:hover { background: #eaf2ef; }
-.vh-metric-icon, .vh-avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; color: #215f54; background: #e4f0ec; }
+.vh-metric-icon, .vh-avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px; color: #0b3b3c; background: #e4f0ec; }
 .vh-avatar-2 { color: #365f76; background: #e8f0f6; }
 .vh-avatar-1 { color: #8b411e; background: #f8e9de; }
-.vh-avatar-0 { color: #215f54; background: #e4f0ec; }
+.vh-avatar-0 { color: #0b3b3c; background: #e4f0ec; }
 .vh-metric > span { color: var(--vh-muted); font-size: .8rem; }
 .vh-metric strong { font-size: 1.9rem; font-weight: 620; line-height: 1.13; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .vh-metric small { color: var(--vh-muted); font-size: .73rem; }
@@ -41,17 +41,17 @@ a.vh-metric:hover { background: #eaf2ef; }
   color: #14282e; background: #fff; border: 1px solid var(--vh-border);
 }
 .vh-traffic i, .vh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
-.vh-traffic .vh-line-key { background: #b55128; width: 12px; height: 2px; vertical-align: middle; }
+.vh-traffic .vh-line-key { background: #f2924a; width: 12px; height: 2px; vertical-align: middle; }
 .vh-chart-readout {
   width: fit-content; display: flex; gap: 10px; align-items: center; font-size: .72rem;
   color: #52636a; background: #f1f5f3; border-radius: 6px; padding: 3px 8px; margin: 13px 0 4px;
 }
 .vh-chart-readout b { color: #213f3c; font-size: .87rem; font-variant-numeric: tabular-nums; }
-.vh-chart-slider { display: block; width: 100%; height: 16px; margin-top: 3px; accent-color: #185c54; cursor: col-resize; }
+.vh-chart-slider { display: block; width: 100%; height: 16px; margin-top: 3px; accent-color: #0b3b3c; cursor: col-resize; }
 .vh-segment { display: inline-flex; gap: 2px; padding: 2px; background: #eff3f2; border: 1px solid #dee5e3; border-radius: 8px; }
 .vh-segment button { font-size: .73rem; font-weight: 600; color: #415b5c; min-height: 31px; padding: 4px 8px; border-radius: 5px; }
 .vh-segment button:hover { background: #e0ebe7; }
-.vh-segment button[aria-pressed='true'] { background: #185c54; color: white; }
+.vh-segment button[aria-pressed='true'] { background: #0b3b3c; color: white; }
 .vh-mix, .vh-queue-summary { padding: 19px 19px 14px; }
 .vh-distribution { display: flex; overflow: hidden; gap: 2px; background: #eef1f1; height: 15px; margin: 18px 0 9px; border-radius: 4px; }
 .vh-distribution span { flex-basis: 0; }
@@ -64,9 +64,9 @@ a.vh-metric:hover { background: #eaf2ef; }
 .vh-heatmap th { text-align: center; color: #4f655a; font-weight: 500; }
 .vh-heatmap tbody th { text-align: left; }
 .vh-heatmap td { text-align: center; height: 26px; border-radius: 5px; }
-.vh-heat-key { width: 54px; height: 7px; border-radius: 8px; background: linear-gradient(90deg, #edf2ed, #25886c); }
-.vh-more { display: flex; margin: 10px auto; gap: 7px; align-items: center; color: #24644c; font-size: .82rem; padding: 5px; }
-.vh-count { display: inline-flex; width: fit-content; align-items: center; background: #edf3ed; border-radius: 7px; color: #3d6452; padding: 3px 7px; font-size: .7rem; font-weight: 600; }
+.vh-heat-key { width: 54px; height: 7px; border-radius: 8px; background: linear-gradient(90deg, #edf2ed, #0b3b3c); }
+.vh-more { display: flex; margin: 10px auto; gap: 7px; align-items: center; color: #0b3b3c; font-size: .82rem; padding: 5px; }
+.vh-count { display: inline-flex; width: fit-content; align-items: center; background: #edf3ed; border-radius: 7px; color: #2e4f4b; padding: 3px 7px; font-size: .7rem; font-weight: 600; }
 .vh-board, .vh-library { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 15px; }
 .vh-board-column { min-height: 230px; padding: 12px; background: #e9efe8; border: 1px solid var(--vh-border); border-radius: 17px; }
 .vh-board-column > h2 { display: flex; align-items: center; gap: 8px; margin: 0 3px 12px; font-size: .85rem; font-weight: 600; }
@@ -88,9 +88,9 @@ a.vh-metric:hover { background: #eaf2ef; }
 }
 .vh-chart-slider { appearance: none; background: transparent; }
 .vh-chart-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 6px; background: #d0dedb; }
-.vh-chart-slider::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; margin-top: -3.5px; border-radius: 50%; background: #185c54; }
+.vh-chart-slider::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; margin-top: -3.5px; border-radius: 50%; background: #0b3b3c; }
 .vh-chart-slider::-moz-range-track { height: 4px; border-radius: 6px; background: #d0dedb; }
-.vh-chart-slider::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #185c54; }
+.vh-chart-slider::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #0b3b3c; }
 .vh-live-queue ul { max-height: 305px; overflow-y: auto; }
 
 /* The workspace floats on the brand colours. The reading surfaces stay opaque. */
@@ -310,3 +310,82 @@ a.vh-metric:hover { background: #fff; border-color: #81ad9f; }
   .vh-desk-items { max-height: none; }
   .vh-desk-row { min-height: 62px; }
 }
+
+/* ---------- Refinement: one palette, calmer type, one kind of surface ---------- */
+/* Schibsted Grotesk's tabular figures give commas and stops a digit's width
+   ("R0 . 00"); its default figures are even enough for these columns. */
+.vh-workspace, .vh-workspace * { font-variant-numeric: normal !important; }
+
+.vh-workspace {
+  --vh-ink: #0d2526;
+  --vh-line: #e2eae6;
+  --vh-lift: 0 1px 2px rgba(11, 59, 60, .04), 0 14px 34px -26px rgba(11, 59, 60, .3);
+}
+
+/* Titles: confident, not shouting. */
+.vh-workspace .page-title, .vh-page-heading h1 { font-size: 2rem; font-weight: 560; letter-spacing: -.035em; line-height: 1.15; color: var(--vh-ink); }
+.vh-overview-heading h1 { font-size: 2.4rem; }
+.vh-page-heading h1 + p, .vh-workspace .page-lead { font-size: .9rem; color: var(--vh-muted); }
+
+/* Every reading surface: white, a hairline, the same soft lift. */
+.vh-surface, .vh-workspace .panel, .vh-workspace .data-table, .vh-traffic, .vh-history {
+  border: 1px solid var(--vh-line); border-radius: 20px; background: #fff; box-shadow: var(--vh-lift);
+}
+.vh-thread { border-color: var(--vh-line); border-radius: 20px; box-shadow: var(--vh-lift); }
+.vh-queue-summary { border: 1px solid var(--vh-line); background: #fff; box-shadow: var(--vh-lift); }
+/* the desk is only a grid holding the thread and its history */
+.vh-desk.vh-surface { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+.vh-surface h2, .vh-traffic h2 { font-size: 1.02rem; font-weight: 600; letter-spacing: -.02em; color: var(--vh-ink); }
+
+/* Metrics: four equal white cards; the number carries the weight. */
+.vh-metric, .vh-metric + .vh-metric, .vh-metric:nth-child(3), .vh-metric:nth-child(4) {
+  padding: 16px 18px; border: 1px solid var(--vh-line); border-radius: 18px; background: #fff; box-shadow: var(--vh-lift);
+}
+a.vh-metric { transition: border-color .2s ease, transform .2s ease; }
+a.vh-metric:hover { background: #fff; border-color: #c4d7d1; transform: translateY(-1px); }
+.vh-metric > span { font-size: .78rem; }
+.vh-metric strong { font-size: 2.05rem; font-weight: 500; letter-spacing: -.035em; color: var(--vh-ink); }
+.vh-metric small { font-size: .74rem; }
+
+/* Sidebar: quiet links, one solid teal pill for where you are. */
+.vh-sidebar { border-color: rgba(255, 255, 255, .9); box-shadow: 0 1px 2px rgba(11, 59, 60, .05), 0 18px 40px -30px rgba(11, 59, 60, .45); }
+.vh-workspace-picker { background: #f2f7f4; border: 1px solid var(--vh-line); }
+.vh-sidebar-section { font-size: 10.5px !important; letter-spacing: .08em; text-transform: uppercase; color: #8aa19c !important; }
+.vh-nav-link { color: #3c5652; }
+.vh-nav-icon { background: transparent; color: #5b7470; }
+.vh-nav-link:hover { background: rgba(11, 59, 60, .05); color: #0b3b3c; }
+.vh-nav-link:hover .vh-nav-icon { color: #0b3b3c; }
+.vh-nav-link[data-active="true"] { background: #0b3b3c; color: #fff; font-weight: 560; box-shadow: 0 8px 18px -12px rgba(11, 59, 60, .7); }
+.vh-nav-link[data-active="true"] .vh-nav-icon { background: transparent; color: #f7b27a; }
+.vh-sidebar-toggle:hover { background: rgba(11, 59, 60, .05); }
+
+/* Chart, segments and counts in the brand teal. */
+.vh-chart-readout { background: #f3f7f5; color: #52676a; }
+.vh-chart-readout b { color: var(--vh-ink); }
+.vh-segment { background: #f1f5f3; border-color: var(--vh-line); }
+.vh-segment button { color: #4a6461; }
+.vh-segment button:hover { background: #e6eeeb; }
+.vh-heat-key { background: linear-gradient(90deg, #eef4f2, #155e5f); }
+.vh-heatmap th { color: #6a807c; }
+.vh-count { background: #eef4f1; color: #2e4f4b; }
+.vh-count.vh-count-waiting { background: #fdf0e6; color: #a4511f; }
+.vh-metric-icon { background: #eef5f3; color: #0b3b3c; }
+
+/* Boards and libraries. */
+.vh-board-column { background: #f4f8f6; border-color: var(--vh-line); border-radius: 20px; }
+.vh-board-column article { border-radius: 14px; }
+.vh-library article { transition: border-color .2s ease, transform .2s ease; }
+.vh-library article:hover { border-color: #c4d7d1; transform: translateY(-1px); }
+
+/* History list: the open row is marked with a teal edge, not a green slab. */
+.vh-desk-row[aria-pressed="true"] { background: #f1f6f4; box-shadow: inset 2px 0 0 #0b3b3c; border-radius: 10px; }
+.vh-desk-row:hover { background: #f5f9f7; }
+.vh-message[data-inspected="true"] { background: #f3f8f6; border-color: #c8dad4; }
+
+@media (max-width: 767px) {
+  .vh-workspace .page-title, .vh-page-heading h1 { font-size: 1.7rem; }
+  .vh-overview-heading h1 { font-size: 1.95rem; }
+  .vh-metric strong { font-size: 1.75rem; }
+}
+/* titles on the dark teal headers stay light */
+.vh-queue-lead h2, .vh-thread-head h2, .vh-live-queue .panel-head h2 { color: #eef6f2; }

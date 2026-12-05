@@ -6,6 +6,13 @@ export const CALL_LINES: [string, string, string][] = [
   ['Can I speak to a manager please?', 'Of course. I am transferring you to a manager now with a summary of your call.', ''],
 ];
 
+// The sales caller's outbound follow-up, so it never answers support questions.
+export const SALES_LINE: [string, string, string] = [
+  'Hello, who is calling?',
+  'Hi, it is Gauteng Homeware following up on the spring promotion you asked about. Would you like a quote?',
+  'Yes please, for three units.',
+];
+
 export const CHAT_THREADS: { text: string[]; status: 'AI' | 'HUMAN' | 'CLOSED'; reason?: string; channel: 'WHATSAPP' | 'WEBCHAT' }[] = [
   { channel: 'WHATSAPP', status: 'HUMAN', reason: 'Wants to cancel order 2264 that has already shipped', text: ['Hi, I need to cancel order 2264', 'Order 2264 left our depot yesterday, so I cannot cancel it myself. I am passing you to our team, who can arrange a return.'] },
   { channel: 'WHATSAPP', status: 'AI', text: ['Do you deliver to Soshanguve?', 'Yes, on Tuesdays and Fridays, and delivery is free on orders over R500.', 'Nice, thanks'] },
