@@ -12,9 +12,9 @@ services:
       paths:
         - voicehub-runtime/**
     region: frankfurt # closest Render region to South Africa
-    # Must be a paid instance: the free tier sleeps when idle, so the first
-    # call after a quiet spell would ring out while the service wakes up.
-    plan: starter
+    # Free plan: the service keeps itself awake (see voicehub-runtime/README.md).
+    # Move to starter or above before real call-centre volume.
+    plan: free
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /healthz
@@ -44,4 +44,10 @@ services:
         sync: false
       # Must exactly match RUNTIME_API_SECRET in the Vercel project.
       - key: CONTROL_PLANE_API_SECRET
+        sync: false
+      # The web app's 5-minute job, run from the runtime's own timer.
+      - key: CONTROL_PLANE_TICK_URL
+        value: https://voicehub-nu.vercel.app/api/campaigns/dial-tick
+      # Must exactly match CRON_SECRET in the Vercel project.
+      - key: CRON_SECRET
         sync: false

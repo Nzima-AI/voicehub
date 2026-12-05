@@ -123,7 +123,7 @@ server setup to do:
 2. In Render: **New → Blueprint**, pick the repo. Render reads
    `render.yaml` and creates the `voicehub-runtime` web service.
 3. Fill in the secrets it prompts for (Twilio, Deepgram, Groq, Cartesia,
-   `CONTROL_PLANE_API_BASE`, `CONTROL_PLANE_API_SECRET`).
+   `CONTROL_PLANE_API_BASE`, `CONTROL_PLANE_API_SECRET`, `CRON_SECRET`).
    `CONTROL_PLANE_API_SECRET` must exactly match `RUNTIME_API_SECRET` in
    the Vercel app.
 4. Once it is live, check `https://<service>.onrender.com/healthz`, and
@@ -137,8 +137,18 @@ Every push to `main` redeploys. Render starts the new instance before
 sending SIGTERM to the old one, so the graceful-shutdown drain below lets
 in-progress calls finish (Render allows 30s by default).
 
-The plan must be a paid instance type: the free tier sleeps when idle, and
-a sleeping service can't answer Twilio in time.
+The service runs on Render's free plan. A free service sleeps after 15
+minutes without inbound traffic, and a sleeping service can't answer Twilio
+in time, so `src/index.js` keeps it awake: every 4 minutes it requests its
+own `RENDER_EXTERNAL_URL/healthz`. The same timer calls the web app's
+5-minute job (`CONTROL_PLANE_TICK_URL`, with `CRON_SECRET`), because GitHub's
+`*/5` schedule only fires every few hours. The free instance has 512 MB and a
+fraction of a CPU: fine for testing and a few calls at once; move to a paid
+instance before real call-centre volume.
+
+The service starts without provider keys (the Deepgram and Twilio clients are
+created on first use), so `/healthz` passes before keys are added; calls only
+work once they are.
 
 ## Known gaps / next hardening pass
 
