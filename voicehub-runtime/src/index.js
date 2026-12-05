@@ -14,6 +14,15 @@ app.use('/', twilioRoutes);
 
 app.get('/healthz', (req, res) => res.json({ ok: true, service: 'voicehub-runtime' }));
 
+// Live provider check (voice and AI) with this service's keys; sizes and timings only.
+// Guarded by CRON_SECRET so it can't be used to run up provider costs.
+app.get('/diagnostics', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'Unauthorized' });
+  const { checkProviders } = require('./lib/diagnostics');
+  res.json(await checkProviders());
+});
+
 // Prometheus scrape target, served on the main app port.
 app.get('/metrics', (req, res) => {
   res.set('Content-Type', 'text/plain; version=0.0.4');
