@@ -15,5 +15,7 @@ export interface AgentFormValues {
   businessHoursEnd: string;
   businessDays?: string;
   recordCalls?: boolean;
+  language?: string;
+  matchCustomerLanguage?: boolean;
   afterHoursMessage: string;
 }

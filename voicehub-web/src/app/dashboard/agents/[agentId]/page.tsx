@@ -66,6 +66,8 @@ export default async function EditAgentPage({ params, searchParams }: { params: 
           businessHoursEnd: agent.businessHoursEnd,
           businessDays: agent.businessDays,
           recordCalls: agent.recordCalls,
+          language: agent.language,
+          matchCustomerLanguage: agent.matchCustomerLanguage,
           afterHoursMessage: agent.afterHoursMessage ?? '',
         }}
       />

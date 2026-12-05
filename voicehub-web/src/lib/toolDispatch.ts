@@ -4,6 +4,8 @@ import { sendSignedToolWebhook } from './toolWebhook';
 import { retrieveRelevantChunks, selectRelevantContext } from './knowledgeBase';
 import { handOffConversation } from './handoff';
 import { emitEvent } from './webhooks';
+import { lookupOrder } from './stores';
+import { checkAvailability, bookAppointment } from './googleCalendar';
 
 /**
  * Shared tool-execution dispatch — used by the voice runtime's tool_call
@@ -91,6 +93,18 @@ async function runBuiltinTool(
   ctx: { accountId: string; callSid?: string; conversationId?: string }
 ) {
   switch (builtinName) {
+    case 'lookup_order':
+      return { success: true, ...(await lookupOrder(ctx.accountId, String(args?.order_number ?? ''), args?.email_or_phone)) };
+    case 'check_availability':
+      return checkAvailability(ctx.accountId, String(args?.date ?? '')).catch((err) => {
+        console.error('[tools] check_availability failed:', err);
+        return { success: false, error: 'The calendar couldn’t be reached. Offer to take details for a call back.' };
+      });
+    case 'book_appointment':
+      return bookAppointment(ctx.accountId, args ?? {}).catch((err) => {
+        console.error('[tools] book_appointment failed:', err);
+        return { success: false, error: 'The booking didn’t go through. Offer to take details for a call back.' };
+      });
     case 'create_lead': {
       // Only link the call if its row exists yet and isn't already linked to
       // a lead (Lead.callId is unique) — otherwise the create would throw.

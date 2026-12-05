@@ -25,7 +25,10 @@ Set these in the Vercel project (web) and the Render service (runtime). `/dashbo
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION` | WhatsApp Cloud API |
 | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` | Payments. `PAYFAST_MODE=sandbox` uses PayFast's sandbox; `live` requires the passphrase (PayFast rejects live subscriptions without one) |
 | `APOLLO_KEY_ENCRYPTION_SECRET` | 32 bytes, base64 (`openssl rand -base64 32`). Encrypts each workspace's Apollo key |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Password-reset emails. Without them, admins share reset links from Account and team |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Password resets, email confirmation and team alerts. Without them, admins share reset links from Account and team and alerts show only in the bell |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | Lists approved WhatsApp templates, so staff can message a customer after the 24-hour window |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Calendar bookings. OAuth client (web) with redirect URI `{NEXT_PUBLIC_APP_URL}/api/integrations/google/callback`, Calendar API enabled |
+| `APOLLO_KEY_ENCRYPTION_SECRET` | 32-byte base64 key that also encrypts two-step sign-in secrets and shop/calendar tokens; never rotate without re-encrypting |
 | `CRON_SECRET` | Bearer token the GitHub dial-tick workflow sends |
 
 ## voicehub-runtime (Render)

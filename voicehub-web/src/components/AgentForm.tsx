@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LANGUAGES } from '@/lib/languages';
 import { AgentFormValues } from '@/types/agent';
 import { LLM_PROVIDERS } from '@/lib/llmProviders';
 
@@ -115,6 +116,20 @@ export default function AgentForm({
         <span className="block text-xs text-ink-muted mt-1">
           WhatsApp needs a number attached under Numbers; web chat needs the embed snippet under Widget.
         </span>
+      </div>
+
+      <div>
+        <label className="block">
+          <span className="block text-sm font-medium text-ink-soft mb-1">Language</span>
+          <select name="language" defaultValue={initialValues?.language ?? 'en'} className="w-full border px-3 py-2 sm:w-64">
+            {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+        </label>
+        <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
+          <input type="checkbox" name="matchCustomerLanguage" defaultChecked={initialValues?.matchCustomerLanguage ?? true} />
+          On WhatsApp and web chat, reply in the language the customer writes in
+        </label>
+        <span className="block text-xs text-ink-muted mt-1">Calls always use the agent’s language, and callers’ speech is currently transcribed as English, so for phone agents keep English unless you’ve tested a call.</span>
       </div>
 
       <div>

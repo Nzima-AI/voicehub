@@ -1,4 +1,5 @@
 import { db } from './db';
+import { LANGUAGES } from './languages';
 import { featureAllowed } from './plan';
 import { isLlmProvider, LLM_PROVIDERS } from './llmProviders';
 
@@ -33,12 +34,14 @@ export async function agentDataFromForm(formData: FormData, accountId: string) {
       businessDays: days.length ? days.join(',') : '1,2,3,4,5',
       afterHoursMessage: String(formData.get('afterHoursMessage') ?? '') || null,
       recordCalls: formData.get('recordCalls') === 'on',
+      language: LANGUAGES.some((l) => l.code === formData.get('language')) ? String(formData.get('language')) : 'en',
+      matchCustomerLanguage: formData.get('matchCustomerLanguage') === 'on',
       escalation: { sip_uri: String(formData.get('escalationSipUri') ?? ''), trigger_phrases: triggerPhrases },
     },
   };
 }
 
-const SNAPSHOT_FIELDS = ['name', 'systemPrompt', 'firstMessage', 'llmProvider', 'llmModel', 'ttsVoiceId', 'channels', 'knowledgeBaseId', 'escalation', 'tools', 'businessHoursEnabled', 'businessHoursStart', 'businessHoursEnd', 'businessDays', 'afterHoursMessage', 'recordCalls'] as const;
+const SNAPSHOT_FIELDS = ['name', 'systemPrompt', 'firstMessage', 'llmProvider', 'llmModel', 'ttsVoiceId', 'channels', 'knowledgeBaseId', 'escalation', 'tools', 'businessHoursEnabled', 'businessHoursStart', 'businessHoursEnd', 'businessDays', 'afterHoursMessage', 'recordCalls', 'language', 'matchCustomerLanguage'] as const;
 
 /** Saves the agent's current settings as the next version. */
 export async function snapshotAgent(agentId: string, savedBy: string | null) {

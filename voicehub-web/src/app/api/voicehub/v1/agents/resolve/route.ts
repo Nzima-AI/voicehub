@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isOpenNow } from '@/lib/businessHours';
+import { languageInstruction } from '@/lib/languages';
 import { db } from '@/lib/db';
 import { verifyRuntimeSignature } from '@/lib/hmac';
 import { toOpenAiFunctionDefs, getSearchKnowledgeBaseToolDef, getReportKnowledgeGapToolDef } from '@/lib/toolSchema';
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     account_id: phoneNumber.accountId,
     agent_id: agent.id,
     agent_name: agent.name,
-    system_prompt: agent.systemPrompt,
+    system_prompt: agent.systemPrompt + languageInstruction(agent.language, false, 'voice'),
     first_message: firstMessage,
     llm: { provider: agent.llmProvider, model: agent.llmModel },
     tts: { provider: agent.ttsProvider, voice_id: agent.ttsVoiceId },

@@ -130,6 +130,9 @@ export default function ToolBuilder({ action }: { action: (formData: FormData) =
             <option value="mark_do_not_contact">mark_do_not_contact — stop calling this number (outbound campaigns)</option>
             <option value="create_ticket">create_ticket — raise a support ticket (inbound customer service)</option>
             <option value="handoff_to_human">handoff_to_human — pass the conversation or call to a team member</option>
+            <option value="lookup_order">lookup_order — order status from your connected shop</option>
+            <option value="check_availability">check_availability — free times in your connected calendar</option>
+            <option value="book_appointment">book_appointment — add an appointment to your connected calendar</option>
           </select>
         </Field>
       )}

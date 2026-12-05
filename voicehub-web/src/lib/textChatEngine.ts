@@ -4,6 +4,7 @@ import { selectRelevantContext, retrieveRelevantChunks } from './knowledgeBase';
 import { AgentToolConfig } from '@/types/tool';
 import { resolveLlm } from './llmProviders';
 import { NotConfiguredError } from './integrations';
+import { languageInstruction } from './languages';
 
 /** 'staff' is a team member replying after a handover — sent to the model as an assistant turn. */
 export interface ChatTurn {
@@ -27,6 +28,8 @@ interface AgentForChat {
   tools: unknown;
   knowledgeBaseId?: string | null;
   knowledgeBaseContext?: string;
+  language?: string;
+  matchCustomerLanguage?: boolean;
 }
 
 /**
@@ -66,9 +69,9 @@ export async function generateChatReply(
   const messages: any[] = [
     {
       role: 'system',
-      content: relevantKb
+      content: (relevantKb
         ? `${agent.systemPrompt}\n\nReference knowledge (use only if relevant, never invent facts not here):\n${relevantKb}`
-        : agent.systemPrompt,
+        : agent.systemPrompt) + languageInstruction(agent.language ?? 'en', agent.matchCustomerLanguage ?? true, 'chat'),
     },
     ...history.map((t) => ({ role: t.role === 'staff' ? 'assistant' : t.role, content: t.text })),
     { role: 'user', content: userMessage },

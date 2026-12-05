@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache';
 import { ArrowLeft, Robot, User, UserCircle, Ticket } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
-import { sendWhatsappMessage } from '@/lib/whatsapp';
+import { sendWhatsappMessage, sendWhatsappTemplate, listWhatsappTemplates, fillTemplate } from '@/lib/whatsapp';
+import TemplateSender from './TemplateSender';
 import { ChatTurn, trimTurns } from '@/lib/textChatEngine';
 import { handOffConversation } from '@/lib/handoff';
 import { logActivity } from '@/lib/activity';
@@ -55,6 +56,34 @@ export default async function ConversationPage({
   }
 
   const turns = (conversation.turns as unknown as ChatTurn[]) ?? [];
+  // Meta allows free-form replies for 24 hours after the customer's last message; after that, only templates
+  const lastCustomerAt = [...turns].reverse().find((t) => t.role === 'user')?.t ?? 0;
+  const windowClosed = conversation.channel === 'WHATSAPP' && Date.now() - lastCustomerAt > 24 * 3_600_000;
+  const templates = canManage && windowClosed ? await listWhatsappTemplates() : [];
+
+  async function sendTemplate(formData: FormData) {
+    'use server';
+    const w = await getWorkspace();
+    if (!w.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
+    const current = await db.conversation.findFirst({ where: { id: params.conversationId, accountId: w.accountId, channel: 'WHATSAPP' } });
+    if (!current?.whatsappPhoneNumberId) redirect(`${path}?error=no_number`);
+    const name = String(formData.get('name')), language = String(formData.get('language'));
+    const template = (await listWhatsappTemplates()).find((t) => t.name === name && t.language === language);
+    if (!template) redirect(`${path}?error=send_failed`);
+    const values = formData.getAll('values').map((v) => String(v).trim().slice(0, 500));
+    try {
+      await sendWhatsappTemplate(current.whatsappPhoneNumberId, current.externalContactId, name, language, values);
+    } catch (err) {
+      console.error('[conversation] template send failed:', err);
+      redirect(`${path}?error=template_failed`);
+    }
+    if (current.status !== 'HUMAN') await handOffConversation({ conversationId: current.id, accountId: w.accountId, reason: 'Staff messaged the customer' });
+    const updated = trimTurns([...((current.turns as unknown as ChatTurn[]) ?? []), { role: 'staff', text: fillTemplate(template.body, values), t: Date.now() }]);
+    await db.conversation.update({ where: { id: current.id }, data: { turns: updated as any } });
+    await logActivity(w.accountId, w.email, 'whatsapp_template_sent', { template: name });
+    revalidatePath(path);
+  }
+
   const contact = contactLabel(conversation.channel, conversation.externalContactId);
 
   async function sendReply(formData: FormData) {
@@ -117,6 +146,8 @@ export default async function ConversationPage({
       ? "WhatsApp didn't accept the message. Meta only allows free-form replies within 24 hours of the customer's last message."
       : searchParams.error === 'not_connected'
         ? 'WhatsApp isn’t connected yet, so this reply wasn’t sent. Add the WhatsApp Cloud API keys under Settings → Setup.'
+      : searchParams.error === 'template_failed'
+        ? 'WhatsApp didn’t accept the template. Check it is still approved in Meta, then try again.'
       : searchParams.error === 'no_number'
         ? "This thread has no WhatsApp sender number recorded yet — it'll be filled in on the customer's next message."
         : null;
@@ -193,7 +224,17 @@ export default async function ConversationPage({
 
           {errorText && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorText}</div>}
 
-          {canManage && (
+          {canManage && windowClosed && (
+            <section data-rise className="panel p-5" aria-labelledby="template-title">
+              <h2 id="template-title" className="panel-title">The 24-hour window has closed</h2>
+              <p className="mb-4 mt-0.5 text-sm text-ink-muted">WhatsApp only lets you message this customer with an approved template until they write again.</p>
+              {templates.length
+                ? <TemplateSender templates={templates} action={sendTemplate} />
+                : <p className="text-sm text-ink-muted">No approved templates are available. Create one in Meta’s WhatsApp Manager{process.env.WHATSAPP_BUSINESS_ACCOUNT_ID ? '' : ', and add WHATSAPP_BUSINESS_ACCOUNT_ID so VoiceHub can list them'}.</p>}
+            </section>
+          )}
+
+          {canManage && !windowClosed && (
             <div data-rise>
               <ReplyBox
                 action={sendReply}

@@ -169,7 +169,7 @@ export const ARTICLES: Article[] = [
     body: <>
       <p>A tool is an action the agent can take mid-conversation. Add tools under an agent’s <i>Tools</i>. There are three kinds:</p>
       <dl>
-        <dt>Built-in</dt><dd><code>create_ticket</code>, <code>create_lead</code>, <code>handoff_to_human</code> and <code>mark_do_not_contact</code>.</dd>
+        <dt>Built-in</dt><dd><code>create_ticket</code>, <code>create_lead</code>, <code>handoff_to_human</code>, <code>mark_do_not_contact</code>, and with a connected shop or calendar <code>lookup_order</code>, <code>check_availability</code> and <code>book_appointment</code>.</dd>
         <dt>Static</dt><dd>Returns a fixed JSON answer you write.</dd>
         <dt>Webhook</dt><dd>Posts to your URL and passes your JSON response back to the agent.</dd>
       </dl>
@@ -221,6 +221,20 @@ X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret
 { "id": "…", "event": "ticket.created", "created_at": "2026-12-05T09:30:00.000Z",
   "data": { "ticket_id": "…", "subject": "Parcel not delivered" } }`}</Code>
       <p>Answer with any 2xx within five seconds. Otherwise we retry after 1, 5, 15, 60 and 240 minutes, then mark it failed; you can retry it by hand from the delivery log. Verify the signature the same way as for tools, using the webhook’s own secret. <i>Send test</i> posts a sample event straight away.</p>
+    </>,
+  },
+  {
+    slug: 'integrations', group: 'Channels', title: 'Shop orders, bookings, languages and templates',
+    summary: 'Order lookups from Shopify or WooCommerce, Google Calendar bookings, South African languages and WhatsApp templates.',
+    body: <>
+      <h2>Order lookups</h2>
+      <p>Under <i>Integrations</i>, connect a Shopify shop (an Admin API token with <code>read_orders</code>) or a WooCommerce shop (a REST API key with Read access). Then open an agent’s <i>Tools</i> and add <i>Look up an order</i>. Anyone with an order number hears its status; items and tracking are shared only after the customer gives the email or phone number on the order.</p>
+      <h2>Bookings</h2>
+      <p>Connect Google Calendar under <i>Integrations</i> and set the appointment length, hours and days. Add <i>Check free appointment times</i> and <i>Book an appointment</i> to an agent. It offers times that are free in your calendar and adds the booking with the customer’s name and number.</p>
+      <h2>Languages</h2>
+      <p>Each agent has a main language: English, isiZulu, isiXhosa, Afrikaans, Sepedi, Setswana, Sesotho, Xitsonga, siSwati, Tshivenda or isiNdebele. On WhatsApp and web chat it can reply in whatever language the customer writes in. Calls use the agent’s language, and callers’ speech is currently transcribed as English, so test a call before choosing another language for a phone agent.</p>
+      <h2>WhatsApp templates</h2>
+      <p>Meta allows free replies for 24 hours after a customer’s last message. After that, the conversation shows your approved templates instead of the reply box: pick one, fill its blanks, check the preview and send. Templates are created and approved in Meta’s WhatsApp Manager.</p>
     </>,
   },
   {

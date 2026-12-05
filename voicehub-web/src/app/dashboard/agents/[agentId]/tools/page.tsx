@@ -5,7 +5,8 @@ import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { revalidatePath } from 'next/cache';
 import ToolBuilder from '@/components/ToolBuilder';
-import { AgentToolConfig } from '@/types/tool';
+import { AgentToolConfig, BuiltinName } from '@/types/tool';
+import { PRESET_TOOLS, presetFor } from '@/lib/presetTools';
 
 export default async function AgentToolsPage({ params }: { params: { agentId: string } }) {
   const session = await getServerSession(authOptions);
@@ -17,6 +18,21 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
   if (!agent) notFound();
 
   const tools = ((agent.tools as unknown as AgentToolConfig[]) ?? []);
+  const connections = new Set((await db.connection.findMany({ where: { accountId }, select: { kind: true } })).map((c) => c.kind));
+  const hasStore = connections.has('shopify') || connections.has('woocommerce');
+  const hasCalendar = connections.has('google_calendar');
+
+  async function addPreset(formData: FormData) {
+    'use server';
+    if (!canManage) throw new Error('Insufficient permissions.');
+    const preset = presetFor(String(formData.get('preset')) as BuiltinName);
+    if (!preset) return;
+    const currentAgent = await db.agent.findFirst({ where: { id: params.agentId, accountId } });
+    const currentTools = ((currentAgent?.tools as unknown as AgentToolConfig[]) ?? []);
+    if (!currentAgent || currentTools.some((t) => t.name === preset.tool.name)) return;
+    await db.agent.update({ where: { id: currentAgent.id }, data: { tools: [...currentTools, preset.tool] as any } });
+    revalidatePath(`/dashboard/agents/${params.agentId}/tools`);
+  }
 
   async function addTool(formData: FormData) {
     'use server';
@@ -28,7 +44,7 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
         ? { type: 'webhook' as const, webhookUrl: String(formData.get('webhookUrl')) }
         : handlerType === 'static'
         ? { type: 'static' as const, staticResponse: String(formData.get('staticResponse')) }
-        : { type: 'builtin' as const, builtinName: String(formData.get('builtinName')) as 'create_lead' | 'mark_do_not_contact' | 'create_ticket' };
+        : { type: 'builtin' as const, builtinName: String(formData.get('builtinName')) as BuiltinName };
 
     const newTool: AgentToolConfig = {
       name: String(formData.get('name')),
@@ -113,6 +129,29 @@ export default async function AgentToolsPage({ params }: { params: { agentId: st
         ))}
         {tools.length === 0 && <p className="text-ink-muted text-sm">No tools configured yet.</p>}
       </div>
+
+      {canManage && (
+        <section className="panel mb-8 p-5">
+          <h2 className="panel-title">Ready-made tools</h2>
+          <p className="mb-4 mt-0.5 text-sm text-ink-muted">Connect a shop or calendar under <a href="/dashboard/settings/integrations" className="underline underline-offset-4">Integrations</a>, then add the tool here.</p>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {PRESET_TOOLS.map((p) => {
+              const added = tools.some((t) => t.name === p.tool.name);
+              const ready = p.needs === 'store' ? hasStore : p.needs === 'calendar' ? hasCalendar : true;
+              return (
+                <li key={p.tool.name} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+                  <span className="text-sm font-medium">{p.title}</span>
+                  <span className="text-xs text-ink-muted">{ready ? p.tool.description : `Needs a connected ${p.needs === 'store' ? 'Shopify or WooCommerce shop' : 'Google Calendar'}.`}</span>
+                  <form action={addPreset} className="mt-auto">
+                    <input type="hidden" name="preset" value={p.tool.name} />
+                    <button type="submit" className="btn-ghost" disabled={added || !ready}>{added ? 'Added' : 'Add'}</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {canManage && (
         <>

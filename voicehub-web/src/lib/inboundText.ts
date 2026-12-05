@@ -62,6 +62,8 @@ export async function handleInboundText(
         tools: agent.tools,
         knowledgeBaseId: agent.knowledgeBaseId,
         knowledgeBaseContext: agent.knowledgeBase?.rawContext ?? '',
+        language: agent.language,
+        matchCustomerLanguage: agent.matchCustomerLanguage,
       },
       history,
       userText,

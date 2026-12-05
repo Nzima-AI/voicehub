@@ -68,3 +68,8 @@ export function createVerifyToken(userId: string, email: string) {
   return encode({ kind: 'verify', userId, email, exp: Date.now() + VERIFY_TTL_DAYS * DAY });
 }
 export const readVerifyToken = (token: string) => decode<VerifyPayload>(token, 'verify');
+
+export interface OAuthStatePayload { kind: 'oauth'; accountId: string; userId: string; exp: number }
+/** Carries the workspace through an OAuth round trip; valid for 15 minutes. */
+export const createOAuthState = (accountId: string, userId: string) => encode({ kind: 'oauth', accountId, userId, exp: Date.now() + 15 * 60_000 });
+export const readOAuthState = (token: string) => decode<OAuthStatePayload>(token, 'oauth');

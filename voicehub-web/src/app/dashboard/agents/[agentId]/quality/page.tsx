@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<string, string> = {
   name: 'Name', systemPrompt: 'Instructions', firstMessage: 'Greeting', llmProvider: 'AI provider', llmModel: 'AI model',
   ttsVoiceId: 'Voice', channels: 'Channels', knowledgeBaseId: 'Knowledge base', escalation: 'Handover', tools: 'Tools',
   businessHoursEnabled: 'Business hours', businessHoursStart: 'Opening time', businessHoursEnd: 'Closing time',
-  businessDays: 'Open days', afterHoursMessage: 'After-hours greeting', recordCalls: 'Call recording',
+  businessDays: 'Open days', afterHoursMessage: 'After-hours greeting', recordCalls: 'Call recording', language: 'Language', matchCustomerLanguage: 'Language matching',
 };
 
 /** The phrases a reply must contain: one per line, or separated by commas. */
@@ -73,6 +73,7 @@ export default async function QualityPage({ params, searchParams }: { params: { 
         const answer = await generateChatReply({
           id: a.id, accountId: w.accountId, systemPrompt: a.systemPrompt, llmProvider: a.llmProvider, llmModel: a.llmModel,
           tools: [], knowledgeBaseId: a.knowledgeBaseId, knowledgeBaseContext: a.knowledgeBase?.rawContext ?? '',
+          language: a.language, matchCustomerLanguage: a.matchCustomerLanguage,
         }, [], test.question);
         await db.agentTestCase.update({ where: { id: test.id }, data: { lastAnswer: answer, lastPassed: passes(answer, test.expected), lastRunAt: new Date() } });
       }
