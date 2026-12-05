@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
+import { sendVerificationEmail } from '@/lib/verifyEmail';
 import { checkRateLimit } from '@/lib/rateLimit';
 
 export interface SignUpState {
@@ -30,7 +31,7 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  await db.$transaction(async (tx) => {
+  const userId = await db.$transaction(async (tx) => {
     const user = await tx.user.create({ data: { email, passwordHash } });
     const account = await tx.account.create({ data: { name: businessName } });
     await tx.accountUser.create({
@@ -39,7 +40,9 @@ export async function signUp(_prev: SignUpState, formData: FormData): Promise<Si
     await tx.subscription.create({
       data: { accountId: account.id, plan: 'STARTER', status: 'TRIALING' },
     });
+    return user.id;
   });
+  await sendVerificationEmail(userId).catch(() => false);
 
   redirect('/signin?created=1');
 }

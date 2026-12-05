@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { sendVerificationEmail } from '@/lib/verifyEmail';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { logActivity } from '@/lib/activity';
 import { sendEmail } from '@/lib/email';
@@ -44,9 +45,10 @@ export async function joinWithNewLogin(token: string, _: LinkResult, form: FormD
   if (await db.user.findUnique({ where: { email } })) return { error: 'That email already has a login. Sign in instead, then open this link again.' };
   const account = await db.account.findUnique({ where: { id: invite.accountId } });
   if (!account) return { error: 'That workspace no longer exists.' };
-  await db.user.create({
+  const user = await db.user.create({
     data: { email, name, passwordHash: await bcrypt.hash(password, 12), accounts: { create: { accountId: account.id, role: invite.role } } },
   });
+  await sendVerificationEmail(user.id).catch(() => false);
   await logActivity(account.id, email, 'member_joined', { role: invite.role.toLowerCase() });
   return { ok: true };
 }

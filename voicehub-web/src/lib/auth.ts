@@ -3,6 +3,8 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { db } from './db';
 import { checkRateLimit } from './rateLimit';
+import { decryptSecret } from './secretCrypto';
+import { verifyTotp, hashRecoveryCode } from './totp';
 
 /**
  * Credentials provider + JWT session strategy. We deliberately don't use the
@@ -19,6 +21,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
+        code: { label: 'Authenticator or recovery code', type: 'text' },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials.password) return null;
@@ -42,6 +45,18 @@ export const authOptions: NextAuthOptions = {
 
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
+
+        // Two-step sign-in: the error names tell the form to ask for a code.
+        if (user.totpEnabledAt && user.totpSecret) {
+          const code = (credentials.code ?? '').trim();
+          if (!code) throw new Error('TWO_FACTOR_REQUIRED');
+          if (!verifyTotp(decryptSecret(user.totpSecret), code)) {
+            const hash = hashRecoveryCode(code);
+            if (!user.recoveryCodes.includes(hash)) throw new Error('TWO_FACTOR_INVALID');
+            // a recovery code works once
+            await db.user.update({ where: { id: user.id }, data: { recoveryCodes: user.recoveryCodes.filter((h) => h !== hash) } });
+          }
+        }
 
         return {
           id: user.id,

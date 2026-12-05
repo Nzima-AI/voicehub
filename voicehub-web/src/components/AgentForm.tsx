@@ -118,6 +118,16 @@ export default function AgentForm({
       </div>
 
       <div>
+        <label className="flex items-center gap-2 text-sm font-medium text-ink-soft">
+          <input type="checkbox" name="recordCalls" defaultChecked={initialValues?.recordCalls ?? false} />
+          Record calls
+        </label>
+        <span className="block text-xs text-ink-muted mt-1">
+          Both sides are recorded and can be played back on the call. Tell callers in the greeting, for example “This call is recorded for quality.”
+        </span>
+      </div>
+
+      <div>
         <label className="flex items-center gap-2 text-sm font-medium text-ink-soft mb-2">
           <input
             type="checkbox" name="businessHoursEnabled"

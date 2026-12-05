@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { AccountRole } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
+import { sendVerificationEmail } from '@/lib/verifyEmail';
 import { getWorkspace } from '@/lib/workspace';
 import { hasRole } from '@/lib/rbac';
 import { logActivity } from '@/lib/activity';
@@ -34,9 +35,10 @@ export async function changeEmail(_: FormResult, form: FormData): Promise<FormRe
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) return { error: 'Your current password is incorrect.' };
   if (email === user.email) return { ok: 'That is already your email.' };
   if (await db.user.findUnique({ where: { email } })) return { error: 'Another login already uses that email.' };
-  await db.user.update({ where: { id: user.id }, data: { email } });
+  await db.user.update({ where: { id: user.id }, data: { email, emailVerifiedAt: null } });
   await logActivity(w.accountId, email, 'email_changed', {});
-  return { ok: 'Email changed. Use it the next time you sign in.' };
+  const sent = await sendVerificationEmail(user.id).catch(() => false);
+  return { ok: `Email changed. Use it the next time you sign in.${sent ? ' We sent a link to confirm it.' : ''}` };
 }
 
 export async function changePassword(_: FormResult, form: FormData): Promise<FormResult> {

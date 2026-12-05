@@ -79,8 +79,10 @@ export const ARTICLES: Article[] = [
       <p>Under <i>Numbers</i>, search by area code (for example 11 for Johannesburg), pick a number and buy it. VoiceHub sets up the call routing for you; there is nothing to configure in Twilio.</p>
       <h2>Use a number you already have</h2>
       <p>Add it under <i>Add a number manually</i> and assign it to an agent. Point the number’s voice webhook in Twilio at your VoiceHub voice runtime.</p>
-      <h2>Every call is recorded as</h2>
-      <p>a transcript, a duration, a cost and an outcome (finished by the agent, or transferred to a person). Review them under <i>Calls</i>, where you can replay a call turn by turn.</p>
+      <h2>What each call keeps</h2>
+      <p>A transcript, a duration, a cost and an outcome (finished by the agent, or transferred to a person), plus a short AI summary of what the caller wanted and what was done. Review them under <i>Calls</i>, where you can replay a call turn by turn. Closed chats get the same kind of summary.</p>
+      <h2>Call recordings</h2>
+      <p>Tick <i>Record calls</i> on an agent to record both sides of its calls. Recordings stay at Twilio and play on the call’s page for signed-in members of your workspace only. South African law expects callers to know they’re recorded, so say it in the greeting, for example “This call is recorded for quality.” Recordings are deleted with the call, by your retention setting or a customer’s deletion request.</p>
     </>,
   },
   {
@@ -275,7 +277,17 @@ X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret
         <li>Each workspace sees only its own data; every query is scoped to the workspace.</li>
         <li>Passwords are hashed with bcrypt. Apollo keys are encrypted with AES-256-GCM.</li>
         <li>Webhooks in both directions are signed (HMAC-SHA256) and checked with constant-time comparison. PayFast payment notices are verified three ways before a plan changes.</li>
-        <li>The activity log records sign-in changes, team changes and handovers.</li>
+        <li>The activity log records sign-in changes, team changes and handovers. Owners and admins can download it as a CSV under <i>Privacy and data</i>.</li>
+      </ul>
+      <h2>Two-step sign-in</h2>
+      <p>Under <i>Account → Two-step sign-in</i>, scan the QR code with an authenticator app and type its code. From then on, signing in asks for a code after your password. Keep the ten recovery codes you’re given somewhere safe; each works once if you lose your phone.</p>
+      <h2>Confirming your email</h2>
+      <p>New logins get a link to confirm their address, so alerts and password resets reach the right person. Until then a bar at the top of the dashboard offers to send it again.</p>
+      <h2>Customer requests under POPIA</h2>
+      <ul>
+        <li><b>How long records are kept.</b> Under <i>Privacy and data</i>, choose to delete calls, recordings and conversations after 30 days to two years. Threads waiting for a person are never removed.</li>
+        <li><b>A customer asks what you hold.</b> Enter their number and download everything about them as a file.</li>
+        <li><b>A customer asks you to delete it.</b> Enter their number twice to remove their conversations, calls, recordings, leads and tickets permanently.</li>
       </ul>
       <p>An owner can delete the workspace under <i>Account and team</i>; that removes its agents, numbers, calls, conversations, tickets, leads and campaigns permanently. See the <a href="/privacy">privacy policy</a> for how personal information is handled under POPIA.</p>
     </>,

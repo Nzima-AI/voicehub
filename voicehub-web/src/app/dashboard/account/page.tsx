@@ -46,6 +46,9 @@ export default async function AccountPage() {
         <section className="vh-surface vh-account-card" aria-labelledby="security-h">
           <div className="vh-account-head"><span className="vh-account-icon"><ShieldCheck size={22} /></span><div><h2 id="security-h">Password</h2><p>At least 8 characters. Changing it cancels any reset links already sent.</p></div></div>
           <PasswordForm />
+          <Link href="/dashboard/account/security" className="btn-ghost w-fit">
+            Two-step sign-in: {user.totpEnabledAt ? 'on' : 'off'}<ArrowUpRight size={16} />
+          </Link>
         </section>
 
         <section className="vh-surface vh-account-card" aria-labelledby="workspace-h">

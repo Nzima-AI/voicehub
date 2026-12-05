@@ -60,3 +60,11 @@ export function createResetToken(userId: string, passwordHash: string) {
 export const readResetToken = (token: string) => decode<ResetPayload>(token, 'reset');
 
 export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+
+export const VERIFY_TTL_DAYS = 3;
+export interface VerifyPayload { kind: 'verify'; userId: string; email: string; exp: number }
+/** Confirms an address: it stops working if the login's email changes before it's opened. */
+export function createVerifyToken(userId: string, email: string) {
+  return encode({ kind: 'verify', userId, email, exp: Date.now() + VERIFY_TTL_DAYS * DAY });
+}
+export const readVerifyToken = (token: string) => decode<VerifyPayload>(token, 'verify');

@@ -20,6 +20,8 @@ const PAGES: CommandResult[] = [
   { group: 'Go to', label: 'Unanswered questions', href: '/dashboard/knowledge-gaps' },
   { group: 'Go to', label: 'Hours and alerts', href: '/dashboard/settings/hours' },
   { group: 'Go to', label: 'Developers: API keys and webhooks', href: '/dashboard/settings/developers' },
+  { group: 'Go to', label: 'Privacy and data', href: '/dashboard/settings/privacy' },
+  { group: 'Go to', label: 'Two-step sign-in', href: '/dashboard/account/security' },
   { group: 'Go to', label: 'Campaigns', href: '/dashboard/campaigns' },
   { group: 'Go to', label: 'Leads', href: '/dashboard/leads' },
   { group: 'Go to', label: 'Activity log', href: '/dashboard/activity' },

@@ -85,5 +85,7 @@ export async function GET(req: NextRequest) {
     // without needing a tool round-trip for the most common questions.
     knowledge_base_context: (agent.knowledgeBase?.rawContext ?? '').slice(0, 4000),
     channels: agent.channels.map((c) => c.toLowerCase()),
+    // the runtime starts a Twilio recording when this is on; Twilio reports it to calls/recording
+    record_calls: agent.recordCalls,
   });
 }

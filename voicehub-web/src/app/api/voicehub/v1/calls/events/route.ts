@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { waitUntil } from '@vercel/functions';
+import { summariseCall } from '@/lib/summaries';
 import { db } from '@/lib/db';
 import { verifyRuntimeSignature } from '@/lib/hmac';
 import { executeAgentTool } from '@/lib/toolDispatch';
@@ -113,8 +115,9 @@ async function handleStatusCallback(event: any) {
 }
 
 async function handleCallEnded(event: any) {
-  await recordCallEnded(event);
-  if (!event.account_id || !event.agent_id) return;
+  const call = await recordCallEnded(event);
+  if (!call) return;
+  waitUntil(summariseCall(call.id));
   await checkUsageWarning(event.account_id);
   await emitEvent(event.account_id, 'call.ended', {
     call_sid: event.call_sid, agent_id: event.agent_id, escalated: Boolean(event.escalated),
@@ -124,7 +127,7 @@ async function handleCallEnded(event: any) {
 
 async function recordCallEnded(event: any) {
   const { call_sid, account_id, agent_id, transcript, escalated, cost } = event;
-  if (!account_id || !agent_id) return; // agent resolution failed upstream — nothing to attach this to
+  if (!account_id || !agent_id) return null; // agent resolution failed upstream — nothing to attach this to
 
   const call = await db.call.upsert({
     where: { callSid: call_sid },
@@ -187,4 +190,6 @@ async function recordCallEnded(event: any) {
       });
     }
   }
+
+  return call;
 }

@@ -9,11 +9,12 @@ const shape = {
     id: c.id, channel: c.channel.toLowerCase(), contact: c.externalContactId, status: c.status.toLowerCase(),
     agent_id: c.agentId, handover_reason: c.handoffReason, assigned_to: c.assignedTo?.email ?? null,
     messages: ((c.turns as any[]) ?? []).map((t) => ({ from: t.role === 'user' ? 'customer' : t.role === 'staff' ? 'team' : 'agent', text: t.text, at: t.t ? new Date(t.t).toISOString() : null })),
-    created_at: c.createdAt, updated_at: c.updatedAt,
+    summary: c.summary ?? null, created_at: c.createdAt, updated_at: c.updatedAt,
   }),
   calls: (c: any) => ({
     id: c.id, call_sid: c.callSid, agent_id: c.agentId, from: c.fromNumber, to: c.toNumber, duration_minutes: c.durationMin,
-    escalated: c.escalated, cost_zar: (c.costBreakdown as any)?.total_cost_zar ?? null, created_at: c.createdAt,
+    escalated: c.escalated, cost_zar: (c.costBreakdown as any)?.total_cost_zar ?? null, summary: c.summary ?? null,
+    has_recording: Boolean(c.recordingSid), created_at: c.createdAt,
   }),
   tickets: (t: any) => ({
     id: t.id, subject: t.subject, description: t.description, name: t.name, phone: t.phone, priority: t.priority.toLowerCase(),

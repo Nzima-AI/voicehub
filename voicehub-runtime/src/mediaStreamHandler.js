@@ -81,6 +81,8 @@ class CallSession {
       return this.hangUp();
     }
 
+    if (this.agentConfig.record_calls) this.startRecording();
+
     this.llm = new ConversationSession({
       systemPrompt: this.agentConfig.system_prompt,
       tools: this.agentConfig.tools || [],
@@ -254,6 +256,22 @@ class CallSession {
    * dropped socket never sends "stop", and without this the call would
    * never be recorded or billed. Idempotent so it only reports once.
    */
+  /**
+   * Records both sides of the call at Twilio. The agent's greeting should tell
+   * callers they're recorded. Twilio reports the finished recording straight
+   * to the control plane, which keeps only its id. A failure here never
+   * affects the call itself.
+   */
+  startRecording() {
+    const callbackBase = config.controlPlane.apiBase.replace(/\/$/, '');
+    twilioClient.calls(this.callSid).recordings.create({
+      recordingChannels: 'dual',
+      recordingStatusCallback: `${callbackBase}/calls/recording`,
+      recordingStatusCallbackEvent: ['completed'],
+    }).then(() => logger.info({ callSid: this.callSid }, 'Recording started'))
+      .catch((err) => logger.error({ err, callSid: this.callSid }, 'Could not start recording'));
+  }
+
   async onStop() {
     if (this.ended) return;
     this.ended = true;

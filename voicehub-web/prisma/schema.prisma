@@ -118,6 +118,7 @@ model Account {
 
   // How long a handed-over conversation may wait before the team is alerted again.
   handoverSlaMinutes Int            @default(15)
+  retentionDays      Int? // delete calls and conversations older than this; null keeps them
   // Workspace-wide closed days ("YYYY-MM-DD"), on top of each agent's opening hours.
   holidays           String[]       @default([])
   notifications      Notification[]
@@ -132,6 +133,10 @@ model User {
   passwordHash          String
   name                  String?
   createdAt             DateTime       @default(now())
+  emailVerifiedAt       DateTime?
+  totpSecret            String? // encrypted (secretCrypto); set while 2FA is being set up or on
+  totpEnabledAt         DateTime?
+  recoveryCodes         String[]       @default([]) // sha256 of unused one-time codes
   accounts              AccountUser[]
   assignedConversations Conversation[] @relation("ConversationAssignee")
   notifications         Notification[]
@@ -177,6 +182,7 @@ model Agent {
   businessHoursStart   String         @default("08:00")
   businessHoursEnd     String         @default("17:00")
   afterHoursMessage    String?        @db.Text
+  recordCalls          Boolean        @default(false)
   businessDays         String         @default("1,2,3,4,5") // ISO weekdays it is open, 1 = Monday
   // Public, unguessable token used by the embeddable web widget
   // (public/widget.js) to identify this agent without exposing any
@@ -249,19 +255,22 @@ model KnowledgeChunk {
 }
 
 model Call {
-  id            String   @id @default(cuid())
-  accountId     String
-  account       Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  agentId       String
-  agent         Agent    @relation(fields: [agentId], references: [id])
-  callSid       String   @unique
-  fromNumber    String?
-  toNumber      String?
-  durationMin   Float?
-  escalated     Boolean  @default(false)
-  costBreakdown Json? // { provider_cost_zar, platform_fee_zar, total_cost_zar, breakdown_zar }
-  isSample      Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
-  createdAt     DateTime @default(now())
+  id               String   @id @default(cuid())
+  accountId        String
+  account          Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agentId          String
+  agent            Agent    @relation(fields: [agentId], references: [id])
+  callSid          String   @unique
+  fromNumber       String?
+  toNumber         String?
+  durationMin      Float?
+  escalated        Boolean  @default(false)
+  costBreakdown    Json? // { provider_cost_zar, platform_fee_zar, total_cost_zar, breakdown_zar }
+  recordingSid     String? // Twilio recording, when the agent records calls
+  recordingSeconds Int?
+  summary          String?  @db.Text
+  isSample         Boolean  @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
+  createdAt        DateTime @default(now())
 
   transcript Transcript?
   lead       Lead?
@@ -299,6 +308,7 @@ model Conversation {
   // Meta's phone_number_id for the business number this WhatsApp thread
   // arrived on — needed to send staff replies back on the same number.
   whatsappPhoneNumberId String?
+  summary               String?            @db.Text // written when the thread is closed
   isSample              Boolean            @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt

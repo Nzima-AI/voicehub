@@ -32,12 +32,13 @@ export async function agentDataFromForm(formData: FormData, accountId: string) {
       businessHoursEnd: String(formData.get('businessHoursEnd') ?? '17:00'),
       businessDays: days.length ? days.join(',') : '1,2,3,4,5',
       afterHoursMessage: String(formData.get('afterHoursMessage') ?? '') || null,
+      recordCalls: formData.get('recordCalls') === 'on',
       escalation: { sip_uri: String(formData.get('escalationSipUri') ?? ''), trigger_phrases: triggerPhrases },
     },
   };
 }
 
-const SNAPSHOT_FIELDS = ['name', 'systemPrompt', 'firstMessage', 'llmProvider', 'llmModel', 'ttsVoiceId', 'channels', 'knowledgeBaseId', 'escalation', 'tools', 'businessHoursEnabled', 'businessHoursStart', 'businessHoursEnd', 'businessDays', 'afterHoursMessage'] as const;
+const SNAPSHOT_FIELDS = ['name', 'systemPrompt', 'firstMessage', 'llmProvider', 'llmModel', 'ttsVoiceId', 'channels', 'knowledgeBaseId', 'escalation', 'tools', 'businessHoursEnabled', 'businessHoursStart', 'businessHoursEnd', 'businessDays', 'afterHoursMessage', 'recordCalls'] as const;
 
 /** Saves the agent's current settings as the next version. */
 export async function snapshotAgent(agentId: string, savedBy: string | null) {

@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<string, string> = {
   name: 'Name', systemPrompt: 'Instructions', firstMessage: 'Greeting', llmProvider: 'AI provider', llmModel: 'AI model',
   ttsVoiceId: 'Voice', channels: 'Channels', knowledgeBaseId: 'Knowledge base', escalation: 'Handover', tools: 'Tools',
   businessHoursEnabled: 'Business hours', businessHoursStart: 'Opening time', businessHoursEnd: 'Closing time',
-  businessDays: 'Open days', afterHoursMessage: 'After-hours greeting',
+  businessDays: 'Open days', afterHoursMessage: 'After-hours greeting', recordCalls: 'Call recording',
 };
 
 /** The phrases a reply must contain: one per line, or separated by commas. */

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { CheckCircle, EnvelopeSimple, LockSimple, WarningCircle } from '@phosphor-icons/react';
+import { ShieldCheck, CheckCircle, EnvelopeSimple, LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { AuthEyebrow, AuthField, AuthFacts, AuthRise, AuthSubmit } from '@/components/AuthUi';
 
 export default function SignInPage() {
@@ -28,6 +28,8 @@ function SignInForm() {
     : created ? 'Your free trial has started.' : null;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,10 +37,17 @@ function SignInForm() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const res = await signIn('credentials', { email, password, redirect: false });
+    const res = await signIn('credentials', { email, password, code, redirect: false });
     if (res?.error) {
       setBusy(false);
-      setError('That email and password don’t match an account.');
+      if (res.error === 'TWO_FACTOR_REQUIRED') {
+        setNeedsCode(true);
+      } else if (res.error === 'TWO_FACTOR_INVALID') {
+        setError('That code didn’t work. Use the newest code from your app, or one of your recovery codes.');
+      } else {
+        setNeedsCode(false);
+        setError('That email and password don’t match an account.');
+      }
     } else {
       router.push(next);
       router.refresh();
@@ -64,6 +73,10 @@ function SignInForm() {
       <form onSubmit={handleSubmit} className="mt-9 space-y-5" noValidate>
         <AuthField label="Email" name="email" type="email" icon={EnvelopeSimple} autoComplete="email" value={email} onChange={setEmail} />
         <AuthField label="Password" name="password" type="password" icon={LockSimple} autoComplete="current-password" value={password} onChange={setPassword} />
+        {needsCode && (
+          <AuthField label="Code from your authenticator app" name="code" icon={ShieldCheck} autoComplete="one-time-code" value={code} onChange={setCode}
+            hint="Lost your phone? Enter one of your recovery codes instead." />
+        )}
         {error && (
           <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#ff8a72]/[0.08] px-3.5 py-3 text-[13.5px] text-[#ffb4a5] shadow-[inset_0_0_0_1px_rgba(255,138,114,.25)]">
             <WarningCircle size={17} className="mt-px shrink-0" />{error}

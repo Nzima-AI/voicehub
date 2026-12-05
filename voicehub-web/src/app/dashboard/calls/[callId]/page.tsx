@@ -32,6 +32,25 @@ export default async function CallPage({ params }: { params: { callId: string } 
         {call.escalated && <span className="chip bg-orange-50 px-3 py-1 text-orange-600"><ArrowsLeftRight size={13} />Transferred to a person</span>}
       </div>
 
+      {(call.summary || call.recordingSid) && (
+        <section data-rise className="panel vh-call-recap mb-6 grid gap-4 p-5">
+          {call.summary && (
+            <div>
+              <h2 className="panel-title">Summary</h2>
+              <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{call.summary}</p>
+            </div>
+          )}
+          {call.recordingSid && (
+            <div>
+              <h2 className="panel-title">Recording{call.recordingSeconds ? <span className="ml-2 text-xs font-normal text-ink-muted">{fmt(call.recordingSeconds * 1000)}</span> : null}</h2>
+              <audio className="mt-2 w-full" controls preload="none" src={`/api/calls/${call.id}/recording`}>
+                Your browser can’t play this recording.
+              </audio>
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section data-rise className="panel">
           <div className="panel-head"><h2 className="panel-title">Transcript</h2><span className="text-xs text-ink-muted">{turns.length} turns</span></div>

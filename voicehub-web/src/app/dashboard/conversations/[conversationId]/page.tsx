@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { waitUntil } from '@vercel/functions';
+import { summariseConversation } from '@/lib/summaries';
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ArrowLeft, Robot, User, UserCircle, Ticket } from '@phosphor-icons/react/dist/ssr';
@@ -103,6 +105,7 @@ export default async function ConversationPage({
         where: { conversationId: params.conversationId, accountId: w.accountId, status: { not: 'RESOLVED' } },
         data: { status: 'RESOLVED' },
       });
+      waitUntil(summariseConversation(params.conversationId));
     }
     await logActivity(w.accountId, w.email, status === 'CLOSED' ? 'conversation_closed' : 'conversation_returned_to_ai', { contact: params.conversationId });
     revalidatePath(path);
@@ -202,6 +205,12 @@ export default async function ConversationPage({
         </div>
 
         <aside data-rise className="panel h-fit p-5">
+          {conversation.summary && (
+            <div className="mb-5 border-b border-line pb-5">
+              <h2 className="panel-title">Summary</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{conversation.summary}</p>
+            </div>
+          )}
           <h2 className="panel-title">Tickets</h2>
           <ul className="mt-3 space-y-2">
             {conversation.tickets.map((t) => (
