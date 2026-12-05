@@ -1,9 +1,12 @@
 import Link from 'next/link';
-import { ArrowsLeftRight, PhoneIncoming } from '@phosphor-icons/react/dist/ssr';
+import TabLink from '@/components/TabLink';
+import { ArrowsLeftRight, PhoneIncoming, ChatsCircle, PhoneCall, Robot, Table, UsersThree } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import InteractionDesk from '@/components/insights/InteractionDesk';
 import type { Interaction } from '@/components/insights/InteractionDesk';
+
+const FILTER_ICONS = { all: PhoneCall, transferred: ArrowsLeftRight, ai: Robot };
 
 const FILTERS = {
   all: { label: 'All calls', where: {} },
@@ -39,22 +42,22 @@ export default async function CallsPage({ searchParams }: { searchParams: { filt
       <header data-rise className="vh-page-heading mb-5">
         <div><h1>Calls</h1><p>Review conversations, durations, outcomes and costs.</p></div>
         <nav className="flex gap-2" aria-label="View options">
-          <Link href={qs('view')} className={searchParams.view !== 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Call desk</Link>
-          <Link href={qs('view', 'table')} className={searchParams.view === 'table' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>Table</Link>
+          <TabLink href={qs('view')} active={searchParams.view !== 'table'} icon={ChatsCircle}>Call desk</TabLink>
+          <TabLink href={qs('view', 'table')} active={searchParams.view === 'table'} icon={Table}>Table</TabLink>
         </nav>
       </header>
 
       <div data-rise className="mb-4 flex flex-wrap items-center gap-2">
         {Object.entries(FILTERS).map(([key, f]) => (
-          <Link key={key} href={qs('filter', key)} className={`chip border px-3 py-1.5 text-[13px] ${key === filterKey ? 'border-teal-900 bg-teal-900 text-white' : 'border-line bg-white text-ink-soft hover:border-ink/20'}`}>
+          <TabLink key={key} href={qs('filter', key)} active={key === filterKey} icon={FILTER_ICONS[key as keyof typeof FILTERS]}>
             {f.label}
-          </Link>
+          </TabLink>
         ))}
         {agents.length > 1 && (
           <div className="ml-auto flex flex-wrap gap-2">
-            <Link href={qs('agent', undefined)} className={`chip border px-3 py-1.5 text-[13px] ${!searchParams.agent ? 'border-ink/30 bg-white' : 'border-line bg-white text-ink-muted'}`}>Every agent</Link>
+            <TabLink href={qs('agent', undefined)} active={!searchParams.agent} icon={UsersThree}>Every agent</TabLink>
             {agents.map((a) => (
-              <Link key={a.id} href={qs('agent', a.id)} className={`chip border px-3 py-1.5 text-[13px] ${searchParams.agent === a.id ? 'border-ink/30 bg-white' : 'border-line bg-white text-ink-muted'}`}>{a.name}</Link>
+              <TabLink key={a.id} href={qs('agent', a.id)} active={searchParams.agent === a.id} icon={Robot}>{a.name}</TabLink>
             ))}
           </div>
         )}

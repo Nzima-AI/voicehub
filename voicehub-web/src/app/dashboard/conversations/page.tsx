@@ -1,9 +1,13 @@
 import Link from 'next/link';
+import TabLink from '@/components/TabLink';
+import { UserFocus, Robot, CheckCircle, ChatsCircle } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { ChatTurn } from '@/lib/textChatEngine';
 import { contactLabel, timeAgo } from '@/components/ConversationStatusBadge';
 import InteractionDesk from '@/components/insights/InteractionDesk';
+
+const VIEW_ICONS = { human: UserFocus, ai: Robot, closed: CheckCircle, all: ChatsCircle };
 
 const VIEWS = {
   human: { label: 'Needs a person', where: { status: 'HUMAN' as const } },
@@ -40,13 +44,9 @@ export default async function ConversationsPage({ searchParams }: { searchParams
 
       <div data-rise className="mb-4 flex flex-wrap gap-2">
         {Object.entries(VIEWS).map(([key, v]) => (
-          <Link
-            key={key}
-            href={`/dashboard/conversations?view=${key}`}
-            className={`chip border px-3 py-1.5 text-[13px] ${key === viewKey ? 'border-teal-900 bg-teal-900 text-white' : 'border-line bg-white text-ink-soft hover:border-ink/20'}`}
-          >
-            {v.label}<span className={`tabular-nums ${key === viewKey ? 'text-white/60' : 'text-ink-muted'}`}>{count(statusOf[key])}</span>
-          </Link>
+          <TabLink key={key} href={`/dashboard/conversations?view=${key}`} active={key === viewKey} icon={VIEW_ICONS[key as keyof typeof VIEWS]} count={count(statusOf[key])}>
+            {v.label}
+          </TabLink>
         ))}
       </div>
 

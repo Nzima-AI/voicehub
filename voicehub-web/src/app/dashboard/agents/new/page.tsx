@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import TabLink from '@/components/TabLink';
+import { Headset, Megaphone, File } from '@phosphor-icons/react/dist/ssr';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -7,6 +10,8 @@ import AgentForm from '@/components/AgentForm';
 import { logActivity } from '@/lib/activity';
 import { LLM_PROVIDERS, isLlmProvider } from '@/lib/llmProviders';
 import { AGENT_TEMPLATES } from '@/lib/agentTemplates';
+
+const TEMPLATE_ICONS: Record<string, typeof Headset> = { customer_service: Headset, sales_outbound: Megaphone, blank: File };
 
 export default async function NewAgentPage({ searchParams }: { searchParams: { template?: string } }) {
   const session = await getServerSession(authOptions);
@@ -64,17 +69,11 @@ export default async function NewAgentPage({ searchParams }: { searchParams: { t
     <div>
       <h1 className="page-title mb-2">New agent</h1>
 
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap gap-2 mb-6">
         {Object.values(AGENT_TEMPLATES).map((t) => (
-          <a
-            key={t.key}
-            href={`/dashboard/agents/new?template=${t.key}`}
-            className={`text-sm px-3 py-1.5 rounded-full border ${
-              templateKey === t.key ? 'bg-teal-900 text-white border-teal-900' : 'border-line text-ink-soft'
-            }`}
-          >
+          <TabLink key={t.key} href={`/dashboard/agents/new?template=${t.key}`} active={templateKey === t.key} icon={TEMPLATE_ICONS[t.key] ?? File}>
             {t.label}
-          </a>
+          </TabLink>
         ))}
       </div>
 

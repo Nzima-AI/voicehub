@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import TabLink from '@/components/TabLink';
+import { CalendarBlank } from '@phosphor-icons/react/dist/ssr';
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { CountUp } from '@/components/motion';
@@ -52,11 +54,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
           <h1 className="page-title">Analytics</h1>
           <p className="page-lead">When customers get in touch, on which channel, and how often your agents need a person.</p>
         </div>
-        <div className="flex rounded-full border border-line bg-white p-1 text-[13px]">
+        <nav className="flex flex-wrap gap-2" aria-label="Date range">
           {Object.keys(RANGES).map((k) => (
-            <Link key={k} href={`/dashboard/analytics?range=${k}`} className={`rounded-full px-3 py-1.5 ${k === rangeKey ? 'bg-teal-900 text-white' : 'text-ink-soft hover:text-ink'}`}>{k} days</Link>
+            <TabLink key={k} href={`/dashboard/analytics?range=${k}`} active={k === rangeKey} icon={CalendarBlank}>{k} days</TabLink>
           ))}
-        </div>
+        </nav>
       </div>
 
       <section data-rise className="vh-metrics">

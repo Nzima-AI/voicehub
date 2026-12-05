@@ -709,3 +709,22 @@ a.vh-metric > span, a.vh-metric > small { padding-right: 58px; }
 .vh-workspace form:has(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) :is(.btn, .btn-primary, .btn-accent, .btn-ghost):not(.btn-sm) {
   height: auto; min-height: 52px; padding: 0 26px; border-radius: 16px; font-size: .95rem;
 }
+
+/* ---- tabs and buttons: tall soft pills, an icon and a light label ---- */
+.vh-tab {
+  display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 999px;
+  font-size: .98rem; font-weight: 400; white-space: nowrap; color: var(--ws-soft); background: var(--ws-card);
+  transition: background-color .2s ease, color .2s ease, transform .15s ease;
+}
+.vh-tab:hover { color: var(--ws-ink); background: #e9ebea; }
+.vh-tab:active { transform: scale(.98); }
+.vh-tab[aria-current="page"] { color: #fff; background: var(--ws-dark); }
+.vh-tab-count { font-size: .8rem; color: var(--ws-muted); }
+.vh-tab[aria-current="page"] .vh-tab-count { color: #f7b27a; }
+/* inside a white card the soft fill is the canvas grey */
+:is(.panel, .vh-surface, .vh-traffic) .vh-tab:not([aria-current="page"]) { background: var(--ws-canvas); }
+
+/* action buttons share the tab proportions */
+.vh-workspace :is(.btn, .btn-primary, .btn-accent, .btn-ghost):not(.btn-sm) { height: 52px; padding: 0 26px; gap: 10px; font-size: .98rem; font-weight: 400; }
+.vh-workspace .btn-sm { height: 40px; padding: 0 18px; font-size: .88rem; font-weight: 400; }
+@media (max-width: 767px) { .vh-tab, .vh-workspace :is(.btn, .btn-primary, .btn-accent, .btn-ghost):not(.btn-sm) { height: 46px; padding: 0 20px; font-size: .92rem; } }
