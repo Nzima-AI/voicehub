@@ -266,12 +266,29 @@ class ConversationSession {
 }
 
 /** Splits on sentence-ending punctuation, keeping any trailing partial sentence for later. */
+// "a.m.", "e.g.", "Mr." and single initials end in a full stop but don't end a sentence.
+const ABBREVIATION = /^(([a-z]\.){1,3}|(mr|mrs|ms|dr|st|no|nr|vs|etc|approx|incl|ave|rd)\.)$/i;
+
+/**
+ * Splits off the complete sentences at the start of a streamed reply, so each
+ * can be spoken while the rest is still arriving. A sentence ends at . ! or ?
+ * followed by a space (so "R1.50" and a half-streamed "a." never split), and
+ * only from the start of the text, so nothing is ever sent twice.
+ */
 function flushCompleteSentences(text) {
-  const matches = text.match(/[^.!?]+[.!?]+(\s+|$)/g);
-  if (!matches) return { flushed: [], remainder: text };
-  const consumed = matches.join('');
-  const remainder = text.slice(consumed.length);
-  return { flushed: matches.map((s) => s.trim()).filter(Boolean), remainder };
+  const flushed = [];
+  const boundary = /[.!?]+(?=\s)/g;
+  let start = 0;
+  let match;
+  while ((match = boundary.exec(text))) {
+    const end = match.index + match[0].length;
+    const piece = text.slice(start, end).trim();
+    const lastWord = piece.split(/\s+/).pop();
+    if (!piece || ABBREVIATION.test(lastWord)) continue;
+    flushed.push(piece);
+    start = end;
+  }
+  return { flushed, remainder: text.slice(start) };
 }
 
-module.exports = { ConversationSession };
+module.exports = { ConversationSession, flushCompleteSentences };
