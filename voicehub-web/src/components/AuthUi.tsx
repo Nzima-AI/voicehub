@@ -67,11 +67,11 @@ export function AuthField({
 }
 
 /** The main button: an arrow that slides on hover, a spinner while the form sends. */
-export function AuthSubmit({ children, busyText, busy }: { children: React.ReactNode; busyText: string; busy?: boolean }) {
+export function AuthSubmit({ children, busyText, busy, onClick, type = 'submit' }: { children: React.ReactNode; busyText: string; busy?: boolean; onClick?: () => void; type?: 'submit' | 'button' }) {
   const { pending } = useFormStatus();
   const working = busy ?? pending;
   return (
-    <button data-auth-rise type="submit" disabled={working} className="btn-accent group/btn mt-2 h-[52px] w-full gap-2.5 text-[15px] disabled:cursor-wait disabled:opacity-80">
+    <button data-auth-rise type={type} onClick={onClick} disabled={working} className="btn-accent group/btn mt-2 h-[52px] w-full gap-2.5 text-[15px] disabled:cursor-wait disabled:opacity-80">
       {working ? <><CircleNotch size={17} className="animate-spin" />{busyText}</> : <>{children}<ArrowRight size={16} className="transition-transform group-hover/btn:translate-x-1" /></>}
     </button>
   );

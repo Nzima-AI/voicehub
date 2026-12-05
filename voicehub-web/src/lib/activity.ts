@@ -16,6 +16,16 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   sample_loaded: 'Loaded the sample workspace',
   sample_cleared: 'Cleared the sample data',
   popia_consent_recorded: 'Recorded POPIA consent',
+  email_changed: 'Changed their sign-in email',
+  password_changed: 'Changed their password',
+  password_reset: 'Reset their password with a link',
+  workspace_renamed: 'Renamed the workspace',
+  invite_created: 'Created an invite link',
+  member_joined: 'Joined the workspace',
+  role_changed: 'Changed a teammate’s role',
+  member_removed: 'Removed a teammate',
+  reset_link_created: 'Created a password reset link',
+  member_left: 'Left the workspace',
 };
 
 export function activityLabel(action: string) {

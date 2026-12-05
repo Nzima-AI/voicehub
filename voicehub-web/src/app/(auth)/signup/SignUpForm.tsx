@@ -25,6 +25,9 @@ export default function SignUpForm() {
           </p>
         )}
         <AuthSubmit busyText="Creating your account…">Start free trial</AuthSubmit>
+        <p data-auth-rise className="text-[12.5px] leading-relaxed text-white/45">
+          By creating an account you agree to the <a href="/terms" className="text-white/70 underline decoration-white/25 underline-offset-4 hover:text-white">Terms</a> and <a href="/privacy" className="text-white/70 underline decoration-white/25 underline-offset-4 hover:text-white">Privacy policy</a>.
+        </p>
       </form>
 
       <AuthFacts items={['Billed in Rand', 'Set up in minutes', 'A person when it matters']} />

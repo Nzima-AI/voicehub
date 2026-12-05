@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://voicehub-nu.vercel.app';
+
 export const metadata: Metadata = {
-  title: 'VoiceHub — AI customer service agents',
+  metadataBase: new URL(APP_URL),
+  title: { default: 'VoiceHub — AI customer service agents', template: '%s · VoiceHub' },
   description: 'Build AI agents that answer calls, WhatsApp and web chat, and hand customers to your team.',
   icons: { icon: '/landing/favicon.svg' },
+  openGraph: { type: 'website', siteName: 'VoiceHub', images: ['/landing/share.jpg'] },
 };
 
 // Fonts load from Google's stylesheet, the same faces as the landing page.

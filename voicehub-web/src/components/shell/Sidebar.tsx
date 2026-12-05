@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   CaretDoubleLeft, SquaresFour, ChatsCircle, PhoneCall, Ticket, ChartLineUp, Robot, BookOpenText, Hash,
-  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, type Icon,
+  Megaphone, UsersThree, ClockCounterClockwise, Quotes, CreditCard, PlugsConnected, ListChecks, UserCircleGear, type Icon,
 } from '@phosphor-icons/react';
 import { demoHref, demoSections, demoView } from '@/app/dashboard/demo/navigation';
 import AccountSwitcher from '../AccountSwitcher';
@@ -59,6 +59,7 @@ export default function Sidebar({
         { href: '/dashboard/activity', label: 'Activity', icon: ClockCounterClockwise },
         { href: '/dashboard/settings/saved-replies', label: 'Saved replies', icon: Quotes },
         { href: '/dashboard/settings/apollo', label: 'Apollo', icon: PlugsConnected },
+        { href: '/dashboard/account', label: 'Account and team', icon: UserCircleGear },
         { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
         { href: '/dashboard/settings/setup', label: 'Setup', icon: ListChecks },
       ],

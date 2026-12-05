@@ -67,6 +67,15 @@ export const authOptions: NextAuthOptions = {
         token.activeAccountId = (user as any).accounts?.[0]?.accountId;
       }
 
+      // Memberships and roles are re-read on every session load, so removing a
+      // teammate or changing a role takes effect on their very next request,
+      // in pages, server actions and API routes alike.
+      if (!user && token.userId) {
+        const memberships = await db.accountUser.findMany({ where: { userId: token.userId as string }, include: { account: true } });
+        token.accounts = memberships.map((au) => ({ accountId: au.accountId, accountName: au.account.name, role: au.role }));
+        if (!memberships.some((m) => m.accountId === token.activeAccountId)) token.activeAccountId = memberships[0]?.accountId;
+      }
+
       // Fired by the client's `useSession().update({ activeAccountId })` —
       // see components/AccountSwitcher.tsx. Only accept a switch to an
       // account this user actually belongs to; never trust the client blindly.

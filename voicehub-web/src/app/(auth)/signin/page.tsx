@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -16,7 +17,15 @@ export default function SignInPage() {
 
 function SignInForm() {
   const router = useRouter();
-  const created = useSearchParams().get('created') === '1';
+  const params = useSearchParams();
+  const created = params.get('created') === '1';
+  // Only a path inside this app, never another site.
+  const nextParam = params.get('next');
+  const next = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/dashboard';
+  const notice = params.get('reset') === '1' ? 'Password changed. Sign in with your new one.'
+    : params.get('joined') === '1' ? 'Your login is ready. Sign in to open the workspace.'
+    : params.get('removed') === '1' ? 'You’re no longer part of a workspace. Ask an admin for a new invite link.'
+    : created ? 'Your free trial has started.' : null;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +40,8 @@ function SignInForm() {
       setBusy(false);
       setError('That email and password don’t match an account.');
     } else {
-      router.push('/dashboard');
+      router.push(next);
+      router.refresh();
     }
   }
 
@@ -45,9 +55,9 @@ function SignInForm() {
         {created ? 'Your account is ready. Sign in to build your first agent.' : 'Pick up where your agents left off.'}
       </p>
 
-      {created && (
+      {notice && (
         <p data-auth-rise className="mt-6 flex items-center gap-2 rounded-xl bg-orange-500/[0.08] px-3.5 py-3 text-[13.5px] text-[#f7c59c] shadow-[inset_0_0_0_1px_rgba(242,146,74,.25)]">
-          <CheckCircle size={17} weight="fill" className="text-orange-500" />Your free trial has started.
+          <CheckCircle size={17} weight="fill" className="shrink-0 text-orange-500" />{notice}
         </p>
       )}
 
@@ -61,6 +71,9 @@ function SignInForm() {
         )}
         <AuthSubmit busy={busy} busyText="Signing you in…">Sign in</AuthSubmit>
       </form>
+      <p data-auth-rise className="mt-5 text-sm text-white/55">
+        <Link href="/forgot" className="underline decoration-white/25 underline-offset-4 hover:text-white">Forgot your password?</Link>
+      </p>
 
       <AuthFacts items={['Calls, WhatsApp and web chat', 'Handovers in one inbox']} />
     </AuthRise>

@@ -1,0 +1,234 @@
+import type { ReactNode } from 'react';
+
+/**
+ * The help centre. Each article states what the product does today; when a
+ * feature changes, change its article here in the same commit.
+ */
+export interface Article { slug: string; group: string; title: string; summary: string; body: ReactNode }
+
+const Code = ({ children }: { children: string }) => <pre className="vh-doc-code"><code>{children}</code></pre>;
+const Note = ({ children }: { children: ReactNode }) => <aside className="vh-doc-note">{children}</aside>;
+
+export const GROUPS = ['Start here', 'Channels', 'Working with customers', 'Developers', 'Account'] as const;
+
+export const ARTICLES: Article[] = [
+  {
+    slug: 'getting-started', group: 'Start here', title: 'Get started in ten minutes',
+    summary: 'Create an agent, give it your facts, try it, then put it on your channels.',
+    body: <>
+      <p>VoiceHub runs AI agents that answer your phone calls, WhatsApp messages and website chat, and hand customers to your team when a person is needed. Here is the shortest path from sign-up to a working agent.</p>
+      <ol>
+        <li><b>Create an agent.</b> Go to <i>Agents → New agent</i> and pick the <i>Customer service (inbound)</i> template. It fills in a prompt, a greeting and sensible tools. Give it your business name and save.</li>
+        <li><b>Give it your facts.</b> Under <i>Knowledge bases</i>, paste your price list, delivery areas, hours and policies, then attach the knowledge base to the agent. It answers from these facts and won’t make things up.</li>
+        <li><b>Try it.</b> Open the agent’s <i>Widget</i> page and chat with it in your browser. Adjust the prompt until the answers sound like you.</li>
+        <li><b>Put it on a channel.</b> Add the web chat widget to your site, connect WhatsApp, or buy a South African number for calls. See the Channels guides.</li>
+        <li><b>Bring in your team.</b> Under <i>Account and team</i>, create invite links so colleagues can answer handovers.</li>
+      </ol>
+      <Note>Not ready to connect anything? Open <b>Demo</b> in the top bar to explore a full read-only workspace with sample calls, chats, tickets and leads.</Note>
+    </>,
+  },
+  {
+    slug: 'agents', group: 'Start here', title: 'Build an agent',
+    summary: 'The prompt, the greeting, the model, the voice and when to escalate.',
+    body: <>
+      <p>An agent is one AI assistant with its own instructions, knowledge and tools. The same agent can answer calls, WhatsApp and web chat; tick the channels it should serve.</p>
+      <h2>The settings</h2>
+      <dl>
+        <dt>System prompt</dt><dd>Who the agent is, what it may help with, its tone, and its limits. Plain sentences work best: “You are the front desk for Gauteng Homeware. Answer questions about delivery, returns and store hours. If you don’t know, say so and offer to pass the customer to the team.”</dd>
+        <dt>First message</dt><dd>What the agent says the moment a call connects.</dd>
+        <dt>AI provider and model</dt><dd>Groq or OpenAI. Leave the model blank for the provider’s default. If the chosen provider isn’t connected, the agent uses whichever one is.</dd>
+        <dt>Cartesia voice ID</dt><dd>The voice used on calls, from your Cartesia voice library.</dd>
+        <dt>Escalation SIP URI</dt><dd>Where a call is transferred when the customer needs a person, for example <code>sip:support@yourpbx.co.za</code>.</dd>
+        <dt>Escalation trigger phrases</dt><dd>Comma-separated phrases that hand a conversation to your team straight away, such as “speak to a person, cancel my account”.</dd>
+      </dl>
+      <h2>Keyword replies</h2>
+      <p>Under an agent’s <i>Keywords</i>, set exact replies for short messages (for example “HOURS”). A keyword reply is sent instantly, without the AI.</p>
+    </>,
+  },
+  {
+    slug: 'knowledge-bases', group: 'Start here', title: 'Knowledge bases',
+    summary: 'Give agents your real facts so answers are right.',
+    body: <>
+      <p>A knowledge base is the reference text an agent answers from: prices, delivery areas, policies, FAQs. Attach one to an agent on the agent’s edit page.</p>
+      <ul>
+        <li>When OpenAI is connected, VoiceHub splits the text into passages and indexes them, so the agent finds the most relevant passages for each question.</li>
+        <li>Without OpenAI, it falls back to keyword matching over the same text. It still works, just less precisely.</li>
+        <li>Agents can also search a knowledge base mid-conversation with the built-in <code>search_knowledge_base</code> tool.</li>
+      </ul>
+      <Note>Write facts plainly and keep one topic per paragraph. “Delivery is free on orders over R500, otherwise R65” beats a long marketing paragraph.</Note>
+    </>,
+  },
+  {
+    slug: 'phone-numbers', group: 'Channels', title: 'Phone numbers and calls',
+    summary: 'Buy a South African number or bring your own, and point it at an agent.',
+    body: <>
+      <p>Calls run through Twilio. Speech is turned into text by Deepgram, the reply is written by Groq or OpenAI, and Cartesia speaks it back.</p>
+      <h2>Buy a number</h2>
+      <p>Under <i>Numbers</i>, search by area code (for example 11 for Johannesburg), pick a number and buy it. VoiceHub sets up the call routing for you; there is nothing to configure in Twilio.</p>
+      <h2>Use a number you already have</h2>
+      <p>Add it under <i>Add a number manually</i> and assign it to an agent. Point the number’s voice webhook in Twilio at your VoiceHub voice runtime.</p>
+      <h2>Every call is recorded as</h2>
+      <p>a transcript, a duration, a cost and an outcome (finished by the agent, or transferred to a person). Review them under <i>Calls</i>, where you can replay a call turn by turn.</p>
+    </>,
+  },
+  {
+    slug: 'whatsapp', group: 'Channels', title: 'WhatsApp',
+    summary: 'Answer customers on your WhatsApp Business number.',
+    body: <>
+      <p>VoiceHub uses Meta’s WhatsApp Cloud API. Messages to your business number reach the agent assigned to that number.</p>
+      <ol>
+        <li>In Meta’s developer console, set the webhook URL to <code>https://YOUR-APP/api/whatsapp/webhook</code> and the verify token to the value your administrator set as <code>WHATSAPP_VERIFY_TOKEN</code>.</li>
+        <li>Subscribe the webhook to <i>messages</i>.</li>
+        <li>In VoiceHub, add your WhatsApp business number under <i>Numbers</i> and assign the agent. Make sure the agent has the WhatsApp channel ticked.</li>
+      </ol>
+      <Note>Meta only allows free-form replies within 24 hours of the customer’s last message. After that, your team’s reply won’t send until the customer writes again.</Note>
+    </>,
+  },
+  {
+    slug: 'web-chat', group: 'Channels', title: 'Web chat widget',
+    summary: 'One script tag puts the agent on your website.',
+    body: <>
+      <p>Open an agent’s <i>Widget</i> page to copy its snippet, then paste it before <code>&lt;/body&gt;</code> on your site:</p>
+      <Code>{`<script
+  src="https://YOUR-APP/widget.js"
+  data-agent-token="AGENT_WIDGET_TOKEN"
+  data-api-base="https://YOUR-APP"
+  data-color="#0b3b3c"
+></script>`}</Code>
+      <ul>
+        <li><code>data-color</code> sets the widget’s accent colour.</li>
+        <li>A visitor’s conversation is kept in their browser, so they can come back to it.</li>
+        <li>When a conversation is handed to your team, the widget shows your replies as they arrive.</li>
+      </ul>
+    </>,
+  },
+  {
+    slug: 'handovers', group: 'Working with customers', title: 'Handovers and the inbox',
+    summary: 'When a customer needs a person, the thread waits in Needs a person.',
+    body: <>
+      <p>A conversation moves to <i>Needs a person</i> and the AI stops replying when:</p>
+      <ul>
+        <li>the customer uses one of the agent’s escalation trigger phrases;</li>
+        <li>the agent decides to hand over (its built-in <code>handoff_to_human</code> tool);</li>
+        <li>the AI can’t reply, for example because no AI provider is connected. The customer is told a team member will reply, so nobody is left waiting on an error.</li>
+      </ul>
+      <p>Open the thread from <i>Conversations</i>, reply, and choose to hand it back to the AI or close it. <i>Saved replies</i> holds answers your team sends often. On calls, the agent transfers to your escalation SIP URI with a summary.</p>
+    </>,
+  },
+  {
+    slug: 'tickets-and-leads', group: 'Working with customers', title: 'Tickets and leads',
+    summary: 'Complaints become tickets, interested callers become leads.',
+    body: <>
+      <p>Agents raise tickets (<code>create_ticket</code>) and save leads (<code>create_lead</code>) while they talk, each linked to its call or conversation.</p>
+      <ul>
+        <li><b>Tickets</b> move through Open, In progress and Resolved. High-priority and urgent tickets are highlighted on the board.</li>
+        <li><b>Leads</b> move through New, Contacted, Qualified, Won and Lost.</li>
+      </ul>
+      <p>Change a status from the card’s dropdown. Switch to <i>Table</i> for a sortable list.</p>
+    </>,
+  },
+  {
+    slug: 'campaigns', group: 'Working with customers', title: 'Outbound campaigns',
+    summary: 'Call a list of leads with an agent, inside calling hours.',
+    body: <>
+      <p>A campaign has an agent call a list of leads from one of your numbers.</p>
+      <ul>
+        <li><b>Leads</b> come from Apollo. Each workspace adds its own Apollo API key under <i>Apollo</i>; it is stored encrypted (AES-256-GCM).</li>
+        <li><b>Calling hours</b> default to 09:00 to 17:00 South African time. No new calls start outside them.</li>
+        <li><b>Pace:</b> up to two calls at once by default. Unanswered calls are retried up to three times, an hour apart.</li>
+        <li><b>Do not contact:</b> numbers on your list are skipped, and an agent can add a number with <code>mark_do_not_contact</code>.</li>
+      </ul>
+      <Note>When you create a campaign you confirm you may contact these people. That record helps, but it doesn’t replace checking your outreach against POPIA with your legal advisor.</Note>
+    </>,
+  },
+  {
+    slug: 'tools-and-webhooks', group: 'Developers', title: 'Tools and webhooks',
+    summary: 'Let agents call your own systems, securely.',
+    body: <>
+      <p>A tool is an action the agent can take mid-conversation. Add tools under an agent’s <i>Tools</i>. There are three kinds:</p>
+      <dl>
+        <dt>Built-in</dt><dd><code>create_ticket</code>, <code>create_lead</code>, <code>handoff_to_human</code> and <code>mark_do_not_contact</code>.</dd>
+        <dt>Static</dt><dd>Returns a fixed JSON answer you write.</dd>
+        <dt>Webhook</dt><dd>Posts to your URL and passes your JSON response back to the agent.</dd>
+      </dl>
+      <h2>What VoiceHub sends</h2>
+      <Code>{`POST https://your-server.example/tools
+Content-Type: application/json
+X-VoiceHub-Tool-Signature: <hex HMAC-SHA256 of the raw body>
+
+{ "tool": "check_order", "arguments": { "order": "2281" },
+  "account_id": "…", "call_sid": "…" }`}</Code>
+      <p>Requests time out after 5 seconds and are retried up to three times. Reply with JSON; whatever you return is what the agent sees.</p>
+      <h2>Verify the signature</h2>
+      <p>Each agent has its own secret, shown on its <i>Tools</i> page. Check every request before trusting it:</p>
+      <Code>{`import crypto from 'node:crypto';
+
+function isFromVoiceHub(rawBody, signature, secret) {
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const a = Buffer.from(expected), b = Buffer.from(signature ?? '');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}`}</Code>
+    </>,
+  },
+  {
+    slug: 'team-and-roles', group: 'Account', title: 'Team and roles',
+    summary: 'Invite colleagues and decide what each person can do.',
+    body: <>
+      <dl>
+        <dt>Owner</dt><dd>Everything, including billing, owner access and deleting the workspace.</dd>
+        <dt>Admin</dt><dd>Everything except owner access: team, billing, settings.</dd>
+        <dt>Agent manager</dt><dd>Builds agents, answers conversations, runs campaigns.</dd>
+        <dt>Viewer</dt><dd>Reads everything, changes nothing.</dd>
+      </dl>
+      <h2>Invite someone</h2>
+      <p>Under <i>Account and team</i>, pick a role and create an invite link. Anyone with the link can join for seven days, so send it only to the person you mean. They sign in, or create a login, and join.</p>
+      <h2>Forgotten passwords</h2>
+      <p>People can reset their own password from the sign-in page when email is switched on. An owner or admin can also create a one-time reset link for a teammate from the team list; it works for two hours.</p>
+      <p>Role changes and removals take effect immediately.</p>
+    </>,
+  },
+  {
+    slug: 'billing', group: 'Account', title: 'Plans and billing',
+    summary: 'Monthly plans in Rand, paid through PayFast.',
+    body: <>
+      <p>New workspaces start on a free trial. Choose a plan under <i>Billing</i>; payment is a monthly PayFast subscription.</p>
+      <ul>
+        <li><b>Starter</b> R499 a month, 300 call minutes.</li>
+        <li><b>Growth</b> R1,499 a month, 1,500 call minutes, adds WhatsApp.</li>
+        <li><b>Business</b> R4,999 a month, 6,000 call minutes.</li>
+        <li>Minutes past your allowance are R0.58 a minute.</li>
+      </ul>
+      <p>Your plan activates as soon as PayFast confirms the payment, usually within a minute. Only an owner or admin can change the plan. To cancel, email <a href="mailto:hello@nzimasolutions.co.za">hello@nzimasolutions.co.za</a>; your plan runs to the end of the month you paid for.</p>
+    </>,
+  },
+  {
+    slug: 'security-and-privacy', group: 'Account', title: 'Security and privacy',
+    summary: 'Where your data lives, who can see it, and how to remove it.',
+    body: <>
+      <ul>
+        <li>Data is stored in a Supabase Postgres database in the EU (Ireland), encrypted at rest, and served over HTTPS only.</li>
+        <li>Each workspace sees only its own data; every query is scoped to the workspace.</li>
+        <li>Passwords are hashed with bcrypt. Apollo keys are encrypted with AES-256-GCM.</li>
+        <li>Webhooks in both directions are signed (HMAC-SHA256) and checked with constant-time comparison. PayFast payment notices are verified three ways before a plan changes.</li>
+        <li>The activity log records sign-in changes, team changes and handovers.</li>
+      </ul>
+      <p>An owner can delete the workspace under <i>Account and team</i>; that removes its agents, numbers, calls, conversations, tickets, leads and campaigns permanently. See the <a href="/privacy">privacy policy</a> for how personal information is handled under POPIA.</p>
+    </>,
+  },
+  {
+    slug: 'troubleshooting', group: 'Account', title: 'Troubleshooting',
+    summary: 'Fixes for the problems people hit most.',
+    body: <>
+      <dl>
+        <dt>The agent replies “I’m passing you to one of our team members”</dt><dd>No AI provider is connected, or the provider is down. The conversation is waiting under <i>Needs a person</i>. Ask your administrator to check <i>Setup</i>.</dd>
+        <dt>Calls don’t connect</dt><dd>Check <i>Setup</i>: the voice runtime must show as reachable, and the number must be assigned to an agent with the Voice channel ticked.</dd>
+        <dt>WhatsApp replies don’t send</dt><dd>Usually Meta’s 24-hour window has closed. The customer has to message first.</dd>
+        <dt>My plan didn’t update after paying</dt><dd>PayFast confirms within a minute or two. If it hasn’t after ten minutes, email us with the time you paid.</dd>
+        <dt>I can’t see a page my colleague can</dt><dd>Your role limits what you can change. An owner or admin can change it under <i>Account and team</i>.</dd>
+      </dl>
+      <p>Still stuck? Email <a href="mailto:hello@nzimasolutions.co.za">hello@nzimasolutions.co.za</a> and a person will reply.</p>
+    </>,
+  },
+];
+
+export const findArticle = (slug: string) => ARTICLES.find((a) => a.slug === slug);

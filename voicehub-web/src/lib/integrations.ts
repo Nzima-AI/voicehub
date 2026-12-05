@@ -4,7 +4,7 @@
  * Features check here first and degrade with a clear message instead of
  * failing deep inside a provider SDK.
  */
-export type IntegrationKey = 'llm' | 'embeddings' | 'twilio' | 'runtime' | 'whatsapp' | 'payfast' | 'apollo';
+export type IntegrationKey = 'llm' | 'embeddings' | 'twilio' | 'runtime' | 'whatsapp' | 'payfast' | 'apollo' | 'email';
 
 interface IntegrationDef {
   key: IntegrationKey;
@@ -22,6 +22,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
   { key: 'whatsapp', label: 'WhatsApp Cloud API', powers: 'Receiving and sending WhatsApp messages', env: [['WHATSAPP_ACCESS_TOKEN'], ['WHATSAPP_APP_SECRET'], ['WHATSAPP_VERIFY_TOKEN']] },
   { key: 'payfast', label: 'PayFast', powers: 'Plan payments in Rand', env: [['PAYFAST_MERCHANT_ID'], ['PAYFAST_MERCHANT_KEY']] },
   { key: 'apollo', label: 'Apollo', powers: 'Storing each workspace’s Apollo key for lead search', env: [['APOLLO_KEY_ENCRYPTION_SECRET']] },
+  { key: 'email', label: 'Email (Resend)', powers: 'Password reset emails; without it, admins share reset links', env: [['RESEND_API_KEY'], ['EMAIL_FROM']] },
 ];
 
 // A value copied from .env.example ("your-groq-key", "xxx", "changeme") is not a key.
