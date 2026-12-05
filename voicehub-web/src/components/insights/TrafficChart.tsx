@@ -26,44 +26,73 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
       const ctx = node.getContext('2d');
       if (!ctx) return;
       ctx.scale(scale, scale);
-      const top = 12, bottom = height - 14;
+      const top = 34, bottom = height - 6;
       const x = (i: number) => PLOT_INSET + i * (width - PLOT_INSET * 2) / Math.max(points.length - 1, 1);
       const y = (n: number) => bottom - (bottom - top) * n / max;
-      const columnWidth = Math.max(2, Math.min(24, (width - PLOT_INSET * 2) / points.length * .64));
-      ctx.strokeStyle = '#e6edea';
-      for (let n = 0; n <= 4; n++) {
-        ctx.beginPath();
-        ctx.moveTo(0, y(n * max / 4));
-        ctx.lineTo(width, y(n * max / 4));
-        ctx.stroke();
-      }
+      const columnWidth = Math.max(3, Math.min(34, (width - PLOT_INSET * 2) / points.length * .72));
+      const radius = Math.min(10, columnWidth / 2);
       if (!selected) return;
 
-      const selectedX = x(index);
-      ctx.fillStyle = 'rgba(11, 59, 60, .05)';
-      ctx.fillRect(selectedX - columnWidth * .75, top, columnWidth * 1.5, bottom - top);
+      // soft grey columns, the chosen day hatched in the accent
+      const hatch = document.createElement('canvas');
+      hatch.width = hatch.height = 8;
+      const h = hatch.getContext('2d');
+      if (h) {
+        h.fillStyle = 'rgba(242, 146, 74, .12)';
+        h.fillRect(0, 0, 8, 8);
+        h.strokeStyle = 'rgba(242, 146, 74, .75)';
+        h.lineWidth = 1.6;
+        h.beginPath(); h.moveTo(-2, 10); h.lineTo(10, -2); h.moveTo(-2, 2); h.lineTo(2, -2); h.moveTo(6, 10); h.lineTo(10, 6); h.stroke();
+      }
+      const pattern = h ? ctx.createPattern(hatch, 'repeat') : null;
       for (const [i, point] of points.entries()) {
-        const height = bottom - y(point.calls);
-        if (!height) continue;
+        const barTop = y(Math.max(point.calls, max * .04));
+        const left = x(i) - columnWidth / 2;
         ctx.beginPath();
-        ctx.roundRect(x(i) - columnWidth / 2, bottom - height, columnWidth, height, [2, 2, 0, 0]);
-        ctx.fillStyle = i === index ? '#0b3b3c' : '#bdd3ce';
+        ctx.roundRect(left, barTop, columnWidth, bottom - barTop, [radius, radius, 4, 4]);
+        if (i === index && pattern) {
+          ctx.fillStyle = pattern;
+        } else {
+          const fade = ctx.createLinearGradient(0, barTop, 0, bottom);
+          fade.addColorStop(0, '#dcdedd');
+          fade.addColorStop(1, '#f1f2f1');
+          ctx.fillStyle = fade;
+        }
         ctx.fill();
+        if (point.calls) {
+          ctx.beginPath();
+          ctx.arc(x(i), barTop, Math.min(3.5, columnWidth / 3), 0, Math.PI * 2);
+          ctx.fillStyle = i === index ? '#f2924a' : '#0b3b3c';
+          ctx.fill();
+        }
       }
 
+      // chats as a dotted line in the accent
+      ctx.save();
+      ctx.setLineDash([2, 4]);
+      ctx.lineCap = 'round';
       ctx.beginPath();
       points.forEach((point, i) => i === 0 ? ctx.moveTo(x(i), y(point.chats)) : ctx.lineTo(x(i), y(point.chats)));
       ctx.strokeStyle = '#f2924a';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
+      ctx.restore();
 
+      // the value bubble above the chosen day
+      const selectedX = x(index);
+      const label = String(selected.calls);
+      ctx.font = '500 12px Outfit, system-ui, sans-serif';
+      const bubbleW = Math.max(30, ctx.measureText(label).width + 18);
+      const bubbleY = y(Math.max(selected.calls, max * .04)) - 32;
+      const bubbleX = Math.min(Math.max(selectedX - bubbleW / 2, 0), width - bubbleW);
       ctx.beginPath();
-      ctx.arc(selectedX, y(selected.chats), 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#f2924a';
+      ctx.roundRect(bubbleX, bubbleY, bubbleW, 22, 11);
+      ctx.fillStyle = '#0b3b3c';
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bubbleX + bubbleW / 2, bubbleY + 11.5);
     };
     const observer = new ResizeObserver(draw);
     observer.observe(node);
@@ -77,7 +106,7 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
         <div>
           <h2>Interaction volume</h2>
           <div className="mt-2 flex gap-4 text-xs text-ink-muted">
-            <span><i style={{ background: '#0b3b3c' }} />Calls</span>
+            <span><i style={{ background: '#d9dbda' }} />Calls</span>
             <span><i className="vh-line-key" />Chats</span>
           </div>
         </div>
@@ -89,9 +118,8 @@ export default function TrafficChart({ days }: { days: TrafficDay[] }) {
         <span>{selected.label}</span><span><b>{selected.calls}</b> calls</span><span><b>{selected.chats}</b> chats</span>
       </div>}
       <div className="flex gap-3">
-        <div aria-hidden className="flex h-[208px] flex-col justify-between pb-[6px] pt-[5px] text-[10px] tabular-nums text-ink-muted">{[max, max * .75, max / 2, max / 4, 0].map((n) => <span key={n}>{n}</span>)}</div>
         <div className="min-w-0 flex-1">
-          <canvas ref={canvas} aria-hidden className="block h-[208px] w-full touch-pan-y"
+          <canvas ref={canvas} aria-hidden className="block h-[228px] w-full touch-pan-y"
             onPointerMove={(event) => {
               if (event.pointerType === 'touch') return;
               const box = event.currentTarget.getBoundingClientRect();
