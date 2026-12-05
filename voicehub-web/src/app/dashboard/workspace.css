@@ -1059,7 +1059,12 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 .vh-history .vh-desk-row, .vh-history .vh-desk-row > .min-w-0 { min-width: 0; max-width: 100%; }
 .vh-history .vh-history-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vh-history .vh-desk-row:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 16px 30px -22px rgba(11, 59, 60, .55); }
-.vh-history .vh-desk-row[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 2px var(--ws-dark), 0 16px 30px -22px rgba(11, 59, 60, .55); }
+.vh-history .vh-desk-row[aria-pressed="true"] { background: #fff; box-shadow: 0 0 0 1px rgba(11, 59, 60, .07), 0 18px 34px -22px rgba(11, 59, 60, .5); }
+.vh-history .vh-desk-row::before {
+  content: ''; position: absolute; left: 5px; top: 50%; width: 3px; height: 0; border-radius: 3px;
+  background: var(--ws-accent); transform: translateY(-50%); transition: height .3s cubic-bezier(.2, .8, .2, 1);
+}
+.vh-history .vh-desk-row[aria-pressed="true"]::before { height: 28px; }
 .vh-history .vh-desk-row .vh-initials { width: 44px; height: 44px; flex: none; font-size: .74rem; background: var(--ws-canvas); }
 .vh-history .vh-desk-row[aria-pressed="true"] .vh-initials { background: var(--ws-canvas); }
 .vh-history .vh-desk-row .vh-initials-badge { box-shadow: 0 0 0 2px #fff; }
