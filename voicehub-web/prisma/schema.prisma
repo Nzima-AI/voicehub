@@ -48,6 +48,7 @@ enum Channel {
   VOICE
   WHATSAPP
   WEBCHAT
+  EMAIL
 }
 
 /// Who is answering a text conversation. HUMAN pauses the AI until a staff
@@ -120,6 +121,9 @@ model Account {
   handoverSlaMinutes Int            @default(15)
   retentionDays      Int? // delete calls and conversations older than this; null keeps them
   connections        Connection[]
+  inboundEmailKey    String?        @unique // the inbox address is inbox-<key>@INBOUND_EMAIL_DOMAIN
+  emailAgentId       String? // the agent that owns email threads
+  emailAutoReply     Boolean        @default(false) // the AI answers emails; off = straight to the team
   // Workspace-wide closed days ("YYYY-MM-DD"), on top of each agent's opening hours.
   holidays           String[]       @default([])
   notifications      Notification[]
@@ -312,6 +316,8 @@ model Conversation {
   // arrived on — needed to send staff replies back on the same number.
   whatsappPhoneNumberId String?
   summary               String?            @db.Text // written when the thread is closed
+  emailSubject          String?
+  emailMessageIds       String[]           @default([]) // Message-IDs in the thread, for replies that thread in mail apps
   isSample              Boolean            @default(false) // created by "Load sample workspace"; removed by "Clear sample data"
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt

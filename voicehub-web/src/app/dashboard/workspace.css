@@ -1031,3 +1031,9 @@ a.vh-metric:hover, .vh-bcard:hover, .vh-library article:hover { transform: trans
 .vh-connect { border-top: 1px solid var(--ws-line); padding-top: 14px; }
 .vh-connect summary { cursor: pointer; font-weight: 550; font-size: .92rem; }
 .btn-ghost:disabled, .btn-primary:disabled { opacity: .45; pointer-events: none; }
+.vh-timeline { position: relative; display: grid; gap: 12px; }
+.vh-timeline::before { content: ""; position: absolute; left: 17px; top: 18px; bottom: 18px; width: 1px; background: var(--ws-line); }
+.vh-timeline > li { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px 14px 0; }
+.vh-timeline > li > div { padding: 14px 18px; border-radius: 18px; background: var(--ws-card); }
+.vh-timeline > li > a { margin-top: 12px; }
+.vh-timeline-dot { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-top: 12px; border-radius: 50%; color: var(--ws-dark); background: #e4efec; box-shadow: 0 0 0 4px var(--ws-canvas); }

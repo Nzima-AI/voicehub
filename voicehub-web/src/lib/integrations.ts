@@ -4,7 +4,7 @@
  * Features check here first and degrade with a clear message instead of
  * failing deep inside a provider SDK.
  */
-export type IntegrationKey = 'llm' | 'embeddings' | 'twilio' | 'runtime' | 'whatsapp' | 'payfast' | 'apollo' | 'email' | 'google';
+export type IntegrationKey = 'llm' | 'embeddings' | 'twilio' | 'runtime' | 'whatsapp' | 'payfast' | 'apollo' | 'email' | 'google' | 'inbox';
 
 interface IntegrationDef {
   key: IntegrationKey;
@@ -23,6 +23,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
   { key: 'payfast', label: 'PayFast', powers: 'Plan payments in Rand', env: [['PAYFAST_MERCHANT_ID'], ['PAYFAST_MERCHANT_KEY']] },
   { key: 'apollo', label: 'Apollo', powers: 'Storing each workspace’s Apollo key for lead search', env: [['APOLLO_KEY_ENCRYPTION_SECRET']] },
   { key: 'email', label: 'Email (Resend)', powers: 'Password reset emails; without it, admins share reset links', env: [['RESEND_API_KEY'], ['EMAIL_FROM']] },
+  { key: 'inbox', label: 'Email inbox (Resend receiving)', powers: 'Customer emails arriving as conversations', env: [['RESEND_API_KEY'], ['EMAIL_FROM'], ['RESEND_INBOUND_SECRET'], ['INBOUND_EMAIL_DOMAIN']] },
   { key: 'google', label: 'Google Calendar', powers: 'Letting workspaces connect a calendar so agents can book appointments', env: [['GOOGLE_CLIENT_ID'], ['GOOGLE_CLIENT_SECRET']] },
 ];
 

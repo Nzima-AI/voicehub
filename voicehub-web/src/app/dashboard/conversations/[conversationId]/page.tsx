@@ -8,10 +8,11 @@ import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { sendWhatsappMessage, sendWhatsappTemplate, listWhatsappTemplates, fillTemplate } from '@/lib/whatsapp';
 import TemplateSender from './TemplateSender';
+import { sendThreadReply } from '@/lib/emailInbox';
 import { ChatTurn, trimTurns } from '@/lib/textChatEngine';
 import { handOffConversation } from '@/lib/handoff';
 import { logActivity } from '@/lib/activity';
-import { ConversationStatusBadge, contactLabel } from '@/components/ConversationStatusBadge';
+import { ConversationStatusBadge, contactLabel, channelLabel } from '@/components/ConversationStatusBadge';
 import ReplyBox from '@/components/ReplyBox';
 import { isConfigured } from '@/lib/integrations';
 
@@ -107,6 +108,12 @@ export default async function ConversationPage({
       }
     }
 
+    if (current.channel === 'EMAIL') {
+      const account = await db.account.findUnique({ where: { id: w.accountId }, select: { inboundEmailKey: true } });
+      if (!account?.inboundEmailKey || !isConfigured('email')) redirect(`${path}?error=email_off`);
+      if (!(await sendThreadReply(current, account.inboundEmailKey, text))) redirect(`${path}?error=email_failed`);
+    }
+
     // Replying takes the thread off the AI if it wasn't already.
     if (current.status !== 'HUMAN') {
       await handOffConversation({ conversationId: current.id, accountId: w.accountId, reason: 'Staff joined the conversation' });
@@ -146,6 +153,10 @@ export default async function ConversationPage({
       ? "WhatsApp didn't accept the message. Meta only allows free-form replies within 24 hours of the customer's last message."
       : searchParams.error === 'not_connected'
         ? 'WhatsApp isn’t connected yet, so this reply wasn’t sent. Add the WhatsApp Cloud API keys under Settings → Setup.'
+      : searchParams.error === 'email_off'
+        ? 'Email sending isn’t set up, so this reply wasn’t sent. See Settings → Email inbox.'
+      : searchParams.error === 'email_failed'
+        ? 'The email couldn’t be sent. Try again in a minute.'
       : searchParams.error === 'template_failed'
         ? 'WhatsApp didn’t accept the template. Check it is still approved in Meta, then try again.'
       : searchParams.error === 'no_number'
@@ -160,7 +171,7 @@ export default async function ConversationPage({
         <div>
           <h1 className="page-title">{contact}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            <span>{conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat'}</span>·
+            <span>{channelLabel(conversation.channel)}</span>·
             <Link href={`/dashboard/agents/${conversation.agent.id}`} className="link">{conversation.agent.name}</Link>·
             <ConversationStatusBadge status={conversation.status} />
             {conversation.assignedTo && <>·<span>Assigned to {conversation.assignedTo.id === ws.userId ? 'you' : conversation.assignedTo.name ?? conversation.assignedTo.email}</span></>}
@@ -251,6 +262,9 @@ export default async function ConversationPage({
               <h2 className="panel-title">Summary</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{conversation.summary}</p>
             </div>
+          )}
+          {conversation.channel !== 'WEBCHAT' && (
+            <Link href={`/dashboard/customers/${encodeURIComponent(conversation.channel === 'WHATSAPP' ? `+${conversation.externalContactId}` : conversation.externalContactId)}`} className="btn-ghost mb-5 w-full justify-center">Customer history</Link>
           )}
           <h2 className="panel-title">Tickets</h2>
           <ul className="mt-3 space-y-2">

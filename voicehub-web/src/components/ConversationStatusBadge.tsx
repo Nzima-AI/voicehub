@@ -1,8 +1,10 @@
-import { WhatsappLogo, Globe } from '@phosphor-icons/react/dist/ssr';
+import { WhatsappLogo, Globe, EnvelopeSimple } from '@phosphor-icons/react/dist/ssr';
 
 export function contactLabel(channel: string, externalContactId: string) {
-  return channel === 'WHATSAPP' ? `+${externalContactId}` : `Visitor ${externalContactId.slice(-6)}`;
+  return channel === 'WHATSAPP' ? `+${externalContactId}` : channel === 'EMAIL' ? externalContactId : `Visitor ${externalContactId.slice(-6)}`;
 }
+
+export const channelLabel = (channel: string) => (channel === 'WHATSAPP' ? 'WhatsApp' : channel === 'EMAIL' ? 'Email' : channel === 'VOICE' ? 'Voice' : 'Web chat');
 
 export function ConversationStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
@@ -17,6 +19,8 @@ export function ConversationStatusBadge({ status }: { status: string }) {
 export function ChannelDot({ channel }: { channel: string }) {
   return channel === 'WHATSAPP' ? (
     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e7f8ee] text-[#128c4a]"><WhatsappLogo size={15} weight="fill" /></span>
+  ) : channel === 'EMAIL' ? (
+    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#fdeee2] text-[#a4511f]"><EnvelopeSimple size={15} /></span>
   ) : (
     <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-900"><Globe size={15} /></span>
   );

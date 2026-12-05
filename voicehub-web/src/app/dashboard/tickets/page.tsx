@@ -1,4 +1,5 @@
 import StageBoard from '@/components/insights/StageBoard';
+import { channelLabel } from '@/components/ConversationStatusBadge';
 import BoardCard from '@/components/insights/BoardCard';
 import { Globe, PhoneCall, Ticket, WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import { getWorkspace } from '@/lib/workspace';
@@ -55,7 +56,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: { vi
         title, cards: tickets.filter((ticket) => ticket.status === status).map((ticket) => ({
           id: ticket.id, content: <BoardCard
             person={ticket.name ?? ticket.phone ?? 'Customer'}
-            detail={[ticket.name ? ticket.phone : null, ticket.conversation ? (ticket.conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat') : ticket.callSid ? 'Voice call' : null].filter(Boolean).join(' · ')}
+            detail={[ticket.name ? ticket.phone : null, ticket.conversation ? channelLabel(ticket.conversation.channel) : ticket.callSid ? 'Voice call' : null].filter(Boolean).join(' · ')}
             icon={ticket.conversation?.channel === 'WHATSAPP' ? WhatsappLogo : ticket.conversation ? Globe : ticket.callSid ? PhoneCall : Ticket}
             title={ticket.subject}
             meta={`${ticket.createdAt.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })} · ${PRIORITY_LABEL[ticket.priority] ?? ticket.priority}`}

@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUpRight, ChatsCircle, Copy, Globe, MagnifyingGlass, Pause, PhoneCall, Play, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
+import { ArrowDown, ArrowLeft, ArrowUpRight, ChatsCircle, Copy, EnvelopeSimple, Globe, MagnifyingGlass, Pause, PhoneCall, Play, WarningCircle, WhatsappLogo } from '@phosphor-icons/react';
 
 export interface Interaction {
   id: string | number;
   customer: string;
   date: string;
-  channel: 'WhatsApp' | 'Web chat' | 'Voice';
+  channel: 'WhatsApp' | 'Web chat' | 'Voice' | 'Email';
   status: string;
   agent: string;
   turns: { speaker: 'Customer' | 'Agent' | 'Team'; text: string }[];
@@ -22,7 +22,7 @@ export interface Interaction {
   slaMinutes?: number;
 }
 
-const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall };
+const icons = { WhatsApp: WhatsappLogo, 'Web chat': Globe, Voice: PhoneCall, Email: EnvelopeSimple };
 const REPLAY_STEP_MS = 1600;
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();

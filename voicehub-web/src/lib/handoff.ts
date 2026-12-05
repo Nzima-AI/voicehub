@@ -1,7 +1,7 @@
 import { db } from './db';
 import { logActivity } from './activity';
 import { notifyTeam } from './notify';
-import { contactLabel } from '@/components/ConversationStatusBadge';
+import { contactLabel, channelLabel } from '@/components/ConversationStatusBadge';
 import { emitEvent } from './webhooks';
 
 export const HANDOFF_REPLY =
@@ -46,11 +46,11 @@ export async function handOffConversation({
 
   await logActivity(accountId, null, 'conversation_handed_over', { reason, contact: conversation.externalContactId });
 
-  const channelLabel = conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat';
+  const channelName = channelLabel(conversation.channel);
   const who = name ?? contactLabel(conversation.channel, conversation.externalContactId);
   await notifyTeam({
     accountId, kind: 'handover',
-    title: `${who} needs a person on ${channelLabel}`,
+    title: `${who} needs a person on ${channelName}`,
     body: reason,
     href: `/dashboard/conversations/${conversationId}`,
   });
@@ -61,7 +61,7 @@ export async function handOffConversation({
       conversationId,
       name: name ?? null,
       phone: phone ?? (conversation.channel === 'WHATSAPP' ? `+${conversation.externalContactId}` : null),
-      subject: `${channelLabel} handover: ${reason}`.slice(0, 200),
+      subject: `${channelName} handover: ${reason}`.slice(0, 200),
       description: reason,
       priority,
     },

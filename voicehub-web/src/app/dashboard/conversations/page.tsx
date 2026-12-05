@@ -4,8 +4,8 @@ import { UserFocus, UserCircleCheck, Robot, CheckCircle, ChatsCircle } from '@ph
 import { db } from '@/lib/db';
 import { getWorkspace } from '@/lib/workspace';
 import { ChatTurn } from '@/lib/textChatEngine';
-import { contactLabel, timeAgo } from '@/components/ConversationStatusBadge';
-import InteractionDesk from '@/components/insights/InteractionDesk';
+import { contactLabel, timeAgo, channelLabel } from '@/components/ConversationStatusBadge';
+import InteractionDesk, { type Interaction } from '@/components/insights/InteractionDesk';
 
 const VIEW_ICONS = { human: UserFocus, mine: UserCircleCheck, ai: Robot, closed: CheckCircle, all: ChatsCircle };
 
@@ -42,7 +42,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
       <div data-rise className="mb-6">
         <h1 className="page-title">Conversations</h1>
         <p className="page-lead">
-          Review WhatsApp and web chat transcripts, and open a conversation to handle a handover.
+          Review WhatsApp, web chat and email conversations, and open one to handle a handover.
         </p>
       </div>
 
@@ -59,7 +59,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
           id: conversation.id,
           customer: contactLabel(conversation.channel, conversation.externalContactId),
           date: timeAgo(conversation.updatedAt),
-          channel: conversation.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web chat',
+          channel: channelLabel(conversation.channel) as Interaction['channel'],
           status: { AI: 'With agent', HUMAN: 'Needs a person', CLOSED: 'Closed' }[conversation.status],
           agent: conversation.agent.name,
           reason: conversation.handoffReason,

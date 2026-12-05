@@ -224,6 +224,21 @@ X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret
     </>,
   },
   {
+    slug: 'email-inbox', group: 'Channels', title: 'Email inbox and customer history',
+    summary: 'Answer customer emails beside WhatsApp and web chat, and see everything with one customer in one place.',
+    body: <>
+      <h2>Set up the inbox</h2>
+      <ol>
+        <li>Under <i>Email inbox</i>, choose the agent that owns email and create your inbox address.</li>
+        <li>In your email provider, forward your support address to it.</li>
+        <li>Send a test email. It appears under <i>Conversations</i>.</li>
+      </ol>
+      <p>With <i>Let the agent answer emails</i> on, the agent replies using its knowledge base and hands over like it does on chat. Off, every email goes straight to <i>Needs a person</i>. Your team’s replies go out as normal emails in the customer’s thread. Out-of-office replies and bulk mail are ignored.</p>
+      <h2>Customer history</h2>
+      <p><i>Customers</i> finds anyone by phone number or email and lists their calls, WhatsApp and email conversations, tickets and leads, newest first, with call and chat summaries. Open it from any conversation or call with <i>Customer history</i>.</p>
+    </>,
+  },
+  {
     slug: 'integrations', group: 'Channels', title: 'Shop orders, bookings, languages and templates',
     summary: 'Order lookups from Shopify or WooCommerce, Google Calendar bookings, South African languages and WhatsApp templates.',
     body: <>

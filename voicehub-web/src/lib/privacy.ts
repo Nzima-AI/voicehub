@@ -19,8 +19,13 @@ export async function deleteTwilioRecording(recordingSid: string) {
   return Boolean(res && (res.ok || res.status === 404));
 }
 
-/** Everything a workspace holds about one phone number or chat contact. */
+/** Everything a workspace holds about one phone number, WhatsApp number or email address. */
 export async function findCustomerRecords(accountId: string, contact: string) {
+  const email = contact.trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const conversations = await db.conversation.findMany({ where: { accountId, channel: 'EMAIL', externalContactId: email } });
+    return { contact: email, conversations, calls: [] as Awaited<ReturnType<typeof db.call.findMany<{ include: { transcript: true } }>>>, leads: [] as Awaited<ReturnType<typeof db.lead.findMany>>, tickets: [] as Awaited<ReturnType<typeof db.supportTicket.findMany>> };
+  }
   const key = normaliseContact(contact);
   if (key.length < 6) return null;
   const tail = key.slice(-9);

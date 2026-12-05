@@ -71,6 +71,9 @@ export default async function CallPage({ params }: { params: { callId: string } 
         </section>
 
         <aside className="space-y-6">
+          {call.fromNumber && (
+            <Link href={`/dashboard/customers/${encodeURIComponent(call.fromNumber)}`} className="btn-ghost w-full justify-center">Customer history</Link>
+          )}
           <section data-rise className="panel p-5">
             <h2 className="panel-title">Call</h2>
             <dl className="mt-3 space-y-2.5 text-sm">

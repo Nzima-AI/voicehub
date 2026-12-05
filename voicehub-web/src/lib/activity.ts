@@ -32,6 +32,8 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   holiday_added: 'Added a closed day',
   two_step_on: 'Turned on two-step sign-in',
   connection_added: 'Connected a shop or calendar',
+  email_inbox_saved: 'Changed the email inbox',
+  email_inbox_off: 'Turned off the email inbox',
   connection_removed: 'Disconnected a shop or calendar',
   whatsapp_template_sent: 'Sent a WhatsApp template',
   two_step_off: 'Turned off two-step sign-in',

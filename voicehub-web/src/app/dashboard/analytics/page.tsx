@@ -25,11 +25,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: { 
 
   const whatsapp = chats.filter((c) => c.channel === 'WHATSAPP');
   const webchat = chats.filter((c) => c.channel === 'WEBCHAT');
+  const emails = chats.filter((c) => c.channel === 'EMAIL');
   const channels = [
     { label: 'Calls', total: calls.length, handed: calls.filter((c) => c.escalated).length },
     { label: 'WhatsApp', total: whatsapp.length, handed: whatsapp.filter((c) => c.handedOffAt).length },
     { label: 'Web chat', total: webchat.length, handed: webchat.filter((c) => c.handedOffAt).length },
-  ];
+    { label: 'Email', total: emails.length, handed: emails.filter((c) => c.handedOffAt).length },
+  ].filter((c) => c.label !== 'Email' || c.total > 0);
   const all = channels.reduce((n, c) => n + c.total, 0);
   const handedAll = channels.reduce((n, c) => n + c.handed, 0);
 

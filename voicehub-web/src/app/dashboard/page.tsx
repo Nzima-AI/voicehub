@@ -52,7 +52,8 @@ export default async function DashboardOverviewPage() {
     { label: 'Voice', total: calls30.length },
     { label: 'WhatsApp', total: chats30.filter((chat) => chat.channel === 'WHATSAPP').length },
     { label: 'Web chat', total: chats30.filter((chat) => chat.channel === 'WEBCHAT').length },
-  ];
+    { label: 'Email', total: chats30.filter((chat) => chat.channel === 'EMAIL').length },
+  ].filter((c) => c.label !== 'Email' || c.total > 0);
 
   const dateLine = now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: SA });
   const empty = agents.length === 0;
