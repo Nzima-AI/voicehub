@@ -23,6 +23,12 @@ const REPLAY_STEP_MS = 1600;
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 // A steady tone per customer, so the same person looks the same in every list.
 const tone = (name: string) => [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
+// A fine waveform per turn: more bars for longer turns, heights steady per text.
+// The whole track holds about 220 bars, so long transcripts still fit.
+const turnBars = (text: string, turns: number) => {
+  const count = Math.max(6, Math.min(Math.floor(220 / Math.max(1, turns)), Math.round(text.length / 1.4)));
+  return Array.from({ length: count }, (_, i) => 22 + ((text.charCodeAt(i % text.length) * 7 + i * 13) % 74));
+};
 const needsAttention = (record: Interaction) => Boolean(record.reason) || record.status === 'Transferred' || record.status === 'Needs a person';
 
 export default function InteractionDesk({ records, kind, initialSelection }: { records: Interaction[]; initialSelection?: Interaction['id']; kind: 'Conversations' | 'Calls' }) {
@@ -52,7 +58,6 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
   const threadBody = useRef<HTMLDivElement>(null);
   const turnList = useRef<HTMLOListElement>(null);
   const activeTurn = inspected && inspected.id === active?.id ? inspected.index : undefined;
-  const largestTurn = Math.max(1, ...((active?.turns ?? []).map((turn) => turn.text.length)));
 
   function inspectTurn(id: Interaction['id'], index: number) {
     setInspected({ id, index });
@@ -100,48 +105,53 @@ export default function InteractionDesk({ records, kind, initialSelection }: { r
             <button type="button" ref={backButton} className="vh-history-back md:hidden" onClick={() => { focusOnChange.current = true; setDetail(false); }}>
               <ArrowLeft size={15} />Back to history
             </button>
-            <div className="vh-review-id">
-              <span className="vh-initials vh-initials--lg" data-tone={tone(active.customer)}>
-                {initials(active.customer)}
-                <span className="vh-initials-badge"><Channel size={11} weight="fill" /></span>
-              </span>
-              <div className="min-w-0">
-                <h2>{active.customer}</h2>
-                <p>{active.channel} <span aria-hidden="true">·</span> {active.date}</p>
+            <div className="vh-review-top">
+              <div className="vh-review-id">
+                <span className="vh-initials vh-initials--lg vh-initials--dark">
+                  {initials(active.customer)}
+                  <span className="vh-initials-badge"><Channel size={11} weight="fill" /></span>
+                </span>
+                <div className="min-w-0">
+                  <h2>{active.customer}</h2>
+                  <p>{active.channel} <span aria-hidden="true">·</span> {active.date}</p>
+                </div>
               </div>
-              <span className="vh-pill" data-attention={needsAttention(active)}><span aria-hidden="true" />{active.status}</span>
+              <div className="vh-review-actions">
+                <span className="vh-pill" data-attention={needsAttention(active)}><span aria-hidden="true" />{active.status}</span>
+                {active.turns.length > 0 && <button type="button" className="vh-glass-btn" onClick={() => copyTranscript(active)}><Copy size={15} />Copy transcript</button>}
+                {active.href && <Link href={active.href} className="vh-glass-btn vh-glass-btn--accent">{kind === 'Calls' ? 'Call details' : 'Open conversation'}<ArrowUpRight size={14} /></Link>}
+              </div>
             </div>
-            <div className="vh-review-actions">
-              {active.turns.length > 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => copyTranscript(active)}><Copy size={15} />Copy transcript</button>}
-              {active.href && <Link href={active.href} className="btn-primary btn-sm">{kind === 'Calls' ? 'Call details' : 'Open conversation'}<ArrowUpRight size={14} /></Link>}
-            </div>
+
+            <dl className="vh-review-facts">
+              {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+            </dl>
+
+            {active.turns.length > 1 && <div className="vh-timeline">
+              <div className="vh-timeline-top">
+                <span className="vh-timeline-label">Timeline</span>
+                <div className="vh-timeline-legend">{Array.from(new Set(active.turns.map((turn) => turn.speaker))).map((speaker) => (
+                  <span key={speaker} data-speaker={speaker.toLowerCase()}><i aria-hidden="true" />{speaker === 'Agent' ? active.agent : speaker === 'Team' ? 'Your team' : speaker}</span>
+                ))}</div>
+                <button type="button" className="vh-replay" aria-pressed={replaying}
+                  onClick={() => { if (replaying) setReplaying(false); else { setInspected(undefined); setReplaying(true); } }}>
+                  {replaying ? <Pause size={12} weight="fill" /> : <Play size={12} weight="fill" />}{replaying ? 'Pause' : 'Replay'}
+                </button>
+              </div>
+              <div className="vh-wavetrack" role="group" aria-label="Jump to transcript turn" data-focus={activeTurn !== undefined}>
+                {active.turns.map((turn, index) => {
+                  const bars = turnBars(turn.text, active.turns.length);
+                  return <button type="button" key={index} data-speaker={turn.speaker.toLowerCase()}
+                    data-past={activeTurn !== undefined && index < activeTurn}
+                    aria-label={`Turn ${index + 1}, ${turn.speaker.toLowerCase()}`}
+                    aria-pressed={activeTurn === index} onClick={() => { setReplaying(false); inspectTurn(active.id, index); }}
+                    style={{ flexGrow: bars.length }}>
+                    {bars.map((height, i) => <i key={i} style={{ height: `${height}%`, '--i': i } as React.CSSProperties} />)}
+                  </button>;
+                })}
+              </div>
+            </div>}
           </header>
-
-          <dl className="vh-review-facts">
-            {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-          </dl>
-
-          {active.turns.length > 1 && <div className="vh-timeline">
-            <div className="vh-timeline-top">
-              <span className="vh-timeline-label">Timeline</span>
-              <div className="vh-timeline-legend">{Array.from(new Set(active.turns.map((turn) => turn.speaker))).map((speaker) => (
-                <span key={speaker} data-speaker={speaker.toLowerCase()}><i aria-hidden="true" />{speaker === 'Agent' ? active.agent : speaker}</span>
-              ))}</div>
-              <button type="button" className="vh-replay" aria-pressed={replaying}
-                onClick={() => { if (replaying) setReplaying(false); else { setInspected(undefined); setReplaying(true); } }}>
-                {replaying ? <Pause size={12} weight="fill" /> : <Play size={12} weight="fill" />}{replaying ? 'Pause' : 'Replay'}
-              </button>
-            </div>
-            <div className="vh-timeline-track" role="group" aria-label="Jump to transcript turn">
-              {active.turns.map((turn, index) => (
-                <button type="button" key={index} data-speaker={turn.speaker.toLowerCase()}
-                  data-past={activeTurn !== undefined && index < activeTurn}
-                  aria-label={`Turn ${index + 1}, ${turn.speaker.toLowerCase()}`}
-                  aria-pressed={activeTurn === index} onClick={() => { setReplaying(false); inspectTurn(active.id, index); }}
-                  style={{ flexGrow: 1 + 2 * turn.text.length / largestTurn }}><span /></button>
-              ))}
-            </div>
-          </div>}
 
           <div className="vh-review-body" ref={threadBody}>
             {active.reason && <div className="vh-handoff">
