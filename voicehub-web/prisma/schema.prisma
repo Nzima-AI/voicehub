@@ -124,6 +124,10 @@ model Account {
   inboundEmailKey    String?        @unique // the inbox address is inbox-<key>@INBOUND_EMAIL_DOMAIN
   emailAgentId       String? // the agent that owns email threads
   emailAutoReply     Boolean        @default(false) // the AI answers emails; off = straight to the team
+  isAgency           Boolean        @default(false) // runs client workspaces from /dashboard/agency
+  parentAccountId    String? // the agency that manages this workspace
+  parentAccount      Account?       @relation("AgencyClients", fields: [parentAccountId], references: [id], onDelete: SetNull)
+  clientAccounts     Account[]      @relation("AgencyClients")
   // Workspace-wide closed days ("YYYY-MM-DD"), on top of each agent's opening hours.
   holidays           String[]       @default([])
   notifications      Notification[]

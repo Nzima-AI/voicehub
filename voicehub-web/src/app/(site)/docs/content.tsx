@@ -270,6 +270,20 @@ X-VoiceHub-Signature: <hex HMAC-SHA256 of the raw body with the webhook's secret
     </>,
   },
   {
+    slug: 'agencies', group: 'Account', title: 'Agencies and resellers',
+    summary: 'Run VoiceHub for several businesses from one login.',
+    body: <>
+      <p>An owner turns on agency mode under <i>Agency</i>. Your workspace stays as it is and gains a client list.</p>
+      <ul>
+        <li><b>Add a client</b> with its business name. It gets its own workspace on a free trial, with its own agents, numbers, conversations and bill. Your agency’s owners and admins join it automatically.</li>
+        <li><b>See every client at a glance:</b> plan, agents, numbers, conversations, calls and minutes over the last 30 days, and how many customers are waiting for a person.</li>
+        <li><b>Open</b> switches you into the client’s workspace; the workspace picker in the sidebar switches back.</li>
+        <li>Invite the client’s own staff from their workspace under <i>Account and team</i>.</li>
+      </ul>
+      <p>Custom pricing or white-label billing for resellers is set up with our team: email <a href="mailto:hello@nzimasolutions.co.za">hello@nzimasolutions.co.za</a>.</p>
+    </>,
+  },
+  {
     slug: 'billing', group: 'Account', title: 'Plans and billing',
     summary: 'Monthly plans in Rand, paid through PayFast.',
     body: <>

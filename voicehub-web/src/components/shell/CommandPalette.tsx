@@ -23,6 +23,7 @@ const PAGES: CommandResult[] = [
   { group: 'Go to', label: 'Privacy and data', href: '/dashboard/settings/privacy' },
   { group: 'Go to', label: 'Integrations: shop and calendar', href: '/dashboard/settings/integrations' },
   { group: 'Go to', label: 'Email inbox', href: '/dashboard/settings/email' },
+  { group: 'Go to', label: 'Agency: client workspaces', href: '/dashboard/agency' },
   { group: 'Go to', label: 'Customers: history by number or email', href: '/dashboard/customers' },
   { group: 'Go to', label: 'Two-step sign-in', href: '/dashboard/account/security' },
   { group: 'Go to', label: 'Campaigns', href: '/dashboard/campaigns' },

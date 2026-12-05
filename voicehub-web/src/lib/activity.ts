@@ -33,6 +33,8 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   two_step_on: 'Turned on two-step sign-in',
   connection_added: 'Connected a shop or calendar',
   email_inbox_saved: 'Changed the email inbox',
+  agency_on: 'Turned on agency mode',
+  agency_client_created: 'Created a client workspace',
   email_inbox_off: 'Turned off the email inbox',
   connection_removed: 'Disconnected a shop or calendar',
   whatsapp_template_sent: 'Sent a WhatsApp template',
