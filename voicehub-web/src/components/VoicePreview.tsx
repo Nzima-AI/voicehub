@@ -95,7 +95,10 @@ export default function VoicePreview({ agentId, crmOptions }: {
         if (!ready || socket.readyState !== WebSocket.OPEN) return;
         if (event.type === 'mic' && socket.bufferedAmount < 32_000) socket.send(event.frame);
         if (event.type === 'mark') socket.send(JSON.stringify({ event: 'mark', mark: { name: event.name } }));
-        if (event.type === 'caption') setTurns((old) => [...old, { speaker: 'Agent', text: event.text }]);
+        if (event.type === 'caption') {
+          setTurns((old) => [...old, { speaker: 'Agent', text: event.text }]);
+          setMessage((old) => old === 'Audio failed for this reply. Try speaking again.' ? '' : old);
+        }
         if (event.type === 'audio-start' && callerFinal !== null) {
           setLatency(Math.round(performance.now() - callerFinal));
           callerFinal = null;

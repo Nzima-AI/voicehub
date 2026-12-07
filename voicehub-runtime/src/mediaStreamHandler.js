@@ -199,7 +199,12 @@ class CallSession {
 
   providerError(err, provider) {
     logger.error({ err }, `${provider} error`);
-    this.sendPreviewEvent('preview_error', { message: `${provider} failed. Try starting a new preview.` });
+    this.sendPreviewEvent('preview_error', {
+      message: provider === 'Voice synthesis'
+        ? 'Audio failed for this reply. Try speaking again.'
+        : `${provider} failed. Try starting a new preview.`,
+      provider,
+    });
   }
 
   /**
