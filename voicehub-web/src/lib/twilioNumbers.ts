@@ -36,12 +36,25 @@ export async function searchAvailableNumbers(areaCode?: string): Promise<Availab
  * status callback so the dial-tick cron's no-answer/busy handling works on
  * inbound numbers too, not just outbound campaign calls.
  */
-export async function purchaseNumber(phoneNumber: string): Promise<string> {
+export async function purchaseNumber(phoneNumber: string, accountId: string): Promise<string> {
   const runtimeBase = process.env.RUNTIME_PUBLIC_URL;
   if (!runtimeBase) throw new Error('RUNTIME_PUBLIC_URL is not configured — cannot configure the new number.');
 
+  const registration = process.env.TWILIO_NUMBER_REGISTRATION
+    ? JSON.parse(process.env.TWILIO_NUMBER_REGISTRATION) as {
+      accountId: string;
+      prefix: string;
+      addressSid: string;
+      bundleSid?: string;
+    }
+    : null;
+  const matchesRegistration = registration?.accountId === accountId
+    && registration.prefix && phoneNumber.startsWith(registration.prefix);
+
   const purchased = await client().incomingPhoneNumbers.create({
     phoneNumber,
+    addressSid: matchesRegistration ? registration.addressSid : undefined,
+    bundleSid: matchesRegistration ? registration.bundleSid : undefined,
     voiceUrl: `${runtimeBase}/voice/incoming`,
     voiceMethod: 'POST',
     statusCallback: `${runtimeBase}/voice/status`,

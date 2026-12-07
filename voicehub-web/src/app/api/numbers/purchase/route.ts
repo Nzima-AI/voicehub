@@ -18,15 +18,23 @@ export async function POST(req: NextRequest) {
   }
 
   const { phoneNumber, label, agentId } = await req.json();
-  if (!phoneNumber) return NextResponse.json({ error: 'phoneNumber is required' }, { status: 400 });
+  if (typeof phoneNumber !== 'string' || !/^\+[1-9]\d{6,14}$/.test(phoneNumber)) {
+    return NextResponse.json({ error: 'Enter a phone number in international format.' }, { status: 400 });
+  }
 
   const limit = await overLimit(accountId, 'numbers');
   if (limit) return NextResponse.json({ error: limit }, { status: 402 });
 
   let confirmedNumber: string;
   try {
-    confirmedNumber = await purchaseNumber(phoneNumber);
+    confirmedNumber = await purchaseNumber(phoneNumber, accountId);
   } catch (err) {
+    if (err && typeof err === 'object' && 'code' in err && (err.code === 21631 || err.code === 21649)) {
+      return NextResponse.json(
+        { error: 'Twilio requires a qualifying address or approved regulatory bundle for this number. Contact your VoiceUp administrator to complete the setup.' },
+        { status: 422 },
+      );
+    }
     return safeErrorResponse(err, 'Purchase failed — the number was not bought. Try again or pick a different one.');
   }
 

@@ -21,6 +21,7 @@ Set these in the Vercel project (web) and the Render service (runtime). `/dashbo
 | `GROQ_API_KEY` and/or `OPENAI_API_KEY` | AI replies on WhatsApp and web chat. Without either, conversations go to Needs a person |
 | `OPENAI_API_KEY` | Knowledge-base embeddings (otherwise keyword search) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Buying numbers and outbound campaign calls |
+| `TWILIO_NUMBER_REGISTRATION` | Optional JSON with `accountId`, `prefix`, `addressSid` and optional `bundleSid`. Use the qualifying Twilio records for that VoiceUp account and number prefix. |
 | `RUNTIME_PUBLIC_URL`, `RUNTIME_API_SECRET` | Talking to the voice runtime. `RUNTIME_API_SECRET` must equal the runtime's `CONTROL_PLANE_API_SECRET` |
 | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_API_VERSION` | WhatsApp Cloud API |
 | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` | Payments. `PAYFAST_MODE=sandbox` uses PayFast's sandbox; `live` requires the passphrase (PayFast rejects live subscriptions without one) |
