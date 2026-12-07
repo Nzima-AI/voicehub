@@ -32,7 +32,7 @@ export async function executeAgentTool({
     return { success: false, error: 'No agentId provided — cannot resolve which tools are configured.' };
   }
 
-  const agent = await db.agent.findUnique({ where: { id: agentId } });
+  const agent = await db.agent.findFirst({ where: { id: agentId, accountId } });
   if (!agent) {
     return { success: false, error: `Unknown agent "${agentId}".` };
   }

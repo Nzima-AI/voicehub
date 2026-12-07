@@ -127,4 +127,8 @@ async function postCallEventOnce(event) {
   return controlPlaneRequest('/calls/events', { method: 'POST', body: event });
 }
 
-module.exports = { getAgentConfigForNumber, postCallEvent, postCallEventOnce };
+function previewTool(body) {
+  return controlPlaneRequest('/preview/tools', { method: 'POST', body });
+}
+
+module.exports = { getAgentConfigForNumber, postCallEvent, postCallEventOnce, previewTool };

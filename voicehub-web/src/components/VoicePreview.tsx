@@ -10,11 +10,15 @@ function decodeSample(byte: number) {
   return ((value & 128) ? 132 - magnitude : magnitude - 132) / 32768;
 }
 
-export default function VoicePreview({ agentId }: { agentId: string }) {
+export default function VoicePreview({ agentId, crmOptions }: {
+  agentId: string;
+  crmOptions: { id: string; label: string }[];
+}) {
   const [status, setStatus] = useState<'idle' | 'connecting' | 'live'>('idle');
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [latency, setLatency] = useState<number | null>(null);
+  const [crm, setCrm] = useState('');
   const stopRef = useRef<(() => void) | null>(null);
   const interruptRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
@@ -69,7 +73,9 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
       const microphone = context.createMediaStreamSource(stream);
       const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
       microphone.connect(audioNode).connect(context.destination);
-      const response = await fetch(`/api/agents/${agentId}/voice-preview`, { method: 'POST' });
+      const response = await fetch(`/api/agents/${agentId}/voice-preview`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ crm }),
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not start the voice preview.');
       if (stopped) return;
@@ -144,6 +150,18 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
       <p className="text-sm text-ink-muted">Speak naturally to take a turn, even while the agent is talking. You can also select Interrupt and speak.</p>
+      <label className="block text-sm">
+        CRM for this preview
+        <select className="block mt-1 border px-3 py-2" value={crm} disabled={status !== 'idle'}
+          onChange={(event) => setCrm(event.target.value)}>
+          <option value="">No CRM</option>
+          <option value="demo">Demo CRM</option>
+          {crmOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
+      </label>
+      {crm === 'demo' && (
+        <p className="text-sm text-ink-muted">Try asking for case DEMO-1042 for sam@example.com.</p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {status === 'idle'
           ? <button className="btn-primary" onClick={start}>Start microphone test</button>

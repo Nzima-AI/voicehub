@@ -335,6 +335,15 @@ class CallSession {
   }
 
   async executeTool(name, args) {
+    if (this.preview) {
+      return controlPlaneClient.previewTool({
+        accountId: this.agentConfig.account_id,
+        agentId: this.agentConfig.agent_id,
+        crm: this.agentConfig.preview_crm,
+        tool: name,
+        args,
+      });
+    }
     logger.info({ callSid: this.callSid, tool: name, args }, 'Executing tool call');
     // Tools are business logic that lives on the control plane (CRM writes,
     // booking lookups, tenant webhooks, etc.) — the Runtime just relays them.

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { indexKnowledgeBase } from '@/lib/knowledgeBase';
+import KnowledgeSourceImport from '@/components/KnowledgeSourceImport';
 
 export default async function NewKnowledgeBasePage() {
   const session = await getServerSession(authOptions);
@@ -48,11 +49,12 @@ export default async function NewKnowledgeBasePage() {
         <label className="block">
           <span className="block text-sm font-medium text-ink-soft mb-1">Content</span>
           <textarea
-            name="rawContext" required rows={16}
+            id="knowledge-content" name="rawContext" required rows={16}
             className="w-full border px-3 py-2 font-mono text-sm"
             placeholder={'Paste your FAQ, policies, pricing, or any reference material here.\n\nSeparate distinct topics with a blank line — that\'s how this gets split into searchable chunks.'}
           />
         </label>
+        <KnowledgeSourceImport />
         <button type="submit" className="btn-primary">
           Save and index
         </button>

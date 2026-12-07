@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { hasRole } from '@/lib/rbac';
 import { indexKnowledgeBase } from '@/lib/knowledgeBase';
+import KnowledgeSourceImport from '@/components/KnowledgeSourceImport';
 
 export default async function EditKnowledgeBasePage({ params }: { params: { kbId: string } }) {
   const session = await getServerSession(authOptions);
@@ -63,11 +64,12 @@ export default async function EditKnowledgeBasePage({ params }: { params: { kbId
             <label className="block">
               <span className="block text-sm font-medium text-ink-soft mb-1">Content</span>
               <textarea
-                name="rawContext" required rows={16} defaultValue={kb.rawContext}
+                id="knowledge-content" name="rawContext" required rows={16} defaultValue={kb.rawContext}
                 className="w-full border px-3 py-2 font-mono text-sm"
               />
             </label>
             <p className="text-xs text-ink-muted">Saving re-indexes automatically — this can take a few seconds for longer content.</p>
+            <KnowledgeSourceImport />
             <button type="submit" className="btn-primary">
               Save and re-index
             </button>

@@ -1,7 +1,8 @@
 import { db } from './db';
+import type { CrmProvider } from './crmOptions';
 import { encryptSecret, decryptSecret } from './secretCrypto';
 
-export type ConnectionKind = 'shopify' | 'woocommerce' | 'google_calendar';
+export type ConnectionKind = 'shopify' | 'woocommerce' | 'google_calendar' | `crm_${CrmProvider}`;
 
 export async function getConnection<C = Record<string, any>, S = Record<string, any>>(accountId: string, kind: ConnectionKind) {
   const row = await db.connection.findUnique({ where: { accountId_kind: { accountId, kind } } });

@@ -5,6 +5,8 @@ import { isConfigured } from '@/lib/integrations';
 import { DEFAULT_CALENDAR_CONFIG, type CalendarConfig } from '@/lib/googleCalendar';
 import { disconnect, saveCalendarSettings } from './actions';
 import { ShopifyForm, WooForm } from './ConnectForms';
+import CrmConnections from './CrmConnections';
+import { CRM_PROVIDERS } from '@/lib/crmOptions';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +42,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       </div>
       {notice && <p role="status" className="vh-plan-notice mb-5">{notice}</p>}
       {!isAdmin && <p role="status" className="vh-plan-notice mb-5">Only an owner or admin can connect or disconnect.</p>}
+
+      {isAdmin && <CrmConnections initialConnected={CRM_PROVIDERS.filter((provider) => byKind[`crm_${provider}`])} />}
 
       <section data-rise className="panel mb-6 p-5" aria-labelledby="shop-title">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">

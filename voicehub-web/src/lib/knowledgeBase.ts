@@ -155,8 +155,9 @@ export async function retrieveRelevantChunks(knowledgeBaseId: string, query: str
 
   const rows = await db.$queryRaw<{ content: string }[]>`
     SELECT content
-    FROM "KnowledgeChunk"
-    WHERE "knowledgeBaseId" = ${knowledgeBaseId}
+    FROM "KnowledgeChunk" AS chunk
+    JOIN "KnowledgeBase" AS kb ON kb.id = chunk."knowledgeBaseId"
+    WHERE chunk."knowledgeBaseId" = ${knowledgeBaseId} AND kb."indexedAt" IS NOT NULL
     ORDER BY embedding <=> ${queryVector}::vector
     LIMIT ${topK}
   `;
