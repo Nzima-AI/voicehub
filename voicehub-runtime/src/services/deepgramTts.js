@@ -6,6 +6,7 @@ const metrics = require('../lib/metrics');
 const { toTwilioFrames } = require('./audioUtils');
 
 const SPEAK_TIMEOUT_MS = 10_000;
+const CLEAR_TIMEOUT_MS = 1500;
 const MAX_TEXT = 2000; // Deepgram's limit per Speak message
 
 /**
@@ -25,7 +26,9 @@ function openTtsSession({ voiceId, onAudioFrames, onError, onSpeakStart, onSpeak
   const url = `wss://api.deepgram.com/v1/speak?model=${encodeURIComponent(model)}&encoding=mulaw&sample_rate=8000`;
   const ws = new WebSocket(url, { headers: { Authorization: `Token ${config.deepgram.apiKey}` } });
   let current = null; // { id, resolve, reject, timeoutHandle }
-  let clearing = false; // audio for a cancelled phrase may still arrive until "Cleared"
+  let clearing;
+  let confirmClear;
+  let clearTimer;
   let chain = Promise.resolve();
 
   const opened = new Promise((resolve, reject) => {
@@ -43,15 +46,26 @@ function openTtsSession({ voiceId, onAudioFrames, onError, onSpeakStart, onSpeak
     if (err) reject(err); else resolve();
   };
 
+  const endClear = (error) => {
+    clearTimeout(clearTimer);
+    const confirm = confirmClear;
+    confirmClear = clearing = undefined;
+    confirm?.(error);
+  };
+
   ws.on('message', (data, isBinary) => {
     if (isBinary) {
-      if (current && !clearing) onAudioFrames?.(toTwilioFrames(Buffer.from(data)), current.id);
+      if (data.length && current && !clearing) {
+        current.hasAudio = true;
+        onAudioFrames?.(toTwilioFrames(Buffer.from(data)), current.id);
+      }
       return;
     }
     let msg;
     try { msg = JSON.parse(data.toString()); } catch { return; }
-    if (msg.type === 'Flushed') finish();
-    else if (msg.type === 'Cleared') clearing = false;
+    if (msg.type === 'Flushed' && current && !clearing) {
+      finish(current.hasAudio ? undefined : new Error('Deepgram finished without returning audio'));
+    } else if (msg.type === 'Cleared') endClear();
     else if (msg.type === 'Warning') logger.warn({ msg }, 'Deepgram TTS warning');
     else if (msg.type === 'Error' || msg.err_code) {
       onError?.(msg);
@@ -65,16 +79,25 @@ function openTtsSession({ voiceId, onAudioFrames, onError, onSpeakStart, onSpeak
     onError?.(err);
   });
 
-  ws.on('close', () => finish(new Error('Deepgram TTS socket closed before this phrase finished')));
+  ws.on('close', () => {
+    const error = new Error('Deepgram TTS socket closed before this phrase finished');
+    endClear(error);
+    finish(error);
+  });
 
   /** Speaks one phrase; resolves when Deepgram has sent all of its audio. Phrases queue in order. */
   function speak(text) {
     const run = async () => {
       await opened;
+      if (clearing) {
+        const error = await clearing;
+        if (error) throw error;
+      }
+      if (ws.readyState !== WebSocket.OPEN) throw new Error('Deepgram TTS socket is closed');
       await new Promise((resolve, reject) => {
         const id = uuid();
         current = {
-          id, resolve, reject,
+          id, resolve, reject, hasAudio: false,
           timeoutHandle: setTimeout(() => {
             metrics.incCounter('voicehub_deepgram_tts_timeout_total');
             finish(new Error(`Deepgram did not finish this phrase within ${SPEAK_TIMEOUT_MS}ms`));
@@ -93,9 +116,15 @@ function openTtsSession({ voiceId, onAudioFrames, onError, onSpeakStart, onSpeak
   /** Barge-in: drop the phrase being generated. Its speak() resolves, since being interrupted isn't an error. */
   function cancel(id) {
     if (!current || (id && current.id !== id)) return;
-    clearing = true;
+    if (ws.readyState === WebSocket.OPEN) {
+      clearing = new Promise((resolve) => { confirmClear = resolve; });
+      clearTimer = setTimeout(() => {
+        endClear(new Error('Deepgram did not acknowledge the interruption'));
+        ws.terminate();
+      }, CLEAR_TIMEOUT_MS);
+      ws.send(JSON.stringify({ type: 'Clear' }));
+    }
     finish();
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'Clear' }));
   }
 
   function close() {

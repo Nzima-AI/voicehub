@@ -20,7 +20,6 @@ export default function VoicePreview({ agentId, crmOptions }: {
   const [latency, setLatency] = useState<number | null>(null);
   const [crm, setCrm] = useState('');
   const stopRef = useRef<(() => void) | null>(null);
-  const interruptRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
 
   async function start() {
@@ -42,7 +41,9 @@ export default function VoicePreview({ agentId, crmOptions }: {
     let ready = false;
     let processor: AudioWorkletNode | undefined;
     let callerFinal: number | null = null;
+    let pendingCaption: string | undefined;
     const clearAudio = () => {
+      pendingCaption = undefined;
       processor?.port.postMessage({ type: 'clear' });
     };
     const stop = () => {
@@ -54,7 +55,6 @@ export default function VoicePreview({ agentId, crmOptions }: {
       if (audio && audio.state !== 'closed') void audio.close();
       ws?.close();
       stopRef.current = null;
-      interruptRef.current = null;
       setStatus('idle');
     };
     stopRef.current = stop;
@@ -69,7 +69,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      await context.audioWorklet.addModule('/voice-preview-audio-v2.js');
+      await context.audioWorklet.addModule('/voice-preview-audio-v2.js?v=3');
       const microphone = context.createMediaStreamSource(stream);
       const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
       microphone.connect(audioNode).connect(context.destination);
@@ -80,11 +80,6 @@ export default function VoicePreview({ agentId, crmOptions }: {
       if (!response.ok) throw new Error(data.error || 'Could not start the voice preview.');
       if (stopped) return;
       const socket = ws = new WebSocket(data.url);
-      interruptRef.current = () => {
-        if (socket.readyState !== WebSocket.OPEN) return;
-        socket.send(JSON.stringify({ event: 'interrupt' }));
-        clearAudio();
-      };
       connectionTimer = window.setTimeout(() => {
         setMessage('The voice runtime did not connect. Try again.');
         stop();
@@ -94,6 +89,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
         if (!ready || socket.readyState !== WebSocket.OPEN) return;
         if (event.type === 'mic' && socket.bufferedAmount < 32_000) socket.send(event.frame);
         if (event.type === 'mark') socket.send(JSON.stringify({ event: 'mark', mark: { name: event.name } }));
+        if (event.type === 'caption') setTurns((old) => [...old, { speaker: 'Agent', text: event.text }]);
         if (event.type === 'audio-start' && callerFinal !== null) {
           setLatency(Math.round(performance.now() - callerFinal));
           callerFinal = null;
@@ -118,7 +114,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
             setTurns((old) => [...old, { speaker: 'You', text: event.text }]);
             break;
           case 'agent':
-            setTurns((old) => [...old, { speaker: 'Agent', text: event.text }]);
+            pendingCaption = event.text;
             break;
           case 'preview_error':
             setMessage(event.message);
@@ -130,7 +126,10 @@ export default function VoicePreview({ agentId, crmOptions }: {
             const bytes = atob(event.media.payload);
             const samples = new Float32Array(bytes.length);
             for (let index = 0; index < bytes.length; index++) samples[index] = decodeSample(bytes.charCodeAt(index));
-            if (samples.length) audioNode.port.postMessage({ type: 'audio', samples }, [samples.buffer]);
+            if (samples.length) {
+              audioNode.port.postMessage({ type: 'audio', samples, caption: pendingCaption }, [samples.buffer]);
+              pendingCaption = undefined;
+            }
             break;
           }
           case 'mark':
@@ -149,7 +148,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
 
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
-      <p className="text-sm text-ink-muted">Speak naturally to take a turn, even while the agent is talking. You can also select Interrupt and speak.</p>
+      <p className="text-sm text-ink-muted">Speak naturally. If you talk while the agent is speaking, it pauses automatically so you can take a turn.</p>
       <label className="block text-sm">
         CRM for this preview
         <select className="block mt-1 border px-3 py-2" value={crm} disabled={status !== 'idle'}
@@ -166,7 +165,6 @@ export default function VoicePreview({ agentId, crmOptions }: {
         {status === 'idle'
           ? <button className="btn-primary" onClick={start}>Start microphone test</button>
           : <button className="btn-ghost" onClick={() => stopRef.current?.()}>End test</button>}
-        {status === 'live' && <button className="btn-primary" onClick={() => interruptRef.current?.()}>Interrupt and speak</button>}
         <span className="text-sm text-ink-muted" role="status">
           {status === 'connecting' ? 'Connecting…' : status === 'live' ? 'Microphone live' : 'Microphone off'}
         </span>

@@ -19,6 +19,8 @@ const FILLER_PHRASES = [
   'Okay, give me just a second.',
 ];
 
+const normalizeSpeech = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 /**
  * One instance per live phone call. Owns the Twilio WS connection and every
  * downstream service socket (STT/LLM/TTS) for that call's lifetime.
@@ -38,6 +40,7 @@ class CallSession {
     this.llm = null;
     this.currentSpeechContextId = null; // lets barge-in cancel the exact in-flight TTS phrase
     this.pendingPlaybackMarks = new Set();
+    this.previewSpoken = [];
     this.nextPlaybackMark = 0;
     this.transcript = [];
     this.escalated = false;
@@ -125,10 +128,25 @@ class CallSession {
     const ttsModule = config.ttsProvider === 'cartesia' && config.cartesia.apiKey ? cartesiaTts : deepgramTts;
     this.tts = ttsModule.openTtsSession({
       voiceId: this.agentConfig.tts?.voice_id,
-      onAudioFrames: (frames) => this.sendAudioFrames(frames),
-      onSpeakStart: (contextId) => { this.currentSpeechContextId = contextId; },
+      onAudioFrames: (frames, contextId) => {
+        const caption = this.previewCaption;
+        if (frames.length && caption && caption.contextId === contextId) {
+          this.sendPreviewEvent('agent', { text: caption.text });
+          this.previewCaption = null;
+        }
+        this.sendAudioFrames(frames);
+      },
+      onSpeakStart: (contextId, text) => {
+        this.currentSpeechContextId = contextId;
+        if (this.preview && text) {
+          this.previewCaption = { contextId, text };
+          this.previewSpoken.push(normalizeSpeech(text));
+          if (this.previewSpoken.length > 3) this.previewSpoken.shift();
+        }
+      },
       onSpeakEnd: (contextId) => {
         if (this.currentSpeechContextId === contextId) this.currentSpeechContextId = null;
+        if (this.previewCaption?.contextId === contextId) this.previewCaption = null;
       },
       onError: (err) => this.providerError(err, 'Voice synthesis'),
     });
@@ -138,9 +156,16 @@ class CallSession {
       ...(this.widebandMic && { encoding: 'linear16', sampleRate: 16000 }),
       onUtteranceStart: () => {
         this.lastCallerAt = Date.now();
-        if (!this.preview || this.handsFree) this.handleBargeIn();
+        if (!this.preview) this.handleBargeIn();
       },
+      onInterim: this.handsFree ? (text) => {
+        const words = normalizeSpeech(text);
+        if ((words.includes(' ') || /^(stop|wait|pause)$/.test(words)) && !this.isPreviewEcho(words)) {
+          this.handleBargeIn();
+        }
+      } : undefined,
       onFinal: (text) => {
+        if (this.handsFree && this.isPreviewEcho(normalizeSpeech(text))) return;
         if (this.handsFree) this.handleBargeIn();
         this.lastCallerAt = Date.now();
         this.sendPreviewEvent('caller', { text });
@@ -153,9 +178,17 @@ class CallSession {
 
     if (!this.preview) this.startCallLimits();
     if (this.agentConfig.first_message) {
-      this.sendPreviewEvent('agent', { text: this.agentConfig.first_message });
       await this.speak(this.agentConfig.first_message);
     }
+  }
+
+  isPreviewEcho(words) {
+    if (!words) return true;
+    if (!this.pendingPlaybackMarks.size && Date.now() > (this.botAudioUntil || 0) + 500) return false;
+    return this.previewSpoken.some((phrase) =>
+      ` ${phrase} `.includes(` ${words} `) ||
+      (words.includes(' ') && phrase.replaceAll(' ', '').includes(words.replaceAll(' ', '')))
+    );
   }
 
   sendPreviewEvent(event, data = {}) {
@@ -242,14 +275,13 @@ class CallSession {
       onToolStart: async () => {
         // Mask tool-call latency with a short filler line, same as the
         // pitch deck's "filler audio while masking DB query latency" phase.
-        if (isCancelled()) return;
+        if (isCancelled() || this.preview) return;
         const filler = FILLER_PHRASES[Math.floor(Math.random() * FILLER_PHRASES.length)];
         await this.speak(filler);
       },
       onSentence: async (sentence) => {
         if (isCancelled()) return;
         this.transcript.push({ role: 'assistant', text: sentence, t: Date.now() });
-        this.sendPreviewEvent('agent', { text: sentence });
         await this.speak(sentence);
       },
       onDone: () => {
@@ -275,7 +307,7 @@ class CallSession {
     } catch (err) {
       // One failed phrase shouldn't kill the whole turn (or, for the
       // greeting, the whole call) — log it and carry on.
-      logger.error({ err, callSid: this.callSid }, 'TTS phrase failed');
+      this.providerError(err, 'Voice synthesis');
     } finally {
       this.costTracker.addTtsSeconds((Date.now() - ttsStart) / 1000);
     }

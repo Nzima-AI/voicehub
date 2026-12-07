@@ -28,7 +28,7 @@ class VoicePreviewAudio extends AudioWorkletProcessor {
     this.speechHold = 0;
     this.port.onmessage = ({ data }) => {
       if (data.type === 'audio') {
-        this.queue.push({ samples: data.samples });
+        this.queue.push({ samples: data.samples, caption: data.caption });
         this.queued += data.samples.length;
       } else if (data.type === 'mark') {
         this.queue.push({ name: data.name });
@@ -55,7 +55,8 @@ class VoicePreviewAudio extends AudioWorkletProcessor {
       this.playing = false;
       return 0;
     }
-    const samples = this.queue[0].samples;
+    const { samples, caption } = this.queue[0];
+    if (!this.offset && caption) this.port.postMessage({ type: 'caption', text: caption });
     const value = samples[this.offset++];
     if (this.offset === samples.length) {
       this.queue.shift();
