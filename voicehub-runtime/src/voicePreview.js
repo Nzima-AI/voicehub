@@ -5,6 +5,7 @@ const { CallSession } = require('./mediaStreamHandler');
 const logger = require('./lib/logger');
 
 const usedTickets = new Map();
+const silence = Buffer.alloc(1600, 0xff);
 
 function openTicket(ticket, origin) {
   if (!config.controlPlane.apiSecret || typeof ticket !== 'string') throw new Error('Missing ticket');
@@ -55,12 +56,21 @@ function createVoicePreviewServer() {
         return;
       }
       if (binary) {
-        if (data.length <= 1600) session.stt?.sendAudio(data);
+        // Keep the STT stream open without feeding the agent's speaker audio back to it.
+        if (data.length <= silence.length) {
+          const playing = session.currentSpeechContextId || session.pendingPlaybackMarks.size
+            || Date.now() < (session.previewMicResumeAt || 0);
+          session.stt?.sendAudio(playing ? silence.subarray(0, data.length) : data);
+        }
         return;
       }
       try {
         const msg = JSON.parse(data);
-        if (msg.event === 'mark') session.pendingPlaybackMarks.delete(msg.mark?.name);
+        if (msg.event === 'mark') void session.handleEvent(msg);
+        if (msg.event === 'interrupt') {
+          session.previewMicResumeAt = Date.now() + 150;
+          session.handleBargeIn();
+        }
       } catch { /* ignore malformed playback acknowledgements */ }
     });
   });

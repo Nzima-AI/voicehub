@@ -37,7 +37,6 @@ class CallSession {
     this.currentSpeechContextId = null; // lets barge-in cancel the exact in-flight TTS phrase
     this.pendingPlaybackMarks = new Set();
     this.nextPlaybackMark = 0;
-    this.previewSpeech = [];
     this.transcript = [];
     this.escalated = false;
     this.campaignLeadId = null; // set on outbound campaign calls only — see onStart
@@ -63,7 +62,9 @@ class CallSession {
         await this.onStop();
         break;
       case 'mark':
-        this.pendingPlaybackMarks.delete(msg.mark?.name);
+        if (this.pendingPlaybackMarks.delete(msg.mark?.name) && this.preview && !this.pendingPlaybackMarks.size) {
+          this.previewMicResumeAt = Date.now() + 150;
+        }
         break;
       default:
         break;
@@ -134,14 +135,7 @@ class CallSession {
         this.lastCallerAt = Date.now();
         if (!this.preview) this.handleBargeIn();
       },
-      onInterim: this.preview ? (text) => {
-        if (!this.isPreviewEcho(text)) this.handleBargeIn();
-      } : undefined,
       onFinal: (text) => {
-        if (this.preview) {
-          if (this.isPreviewEcho(text)) return;
-          this.handleBargeIn();
-        }
         this.lastCallerAt = Date.now();
         this.sendPreviewEvent('caller', { text });
         this.turnQueue = this.turnQueue
@@ -167,16 +161,6 @@ class CallSession {
   providerError(err, provider) {
     logger.error({ err }, `${provider} error`);
     this.sendPreviewEvent('preview_error', { message: `${provider} failed. Try starting a new preview.` });
-  }
-
-  isPreviewEcho(text) {
-    // Laptop speakers can feed the agent's own audio back into the mic.
-    // Keep checking briefly after playback while transcription catches up.
-    if (!this.pendingPlaybackMarks.size && Date.now() > (this.botAudioUntil || 0) + 700) return false;
-    const words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    if (!words) return true;
-    const spoken = this.previewSpeech.join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    return ` ${spoken} `.includes(` ${words} `);
   }
 
   /**
@@ -279,10 +263,6 @@ class CallSession {
 
   async speak(text) {
     if (!text?.trim() || !this.tts || this.ended) return;
-    if (this.preview) {
-      this.previewSpeech.push(text);
-      if (this.previewSpeech.length > 3) this.previewSpeech.shift();
-    }
     const ttsStart = Date.now();
     try {
       await this.tts.speak(text);

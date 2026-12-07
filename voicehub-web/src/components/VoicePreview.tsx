@@ -16,6 +16,7 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [latency, setLatency] = useState<number | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const interruptRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
 
   async function start() {
@@ -52,6 +53,7 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
       if (audio && audio.state !== 'closed') void audio.close();
       ws?.close();
       stopRef.current = null;
+      interruptRef.current = null;
       setStatus('idle');
     };
     stopRef.current = stop;
@@ -75,6 +77,11 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
       if (!response.ok) throw new Error(data.error || 'Could not start the voice preview.');
       if (stopped) return;
       const socket = ws = new WebSocket(data.url);
+      interruptRef.current = () => {
+        if (socket.readyState !== WebSocket.OPEN) return;
+        socket.send(JSON.stringify({ event: 'interrupt' }));
+        clearAudio();
+      };
       connectionTimer = window.setTimeout(() => {
         setMessage('The voice runtime did not connect. Try again.');
         stop();
@@ -152,11 +159,12 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
 
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
-      <p className="text-sm text-ink-muted">Talk with your agent for up to three minutes. Try interrupting it while it speaks. Tools and transfers are disabled, and the conversation stays out of call history.</p>
+      <p className="text-sm text-ink-muted">Talk after the agent finishes, or select Interrupt and speak to take over. The microphone pauses during playback to prevent speaker feedback.</p>
       <div className="flex flex-wrap items-center gap-3">
         {status === 'idle'
           ? <button className="btn-primary" onClick={start}>Start microphone test</button>
           : <button className="btn-ghost" onClick={() => stopRef.current?.()}>End test</button>}
+        {status === 'live' && <button className="btn-primary" onClick={() => interruptRef.current?.()}>Interrupt and speak</button>}
         <span className="text-sm text-ink-muted" role="status">
           {status === 'connecting' ? 'Connecting…' : status === 'live' ? 'Microphone live' : 'Microphone off'}
         </span>
