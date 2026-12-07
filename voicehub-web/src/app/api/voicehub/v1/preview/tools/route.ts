@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
   if (!args.email) return NextResponse.json({ success: false, error: 'A test contact email is required.' });
   if (crm === 'demo') {
-    const found = args.email.toLowerCase() === 'sam@example.com' && (!args.reference || /^demo[- ]?1042$/i.test(args.reference));
+    const found = args.email.toLowerCase() === 'sam@example.com' && (!args.reference || /^(?:demo[- ]?)?1042$/i.test(args.reference));
     return NextResponse.json({ success: true, found, ...(found && args.reference ? { reference: 'DEMO-1042', status: 'In progress' } : {}) });
   }
   if (!isCrmProvider(crm)) return NextResponse.json({ success: false, error: 'No CRM was selected for this preview.' });

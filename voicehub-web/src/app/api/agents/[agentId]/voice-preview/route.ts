@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: { agentId: st
           type: 'object',
           properties: {
             email: { type: 'string', description: 'Exact email address provided by the caller' },
-            reference: { type: 'string', description: 'Test case reference, when supplied and supported by the connector' },
+            reference: { type: 'string', description: 'Complete test case reference, including any spoken prefix, when supported by the connector' },
           },
           required: ['email'],
         },
