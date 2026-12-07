@@ -17,7 +17,7 @@ const deepgram = () => (client ??= createClient(config.deepgram.apiKey));
  * onUtteranceStart()   — Deepgram's endpointing signal that the caller began speaking;
  *                        this is the actual barge-in trigger, fired before final text exists
  */
-function openSttStream({ onFinal, onInterim, onUtteranceStart, onError, onMetadata }) {
+function openSttStream({ onFinal, onInterim, onUtteranceStart, onError, onMetadata, endpointing = 300 }) {
   const connection = deepgram().listen.live({
     model: config.deepgram.model,
     language: 'en',
@@ -25,7 +25,7 @@ function openSttStream({ onFinal, onInterim, onUtteranceStart, onError, onMetada
     sample_rate: 8000,
     channels: 1,
     interim_results: true,
-    endpointing: 300, // ms of silence before Deepgram calls an utterance "final"
+    endpointing, // ms of silence before Deepgram calls an utterance "final"
     utterance_end_ms: 1000,
     vad_events: true, // emits UtteranceStart/SpeechStarted for fast barge-in detection
     smart_format: true,

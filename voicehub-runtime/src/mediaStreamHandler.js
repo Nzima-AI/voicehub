@@ -24,9 +24,10 @@ const FILLER_PHRASES = [
  * downstream service socket (STT/LLM/TTS) for that call's lifetime.
  */
 class CallSession {
-  constructor(twilioWs, { preview = false } = {}) {
+  constructor(twilioWs, { preview = false, handsFree = false } = {}) {
     this.twilioWs = twilioWs;
     this.preview = preview;
+    this.handsFree = handsFree;
     this.streamSid = null;
     this.callSid = null;
     this.agentConfig = null;
@@ -116,6 +117,7 @@ class CallSession {
       toolExecutor: (name, args) => this.executeTool(name, args),
       knowledgeBaseContext: this.agentConfig.knowledge_base_context || '',
       llm: this.agentConfig.llm,
+      preview: this.preview,
     });
 
     // Deepgram's voices by default (same key as speech-to-text, no monthly plan); Cartesia when chosen and keyed
@@ -131,11 +133,13 @@ class CallSession {
     });
 
     this.stt = openSttStream({
+      endpointing: this.preview ? 180 : 300,
       onUtteranceStart: () => {
         this.lastCallerAt = Date.now();
-        if (!this.preview) this.handleBargeIn();
+        if (!this.preview || this.handsFree) this.handleBargeIn();
       },
       onFinal: (text) => {
+        if (this.handsFree) this.handleBargeIn();
         this.lastCallerAt = Date.now();
         this.sendPreviewEvent('caller', { text });
         this.turnQueue = this.turnQueue

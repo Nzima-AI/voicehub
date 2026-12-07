@@ -36,13 +36,10 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
     let connectionTimer: number | undefined;
     let stopped = false;
     let ready = false;
-    let nextAudio = 0;
+    let processor: AudioWorkletNode | undefined;
     let callerFinal: number | null = null;
-    const playing = new Set<AudioBufferSourceNode>();
     const clearAudio = () => {
-      for (const source of playing) source.stop();
-      playing.clear();
-      nextAudio = 0;
+      processor?.port.postMessage({ type: 'clear' });
     };
     const stop = () => {
       if (stopped) return;
@@ -68,10 +65,10 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      await context.audioWorklet.addModule('/voice-preview-mic.js');
+      await context.audioWorklet.addModule('/voice-preview-audio.js');
       const microphone = context.createMediaStreamSource(stream);
-      const encoder = new AudioWorkletNode(context, 'voice-preview-mic');
-      microphone.connect(encoder).connect(context.destination);
+      const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
+      microphone.connect(audioNode).connect(context.destination);
       const response = await fetch(`/api/agents/${agentId}/voice-preview`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not start the voice preview.');
@@ -86,9 +83,15 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
         setMessage('The voice runtime did not connect. Try again.');
         stop();
       }, 12_000);
-      socket.onopen = () => socket.send(JSON.stringify({ ticket: data.ticket }));
-      encoder.port.onmessage = ({ data: frame }) => {
-        if (ready && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 32_000) socket.send(frame);
+      socket.onopen = () => socket.send(JSON.stringify({ ticket: data.ticket, handsFree: true }));
+      audioNode.port.onmessage = ({ data: event }) => {
+        if (!ready || socket.readyState !== WebSocket.OPEN) return;
+        if (event.type === 'mic' && socket.bufferedAmount < 32_000) socket.send(event.frame);
+        if (event.type === 'mark') socket.send(JSON.stringify({ event: 'mark', mark: { name: event.name } }));
+        if (event.type === 'audio-start' && callerFinal !== null) {
+          setLatency(Math.round(performance.now() - callerFinal));
+          callerFinal = null;
+        }
       };
       socket.onclose = (event) => {
         if (stopped) return;
@@ -119,33 +122,14 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
             break;
           case 'media': {
             const bytes = atob(event.media.payload);
-            if (!bytes.length) break;
-            const buffer = context.createBuffer(1, bytes.length, 8000);
-            const samples = buffer.getChannelData(0);
+            const samples = new Float32Array(bytes.length);
             for (let index = 0; index < bytes.length; index++) samples[index] = decodeSample(bytes.charCodeAt(index));
-            const source = context.createBufferSource();
-            source.buffer = buffer;
-            source.connect(context.destination);
-            const startAt = Math.max(nextAudio, context.currentTime + 0.015);
-            nextAudio = startAt + buffer.duration;
-            if (callerFinal !== null) {
-              setLatency(Math.round(performance.now() - callerFinal + (startAt - context.currentTime) * 1000));
-              callerFinal = null;
-            }
-            source.onended = () => playing.delete(source);
-            playing.add(source);
-            source.start(startAt);
+            if (samples.length) audioNode.port.postMessage({ type: 'audio', samples }, [samples.buffer]);
             break;
           }
-          case 'mark': {
-            const source = Array.from(playing).at(-1);
-            const acknowledge = () => {
-              if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: 'mark', mark: event.mark }));
-            };
-            if (source) source.addEventListener('ended', acknowledge, { once: true });
-            else acknowledge();
+          case 'mark':
+            audioNode.port.postMessage({ type: 'mark', name: event.mark.name });
             break;
-          }
         }
       };
     } catch (error) {
@@ -159,7 +143,7 @@ export default function VoicePreview({ agentId }: { agentId: string }) {
 
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
-      <p className="text-sm text-ink-muted">Talk after the agent finishes, or select Interrupt and speak to take over. The microphone pauses during playback to prevent speaker feedback.</p>
+      <p className="text-sm text-ink-muted">Speak naturally to take a turn, even while the agent is talking. You can also select Interrupt and speak.</p>
       <div className="flex flex-wrap items-center gap-3">
         {status === 'idle'
           ? <button className="btn-primary" onClick={start}>Start microphone test</button>

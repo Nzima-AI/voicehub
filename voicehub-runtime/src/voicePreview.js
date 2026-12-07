@@ -30,6 +30,7 @@ function createVoicePreviewServer() {
   server.on('connection', (ws, req) => {
     let session;
     let sessionTimer;
+    let handsFree = false;
     const authTimer = setTimeout(() => ws.close(1008, 'Preview ticket required'), 5000);
     ws.on('error', (err) => logger.warn({ err }, 'Voice preview socket error'));
     ws.on('close', () => {
@@ -40,10 +41,12 @@ function createVoicePreviewServer() {
     ws.on('message', (data, binary) => {
       if (!session) {
         try {
-          const { ticket } = JSON.parse(data);
+          const request = JSON.parse(data);
+          const { ticket } = request;
           const { id, agent } = openTicket(ticket, req.headers.origin);
           clearTimeout(authTimer);
-          session = new CallSession(ws, { preview: true });
+          handsFree = request.handsFree === true;
+          session = new CallSession(ws, { preview: true, handsFree });
           sessionTimer = setTimeout(() => ws.close(1000, 'Preview time limit reached'), 180_000);
           ws.send(JSON.stringify({ event: 'ready' }));
           session.startPreview(id, agent).catch((err) => {
@@ -60,7 +63,7 @@ function createVoicePreviewServer() {
         if (data.length <= silence.length) {
           const playing = session.currentSpeechContextId || session.pendingPlaybackMarks.size
             || Date.now() < (session.previewMicResumeAt || 0);
-          session.stt?.sendAudio(playing ? silence.subarray(0, data.length) : data);
+          session.stt?.sendAudio(!handsFree && playing ? silence.subarray(0, data.length) : data);
         }
         return;
       }

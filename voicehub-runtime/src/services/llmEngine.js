@@ -29,6 +29,7 @@ function resolvePrimary(llm = {}) {
 }
 // Spoken answers: brief and plain. Long replies cost more and callers interrupt them anyway.
 const VOICE_STYLE = '\n\nThis is a phone call. Keep each reply to one or two short sentences, ask one question at a time, and never read out lists, links or formatting.';
+const PREVIEW_STYLE = '\n\nSpeak conversationally. Answer directly in one short sentence by default. Add more detail when the caller asks for it. Use plain spoken words.';
 
 // A model that keeps calling tools without ever answering would otherwise
 // loop forever while the caller sits in silence.
@@ -48,16 +49,17 @@ const MAX_TOOL_ROUNDS = 4;
  * its sentence.
  */
 class ConversationSession {
-  constructor({ systemPrompt, tools = [], toolExecutor, knowledgeBaseContext = '', llm }) {
+  constructor({ systemPrompt, tools = [], toolExecutor, knowledgeBaseContext = '', llm, preview = false }) {
     this.tools = tools;
     this.primary = resolvePrimary(llm);
     this.toolExecutor = toolExecutor;
+    this.preview = preview;
     this.messages = [
       {
         role: 'system',
         content: (knowledgeBaseContext
           ? `${systemPrompt}\n\nReference knowledge (use only if relevant, never invent facts not here):\n${knowledgeBaseContext}`
-          : systemPrompt) + VOICE_STYLE,
+          : systemPrompt) + (preview ? PREVIEW_STYLE : VOICE_STYLE),
       },
     ];
   }
@@ -196,7 +198,7 @@ class ConversationSession {
 
         if (delta.content) {
           sentenceBuffer += delta.content;
-          const { flushed, remainder } = flushCompleteSentences(sentenceBuffer);
+          const { flushed, remainder } = flushCompleteSentences(sentenceBuffer, this.preview && !fullText);
           for (const sentence of flushed) {
             if (isCancelled?.()) break;
             fullText += (fullText ? ' ' : '') + sentence;
@@ -275,9 +277,9 @@ const ABBREVIATION = /^(([a-z]\.){1,3}|(mr|mrs|ms|dr|st|no|nr|vs|etc|approx|incl
  * followed by a space (so "R1.50" and a half-streamed "a." never split), and
  * only from the start of the text, so nothing is ever sent twice.
  */
-function flushCompleteSentences(text) {
+function flushCompleteSentences(text, allowOpeningClause = false) {
   const flushed = [];
-  const boundary = /[.!?]+(?=\s)/g;
+  const boundary = allowOpeningClause ? /[.!?,;]+(?=\s)/g : /[.!?]+(?=\s)/g;
   let start = 0;
   let match;
   while ((match = boundary.exec(text))) {
@@ -285,6 +287,7 @@ function flushCompleteSentences(text) {
     const piece = text.slice(start, end).trim();
     const lastWord = piece.split(/\s+/).pop();
     if (!piece || ABBREVIATION.test(lastWord)) continue;
+    if (/[,;]$/.test(piece) && (flushed.length || piece.split(/\s+/).length < 7)) continue;
     flushed.push(piece);
     start = end;
   }
