@@ -26,6 +26,12 @@ Apply schema changes **before** deploying code that needs them. Prefer additive 
 
 `render.yaml` defines the service (Frankfurt, starter plan; the free tier sleeps and drops the first call). Create it from the Blueprint, fill the `sync: false` secrets, and check `GET https://…onrender.com/healthz`. Then set the web's `RUNTIME_PUBLIC_URL` to the Render URL.
 
+If upgrading a runtime that predates signed agent lookups, set matching
+`CONTROL_PLANE_API_SECRET` and `RUNTIME_API_SECRET` values. Deploy the signing
+runtime and confirm an uncached lookup succeeds through it before enforcing
+signatures on the web. Once web verification is active, runtime rollbacks
+must also sign agent lookups.
+
 ## Going live checklist
 
 1. Required web variables set (see `environment.md`); `NEXTAUTH_SECRET` is long and random.

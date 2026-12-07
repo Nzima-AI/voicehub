@@ -67,6 +67,7 @@ function openTtsSession({ voiceId = config.cartesia.defaultVoiceId, onAudioFrame
       pending.delete(msg.context_id);
     } else if (msg.type === 'error') {
       clearTimeout(ctx.timeoutHandle);
+      onSpeakEnd?.(msg.context_id);
       onError?.(msg);
       ctx.reject(new Error(msg.message || msg.title || msg.error || 'Cartesia TTS error'));
       pending.delete(msg.context_id);
@@ -92,6 +93,7 @@ function openTtsSession({ voiceId = config.cartesia.defaultVoiceId, onAudioFrame
     // via generateReply's existing "having trouble" fallback.
     for (const [contextId, ctx] of pending) {
       clearTimeout(ctx.timeoutHandle);
+      onSpeakEnd?.(contextId);
       ctx.reject(new Error('Cartesia socket closed before this phrase finished'));
     }
     pending.clear();
@@ -99,11 +101,13 @@ function openTtsSession({ voiceId = config.cartesia.defaultVoiceId, onAudioFrame
 
   async function speak(text) {
     await opened;
+    if (ws.readyState !== WebSocket.OPEN) throw new Error('Cartesia socket is closed');
     return new Promise((resolve, reject) => {
       const contextId = uuid();
 
       const timeoutHandle = setTimeout(() => {
         pending.delete(contextId);
+        onSpeakEnd?.(contextId);
         metrics.incCounter('voicehub_cartesia_speak_timeout_total');
         reject(new Error(`Cartesia did not finish this phrase within ${SPEAK_TIMEOUT_MS}ms`));
       }, SPEAK_TIMEOUT_MS);
@@ -135,6 +139,7 @@ function openTtsSession({ voiceId = config.cartesia.defaultVoiceId, onAudioFrame
     pending.delete(contextId);
     if (ctx) {
       clearTimeout(ctx.timeoutHandle);
+      onSpeakEnd?.(contextId);
       ctx.resolve();
     }
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ context_id: contextId, cancel: true }));

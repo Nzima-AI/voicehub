@@ -9,7 +9,7 @@ if (!SECRET && process.env.NODE_ENV === 'production') {
 
 /** Verifies the X-VoiceHub-Signature header the runtime sends on every call. */
 export function verifyRuntimeSignature(rawBody: string, signatureHeader: string | null): boolean {
-  if (!signatureHeader) return false;
+  if (!SECRET || !signatureHeader) return false;
   const expected = crypto.createHmac('sha256', SECRET).update(rawBody).digest('hex');
   // Constant-time compare to avoid timing side-channels.
   const a = Buffer.from(expected);

@@ -34,7 +34,8 @@ class CallSession {
     this.tts = null;
     this.llm = null;
     this.currentSpeechContextId = null; // lets barge-in cancel the exact in-flight TTS phrase
-    this.isBotSpeaking = false;
+    this.pendingPlaybackMarks = new Set();
+    this.nextPlaybackMark = 0;
     this.transcript = [];
     this.escalated = false;
     this.campaignLeadId = null; // set on outbound campaign calls only — see onStart
@@ -58,6 +59,9 @@ class CallSession {
         break;
       case 'stop':
         await this.onStop();
+        break;
+      case 'mark':
+        this.pendingPlaybackMarks.delete(msg.mark?.name);
         break;
       default:
         break;
@@ -90,6 +94,7 @@ class CallSession {
       return this.hangUp();
     }
 
+    if (this.ended) return;
     if (this.agentConfig.record_calls) this.startRecording();
 
     this.llm = new ConversationSession({
@@ -104,9 +109,11 @@ class CallSession {
     const ttsModule = config.ttsProvider === 'cartesia' && config.cartesia.apiKey ? cartesiaTts : deepgramTts;
     this.tts = ttsModule.openTtsSession({
       voiceId: this.agentConfig.tts?.voice_id,
-      onAudioFrames: (frames, contextId) => this.sendAudioFrames(frames, contextId),
-      onSpeakStart: (contextId) => { this.currentSpeechContextId = contextId; this.isBotSpeaking = true; },
-      onSpeakEnd: () => { this.isBotSpeaking = false; this.currentSpeechContextId = null; },
+      onAudioFrames: (frames) => this.sendAudioFrames(frames),
+      onSpeakStart: (contextId) => { this.currentSpeechContextId = contextId; },
+      onSpeakEnd: (contextId) => {
+        if (this.currentSpeechContextId === contextId) this.currentSpeechContextId = null;
+      },
       onError: (err) => logger.error({ err }, 'TTS error'),
     });
 
@@ -144,7 +151,7 @@ class CallSession {
       if (maxMinutes > 0 && now - startedAt > maxMinutes * 60_000) {
         return this.endCall('We’ve reached the time limit for this call. Thank you for calling, goodbye.', 'max_duration');
       }
-      if (this.isBotSpeaking || now < this.botAudioUntil) return;
+      if (this.currentSpeechContextId || now < this.botAudioUntil) return;
       const quietFor = now - Math.max(this.lastCallerAt, this.botAudioUntil || 0);
       if (quietFor > silenceHangupMs && prompted) {
         return this.endCall('It sounds like we’ve lost you. Please call again any time, goodbye.', 'silence');
@@ -170,16 +177,19 @@ class CallSession {
 
   /** Caller started talking while the bot was mid-sentence — stop immediately. */
   handleBargeIn() {
-    if (!this.isBotSpeaking) return;
+    if (this.ended || (!this.currentSpeechContextId && this.pendingPlaybackMarks.size === 0)) return;
     this.turnId++;
     logger.debug({ callSid: this.callSid }, 'Barge-in detected — clearing playback');
-    this.twilioWs.send(JSON.stringify({ event: 'clear', streamSid: this.streamSid }));
+    if (this.twilioWs.readyState === 1 /* OPEN */) {
+      this.twilioWs.send(JSON.stringify({ event: 'clear', streamSid: this.streamSid }));
+    }
+    this.pendingPlaybackMarks.clear();
     this.botAudioUntil = Date.now();
-    this.tts?.cancel(this.currentSpeechContextId);
-    this.isBotSpeaking = false;
+    if (this.currentSpeechContextId) this.tts?.cancel(this.currentSpeechContextId);
   }
 
   async handleUserUtterance(text) {
+    if (this.ended) return;
     this.transcript.push({ role: 'user', text, t: Date.now() });
     logger.info({ callSid: this.callSid, text }, 'User said');
 
@@ -235,7 +245,7 @@ class CallSession {
   }
 
   sendAudioFrames(frames) {
-    if (this.twilioWs.readyState !== 1 /* OPEN */) return;
+    if (this.ended || this.twilioWs.readyState !== 1 /* OPEN */ || !frames.length) return;
     // each frame is 20ms of audio: track when the caller will have heard it all
     this.botAudioUntil = Math.max(Date.now(), this.botAudioUntil || 0) + frames.length * 20;
     for (const payload of frames) {
@@ -245,6 +255,10 @@ class CallSession {
         media: { payload },
       }));
     }
+    // The TTS provider can finish while Twilio still has buffered audio.
+    const name = String(++this.nextPlaybackMark);
+    this.pendingPlaybackMarks.add(name);
+    this.twilioWs.send(JSON.stringify({ event: 'mark', streamSid: this.streamSid, mark: { name } }));
   }
 
   checkEscalationTrigger(text) {
@@ -332,6 +346,7 @@ class CallSession {
   async onStop() {
     if (this.ended) return;
     this.ended = true;
+    this.pendingPlaybackMarks.clear();
     clearInterval(this.limitTimer);
     logger.info({ callSid: this.callSid }, 'Call ended');
     this.stt?.close();
