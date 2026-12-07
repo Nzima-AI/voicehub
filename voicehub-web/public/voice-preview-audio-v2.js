@@ -26,6 +26,13 @@ class VoicePreviewAudio extends AudioWorkletProcessor {
     this.micCount = 0;
     this.previousCandidate = null;
     this.speechHold = 0;
+    this.roomTone = false;
+    this.roomGain = 0;
+    this.roomLow = 0;
+    this.roomFloor = 0;
+    this.roomSmoothing = 1 - Math.exp(-1 / (sampleRate * 0.08));
+    this.roomLowpass = 1 - Math.exp(-2 * Math.PI * 720 / sampleRate);
+    this.roomHighpass = 1 - Math.exp(-2 * Math.PI * 65 / sampleRate);
     this.port.onmessage = ({ data }) => {
       if (data.type === 'audio') {
         this.queue.push({ samples: data.samples, caption: data.caption });
@@ -37,6 +44,8 @@ class VoicePreviewAudio extends AudioWorkletProcessor {
         this.queued = this.offset = this.wait = 0;
         this.current = this.previous = 0;
         this.playing = false;
+      } else if (data.type === 'room-tone') {
+        this.roomTone = data.enabled === true;
       }
     };
   }
@@ -141,7 +150,17 @@ class VoicePreviewAudio extends AudioWorkletProcessor {
     const input = inputs[0]?.[0];
     const output = outputs[0][0];
     for (let i = 0; i < output.length; i++) {
-      output[i] = this.previous + (this.current - this.previous) * this.phase / sampleRate;
+      const speech = this.previous + (this.current - this.previous) * this.phase / sampleRate;
+      const roomTarget = this.roomTone ? (this.playing ? 0.014 : 0.034) : 0;
+      this.roomGain += (roomTarget - this.roomGain) * this.roomSmoothing;
+      let room = 0;
+      if (this.roomGain > 0.00001) {
+        // A softly filtered, non-looping room tone. This stays on the output leg.
+        this.roomLow += (Math.random() * 2 - 1 - this.roomLow) * this.roomLowpass;
+        this.roomFloor += (this.roomLow - this.roomFloor) * this.roomHighpass;
+        room = (this.roomLow - this.roomFloor) * this.roomGain;
+      }
+      output[i] = room ? Math.max(-1, Math.min(1, speech + room)) : speech;
       this.micSum += input?.[i] ?? 0;
       this.micCount++;
       this.phase += PLAYBACK_RATE;

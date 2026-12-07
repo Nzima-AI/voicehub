@@ -19,8 +19,13 @@ export default function VoicePreview({ agentId, crmOptions }: {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [latency, setLatency] = useState<number | null>(null);
   const [crm, setCrm] = useState('');
+  const [roomTone, setRoomTone] = useState(true);
   const stopRef = useRef<(() => void) | null>(null);
+  const audioNodeRef = useRef<AudioWorkletNode | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => {
+    audioNodeRef.current?.port.postMessage({ type: 'room-tone', enabled: roomTone });
+  }, [roomTone]);
 
   async function start() {
     if (stopRef.current) return;
@@ -54,6 +59,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
       stream?.getTracks().forEach((track) => track.stop());
       if (audio && audio.state !== 'closed') void audio.close();
       ws?.close();
+      audioNodeRef.current = null;
       stopRef.current = null;
       setStatus('idle');
     };
@@ -69,7 +75,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      await context.audioWorklet.addModule('/voice-preview-audio-v2.js?v=3');
+      await context.audioWorklet.addModule('/voice-preview-audio-v2.js?v=4');
       const microphone = context.createMediaStreamSource(stream);
       const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
       microphone.connect(audioNode).connect(context.destination);
@@ -106,6 +112,8 @@ export default function VoicePreview({ agentId, crmOptions }: {
         switch (event.event) {
           case 'ready':
             ready = true;
+            audioNodeRef.current = audioNode;
+            audioNode.port.postMessage({ type: 'room-tone', enabled: roomTone });
             window.clearTimeout(connectionTimer);
             setStatus('live');
             break;
@@ -149,6 +157,11 @@ export default function VoicePreview({ agentId, crmOptions }: {
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
       <p className="text-sm text-ink-muted">Speak naturally. If you talk while the agent is speaking, it pauses automatically so you can take a turn.</p>
+      <label className="inline-flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={roomTone} disabled={status === 'connecting'}
+          onChange={(event) => setRoomTone(event.target.checked)} />
+        Room ambience
+      </label>
       <label className="block text-sm">
         CRM for this preview
         <select className="block mt-1 border px-3 py-2" value={crm} disabled={status !== 'idle'}
