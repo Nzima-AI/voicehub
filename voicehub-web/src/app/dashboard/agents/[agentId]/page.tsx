@@ -38,6 +38,9 @@ export default async function EditAgentPage({ params, searchParams }: { params: 
       <div className="flex items-center justify-between mb-6">
         <h1 className="page-title">Edit agent</h1>
         <div className="flex flex-wrap gap-4 text-sm">
+          {agent.isActive && hasRole(role, 'AGENT_MANAGER') && (
+            <a href={`/dashboard/agents/${agent.id}/preview`} className="text-teal-700 font-medium">Test with microphone →</a>
+          )}
           <a href={`/dashboard/agents/${agent.id}/quality`} className="text-teal-700 font-medium">Quality and history →</a>
           <a href={`/dashboard/agents/${agent.id}/tools`} className="text-teal-700 font-medium">Manage tools →</a>
           <a href={`/dashboard/agents/${agent.id}/keywords`} className="text-teal-700 font-medium">Keyword replies →</a>

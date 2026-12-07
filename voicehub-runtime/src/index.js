@@ -8,6 +8,7 @@ const deadLetterQueue = require('./lib/deadLetterQueue');
 const { postCallEventOnce } = require('./services/controlPlaneClient');
 const twilioRoutes = require('./twilioRoutes');
 const { CallSession } = require('./mediaStreamHandler');
+const { createVoicePreviewServer } = require('./voicePreview');
 
 const app = express();
 app.use('/', twilioRoutes);
@@ -30,11 +31,23 @@ app.get('/metrics', (req, res) => {
 });
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/media-stream' });
+const wss = new WebSocketServer({ noServer: true });
+const previewWss = createVoicePreviewServer();
+server.on('upgrade', (req, socket, head) => {
+  const path = req.url?.split('?')[0];
+  const target = path === '/media-stream' ? wss : path === '/voice-preview' ? previewWss : null;
+  if (!target || shuttingDown) return socket.destroy();
+  target.handleUpgrade(req, socket, head, (ws) => target.emit('connection', ws, req));
+});
 
 let activeConnections = 0;
 const openSockets = new Set();
 let shuttingDown = false;
+
+previewWss.on('connection', (ws) => {
+  openSockets.add(ws);
+  ws.on('close', () => openSockets.delete(ws));
+});
 
 wss.on('connection', (ws) => {
   if (shuttingDown) {

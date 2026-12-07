@@ -24,8 +24,9 @@ const FILLER_PHRASES = [
  * downstream service socket (STT/LLM/TTS) for that call's lifetime.
  */
 class CallSession {
-  constructor(twilioWs) {
+  constructor(twilioWs, { preview = false } = {}) {
     this.twilioWs = twilioWs;
+    this.preview = preview;
     this.streamSid = null;
     this.callSid = null;
     this.agentConfig = null;
@@ -96,7 +97,17 @@ class CallSession {
 
     if (this.ended) return;
     if (this.agentConfig.record_calls) this.startRecording();
+    await this.startConversation();
+  }
 
+  async startPreview(id, agentConfig) {
+    this.streamSid = id;
+    this.agentConfig = agentConfig;
+    this.costTracker = new CallCostTracker(id);
+    await this.startConversation();
+  }
+
+  async startConversation() {
     this.llm = new ConversationSession({
       systemPrompt: this.agentConfig.system_prompt,
       tools: this.agentConfig.tools || [],
@@ -114,24 +125,37 @@ class CallSession {
       onSpeakEnd: (contextId) => {
         if (this.currentSpeechContextId === contextId) this.currentSpeechContextId = null;
       },
-      onError: (err) => logger.error({ err }, 'TTS error'),
+      onError: (err) => this.providerError(err, 'Voice synthesis'),
     });
 
     this.stt = openSttStream({
       onUtteranceStart: () => { this.lastCallerAt = Date.now(); this.handleBargeIn(); },
       onFinal: (text) => {
         this.lastCallerAt = Date.now();
+        this.sendPreviewEvent('caller', { text });
         this.turnQueue = this.turnQueue
           .then(() => this.handleUserUtterance(text))
           .catch((err) => logger.error({ err, callSid: this.callSid }, 'Turn failed'));
       },
-      onError: (err) => logger.error({ err }, 'STT error'),
+      onError: (err) => this.providerError(err, 'Speech recognition'),
     });
 
-    this.startCallLimits();
+    if (!this.preview) this.startCallLimits();
     if (this.agentConfig.first_message) {
+      this.sendPreviewEvent('agent', { text: this.agentConfig.first_message });
       await this.speak(this.agentConfig.first_message);
     }
+  }
+
+  sendPreviewEvent(event, data = {}) {
+    if (this.preview && !this.ended && this.twilioWs.readyState === 1) {
+      this.twilioWs.send(JSON.stringify({ event, ...data }));
+    }
+  }
+
+  providerError(err, provider) {
+    logger.error({ err }, `${provider} error`);
+    this.sendPreviewEvent('preview_error', { message: `${provider} failed. Try starting a new preview.` });
   }
 
   /**
@@ -191,7 +215,7 @@ class CallSession {
   async handleUserUtterance(text) {
     if (this.ended) return;
     this.transcript.push({ role: 'user', text, t: Date.now() });
-    logger.info({ callSid: this.callSid, text }, 'User said');
+    if (!this.preview) logger.info({ callSid: this.callSid, text }, 'User said');
 
     if (this.checkEscalationTrigger(text)) {
       return this.escalateToHuman(text);
@@ -214,11 +238,13 @@ class CallSession {
       onSentence: async (sentence) => {
         if (isCancelled()) return;
         this.transcript.push({ role: 'assistant', text: sentence, t: Date.now() });
+        this.sendPreviewEvent('agent', { text: sentence });
         await this.speak(sentence);
       },
       onDone: () => {
         this.costTracker.addLlmSeconds((Date.now() - llmStart) / 1000);
       },
+      onError: (err) => this.providerError(err, 'Agent response'),
     });
 
     // handoff_to_human ran during this turn — transfer only after the model
