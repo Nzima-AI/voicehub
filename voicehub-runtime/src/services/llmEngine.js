@@ -29,7 +29,7 @@ function resolvePrimary(llm = {}) {
 }
 // Spoken answers: brief and plain. Long replies cost more and callers interrupt them anyway.
 const VOICE_STYLE = '\n\nThis is a phone call. Keep each reply to one or two short sentences, ask one question at a time, and never read out lists, links or formatting.';
-const PREVIEW_STYLE = '\n\nSpeak conversationally. Answer directly in one short sentence by default. Add more detail when the caller asks for it. Use plain spoken words.';
+const PREVIEW_STYLE = '\n\nSpeak conversationally. Answer directly in one short sentence by default. Combine a greeting with the answer in one sentence when possible. Add more detail when asked. Use plain spoken words.';
 
 // A model that keeps calling tools without ever answering would otherwise
 // loop forever while the caller sits in silence.
@@ -287,7 +287,9 @@ function flushCompleteSentences(text, allowOpeningClause = false) {
     const piece = text.slice(start, end).trim();
     const lastWord = piece.split(/\s+/).pop();
     if (!piece || ABBREVIATION.test(lastWord)) continue;
-    if (/[,;]$/.test(piece) && (flushed.length || piece.split(/\s+/).length < 7)) continue;
+    const wordCount = piece.split(/\s+/).length;
+    if (allowOpeningClause && !flushed.length && wordCount < 3) continue;
+    if (/[,;]$/.test(piece) && (flushed.length || wordCount < 7)) continue;
     flushed.push(piece);
     start = end;
   }

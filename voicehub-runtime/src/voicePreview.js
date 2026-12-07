@@ -6,6 +6,7 @@ const logger = require('./lib/logger');
 
 const usedTickets = new Map();
 const silence = Buffer.alloc(1600, 0xff);
+const pcmSilence = Buffer.alloc(1600);
 
 function openTicket(ticket, origin) {
   if (!config.controlPlane.apiSecret || typeof ticket !== 'string') throw new Error('Missing ticket');
@@ -31,6 +32,7 @@ function createVoicePreviewServer() {
     let session;
     let sessionTimer;
     let handsFree = false;
+    let widebandMic = false;
     const authTimer = setTimeout(() => ws.close(1008, 'Preview ticket required'), 5000);
     ws.on('error', (err) => logger.warn({ err }, 'Voice preview socket error'));
     ws.on('close', () => {
@@ -46,7 +48,8 @@ function createVoicePreviewServer() {
           const { id, agent } = openTicket(ticket, req.headers.origin);
           clearTimeout(authTimer);
           handsFree = request.handsFree === true;
-          session = new CallSession(ws, { preview: true, handsFree });
+          widebandMic = request.micFormat === 'pcm16';
+          session = new CallSession(ws, { preview: true, handsFree, widebandMic });
           sessionTimer = setTimeout(() => ws.close(1000, 'Preview time limit reached'), 180_000);
           ws.send(JSON.stringify({ event: 'ready' }));
           session.startPreview(id, agent).catch((err) => {
@@ -63,7 +66,8 @@ function createVoicePreviewServer() {
         if (data.length <= silence.length) {
           const playing = session.currentSpeechContextId || session.pendingPlaybackMarks.size
             || Date.now() < (session.previewMicResumeAt || 0);
-          session.stt?.sendAudio(!handsFree && playing ? silence.subarray(0, data.length) : data);
+          const quiet = widebandMic ? pcmSilence : silence;
+          session.stt?.sendAudio(!handsFree && playing ? quiet.subarray(0, data.length) : data);
         }
         return;
       }

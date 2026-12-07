@@ -17,12 +17,15 @@ const deepgram = () => (client ??= createClient(config.deepgram.apiKey));
  * onUtteranceStart()   — Deepgram's endpointing signal that the caller began speaking;
  *                        this is the actual barge-in trigger, fired before final text exists
  */
-function openSttStream({ onFinal, onInterim, onUtteranceStart, onError, onMetadata, endpointing = 300 }) {
+function openSttStream({
+  onFinal, onInterim, onUtteranceStart, onError, onMetadata,
+  endpointing = 300, encoding = 'mulaw', sampleRate = 8000, model = config.deepgram.model,
+}) {
   const connection = deepgram().listen.live({
-    model: config.deepgram.model,
+    model,
     language: 'en',
-    encoding: 'mulaw',
-    sample_rate: 8000,
+    encoding,
+    sample_rate: sampleRate,
     channels: 1,
     interim_results: true,
     endpointing, // ms of silence before Deepgram calls an utterance "final"

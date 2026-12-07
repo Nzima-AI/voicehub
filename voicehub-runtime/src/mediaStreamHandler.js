@@ -24,10 +24,11 @@ const FILLER_PHRASES = [
  * downstream service socket (STT/LLM/TTS) for that call's lifetime.
  */
 class CallSession {
-  constructor(twilioWs, { preview = false, handsFree = false } = {}) {
+  constructor(twilioWs, { preview = false, handsFree = false, widebandMic = false } = {}) {
     this.twilioWs = twilioWs;
     this.preview = preview;
     this.handsFree = handsFree;
+    this.widebandMic = widebandMic;
     this.streamSid = null;
     this.callSid = null;
     this.agentConfig = null;
@@ -133,7 +134,8 @@ class CallSession {
     });
 
     this.stt = openSttStream({
-      endpointing: this.preview ? 180 : 300,
+      ...(this.preview && { model: 'nova-3' }),
+      ...(this.widebandMic && { encoding: 'linear16', sampleRate: 16000 }),
       onUtteranceStart: () => {
         this.lastCallerAt = Date.now();
         if (!this.preview || this.handsFree) this.handleBargeIn();

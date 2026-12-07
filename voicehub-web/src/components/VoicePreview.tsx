@@ -69,7 +69,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
-      await context.audioWorklet.addModule('/voice-preview-audio.js');
+      await context.audioWorklet.addModule('/voice-preview-audio-v2.js');
       const microphone = context.createMediaStreamSource(stream);
       const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
       microphone.connect(audioNode).connect(context.destination);
@@ -89,7 +89,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
         setMessage('The voice runtime did not connect. Try again.');
         stop();
       }, 12_000);
-      socket.onopen = () => socket.send(JSON.stringify({ ticket: data.ticket, handsFree: true }));
+      socket.onopen = () => socket.send(JSON.stringify({ ticket: data.ticket, handsFree: true, micFormat: 'pcm16' }));
       audioNode.port.onmessage = ({ data: event }) => {
         if (!ready || socket.readyState !== WebSocket.OPEN) return;
         if (event.type === 'mic' && socket.bufferedAmount < 32_000) socket.send(event.frame);
