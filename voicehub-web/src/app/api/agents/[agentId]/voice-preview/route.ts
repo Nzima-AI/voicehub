@@ -1,4 +1,4 @@
-import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { issueBrowserVoiceTicket } from '@/lib/browserVoice';
 import { getServerSession } from 'next-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { authOptions } from '@/lib/auth';
@@ -71,32 +71,19 @@ export async function POST(req: NextRequest, { params }: { params: { agentId: st
   const limit = await checkRateLimit(`voice_preview:${accountId}`, { limit: 10, windowMs: 600_000 });
   if (!limit.allowed) return NextResponse.json({ error: 'Too many previews. Try again shortly.' }, { status: 429 });
 
-  const url = new URL('/voice-preview', runtime);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  const iv = randomBytes(12);
-  const key = createHash('sha256').update('voice-preview:' + secret).digest();
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const payload = JSON.stringify({
-    id: randomUUID(),
-    origin,
-    expires: Date.now() + 60_000,
-    agent: {
-      account_id: accountId,
-      agent_id: params.agentId,
-      preview_crm: crm || undefined,
-      tools,
-      system_prompt: agent.systemPrompt + (agent.knowledgeBase
-        ? '\nUse the knowledge-base search tool for product, FAQ or policy questions. Ground your answer in the returned material and say when the detail is missing.'
-        : '') + (crm
-        ? '\nUse the CRM lookup tool when asked about a contact or case. Confirm a spoken email if it is ambiguous. Never guess CRM results.'
-        : ''),
-      first_message: agent.firstMessage,
-      llm: { provider: agent.llmProvider, model: agent.llmModel },
-      tts: { voice_id: agent.ttsVoiceId || undefined },
-      knowledge_base_context: (agent.knowledgeBase?.rawContext ?? '').slice(0, 4000),
-    },
-  });
-  const encrypted = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]);
-  const ticket = Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
-  return NextResponse.json({ url: url.href, ticket }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(issueBrowserVoiceTicket(origin, {
+    account_id: accountId,
+    agent_id: params.agentId,
+    preview_crm: crm || undefined,
+    tools,
+    system_prompt: agent.systemPrompt + (agent.knowledgeBase
+      ? '\nUse the knowledge-base search tool for product, FAQ or policy questions. Ground your answer in the returned material and say when the detail is missing.'
+      : '') + (crm
+      ? '\nUse the CRM lookup tool when asked about a contact or case. Confirm a spoken email if it is ambiguous. Never guess CRM results.'
+      : ''),
+    first_message: agent.firstMessage,
+    llm: { provider: agent.llmProvider, model: agent.llmModel },
+    tts: { voice_id: agent.ttsVoiceId || undefined },
+    knowledge_base_context: (agent.knowledgeBase?.rawContext ?? '').slice(0, 4000),
+  }, runtime, secret), { headers: { 'Cache-Control': 'no-store' } });
 }

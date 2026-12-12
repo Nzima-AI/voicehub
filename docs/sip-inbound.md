@@ -31,3 +31,7 @@ exten => +27870000000,1,Answer()
 Use the extension format your carrier sends and keep this context restricted to the authenticated carrier trunk. Keep AudioSocket bound to loopback and run the bridge under a process supervisor. For the first call, check that the assigned agent speaks, can be interrupted, and that its transcript appears in VoiceUp Calls.
 
 This integration handles inbound audio and call logging. AudioSocket does not supply caller ID to the bridge. Outbound campaigns, SIP transfers from the agent, and call recording over this gateway are not implemented.
+
+## Pilot with missed or after-hours calls
+
+Keep the existing public business number and the usual daytime route. In the PBX or carrier portal, forward missed or after-hours calls to the route connected to the VoiceUp bridge. Use a separate fallback route for staff or voicemail to avoid routing back to the same forwarding rule. Verify one daytime call, one missed call, and one after-hours call before enabling the rule for customers.

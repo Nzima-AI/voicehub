@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { widgetVoiceKind } from '@/lib/widgetVoice';
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': '*' };
 
@@ -16,8 +17,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Not available' }, { status: 404, headers: CORS_HEADERS });
   }
 
+  const voice = await db.connection.findUnique({
+    where: { accountId_kind: { accountId: agent.accountId, kind: widgetVoiceKind(agent.id) } },
+    select: { id: true },
+  });
   return NextResponse.json(
-    { agentName: agent.name, firstMessage: agent.firstMessage ?? 'Hi! How can I help you today?' },
+    { agentName: agent.name, firstMessage: agent.firstMessage ?? 'Hi! How can I help you today?', voiceEnabled: Boolean(voice) },
     { headers: CORS_HEADERS }
   );
 }

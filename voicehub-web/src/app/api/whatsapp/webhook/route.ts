@@ -37,11 +37,16 @@ export async function POST(req: NextRequest) {
     return new Response('Invalid signature', { status: 403 });
   }
 
-  const body = JSON.parse(rawBody);
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
 
   const entry = body?.entry?.[0]?.changes?.[0]?.value;
   const message = entry?.messages?.[0];
-  if (!message || message.type !== 'text') {
+  if (message?.type !== 'text' || typeof message.text?.body !== 'string' || typeof message.from !== 'string') {
     return NextResponse.json({ ok: true }); // status updates, non-text messages, etc. — nothing to do
   }
 
@@ -57,7 +62,11 @@ export async function POST(req: NextRequest) {
   }
 
   const phoneNumberId = entry.metadata?.phone_number_id;
-  const businessNumber = toE164(entry.metadata?.display_phone_number ?? '');
+  const displayNumber = entry.metadata?.display_phone_number;
+  if (typeof phoneNumberId !== 'string' || !/^\d+$/.test(phoneNumberId) || typeof displayNumber !== 'string') {
+    return NextResponse.json({ error: 'Missing WhatsApp number metadata' }, { status: 400 });
+  }
+  const businessNumber = toE164(displayNumber);
   const userText = message.text.body;
 
   const phoneNumber = await db.phoneNumber.findUnique({
@@ -65,7 +74,7 @@ export async function POST(req: NextRequest) {
     include: { agent: { include: { knowledgeBase: true } } },
   });
 
-  if (!phoneNumber?.agent || !phoneNumber.agent.channels.includes('WHATSAPP')) {
+  if (!phoneNumber?.agent?.isActive || !phoneNumber.agent.channels.includes('WHATSAPP')) {
     return NextResponse.json({ ok: true, note: 'No WhatsApp-enabled agent for this number' });
   }
 

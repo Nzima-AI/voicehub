@@ -16,8 +16,9 @@
 (function () {
   var scriptTag = document.currentScript;
   var TOKEN = scriptTag.getAttribute('data-agent-token');
-  var API_BASE = scriptTag.getAttribute('data-api-base');
-  var ACCENT = scriptTag.getAttribute('data-color') || '#0b3b3c';
+  var API_BASE = scriptTag.getAttribute('data-api-base') || new URL(scriptTag.src).origin;
+  var color = scriptTag.getAttribute('data-color') || '';
+  var ACCENT = /^#[0-9a-f]{6}$/i.test(color) ? color : '#0b3b3c';
 
   if (!TOKEN || !API_BASE) {
     console.error('[voicehub-widget] Missing data-agent-token or data-api-base on the script tag.');
@@ -52,7 +53,7 @@
 
   var panel = document.createElement('div');
   panel.style.cssText =
-    'position:fixed;bottom:86px;right:20px;width:320px;max-height:440px;background:#fff;' +
+    'position:fixed;bottom:86px;right:20px;width:min(320px, calc(100vw - 40px));max-height:min(440px, calc(100dvh - 110px));background:#fff;' +
     'border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.2);display:none;flex-direction:column;' +
     'overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
     'z-index:999999;';
@@ -61,8 +62,16 @@
   header.style.cssText = 'background:' + ACCENT + ';color:#fff;padding:12px 16px;font-weight:600;font-size:14px;';
   header.textContent = 'Chat with us';
 
+  var voiceLink = document.createElement('a');
+  voiceLink.href = API_BASE + '/widget/voice?token=' + encodeURIComponent(TOKEN);
+  voiceLink.target = '_blank';
+  voiceLink.rel = 'noopener noreferrer';
+  voiceLink.textContent = 'Talk to us';
+  voiceLink.style.cssText = 'display:none;padding:8px 12px;color:#222;text-decoration:underline;font-size:14px;';
+  voiceLink.setAttribute('aria-label', 'Talk to us (opens in a new tab)');
+
   var messages = document.createElement('div');
-  messages.style.cssText = 'flex:1;overflow-y:auto;padding:12px;font-size:14px;line-height:1.4;min-height:220px;max-height:300px;';
+  messages.style.cssText = 'flex:1;overflow-y:auto;padding:12px;font-size:14px;line-height:1.4;min-height:0;height:220px;max-height:300px;';
 
   var inputRow = document.createElement('div');
   inputRow.style.cssText = 'display:flex;border-top:1px solid #eee;padding:8px;gap:6px;';
@@ -79,6 +88,7 @@
   inputRow.appendChild(input);
   inputRow.appendChild(sendBtn);
   panel.appendChild(header);
+  panel.appendChild(voiceLink);
   panel.appendChild(messages);
   panel.appendChild(inputRow);
   document.body.appendChild(bubble);
@@ -150,11 +160,13 @@
     panel.style.display = opened ? 'flex' : 'none';
     if (opened && handedOff) startPolling(); else stopPolling();
 
-    if (opened && history.length === 0) {
+    if (opened) {
       fetch(API_BASE + '/api/widget/config?token=' + encodeURIComponent(TOKEN))
-        .then(function (r) { return r.json(); })
+        .then(function (r) { return r.ok ? r.json() : {}; })
         .then(function (config) {
-          if (config.firstMessage) {
+          header.textContent = config.agentName || 'Chat with us';
+          voiceLink.style.display = config.voiceEnabled ? 'block' : 'none';
+          if (config.firstMessage && history.length === 0) {
             history.push({ role: 'assistant', text: config.firstMessage });
             renderMessage('assistant', config.firstMessage);
             persistHistory();

@@ -22,6 +22,10 @@ const nextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      ...['/widget/voice', '/dashboard/agents/:agentId/preview'].map((source) => ({
+        source,
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' }],
+      })),
       // Signed-in pages and the API never belong in search results.
       { source: '/dashboard/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },

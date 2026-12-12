@@ -10,16 +10,17 @@ function decodeSample(byte: number) {
   return ((value & 128) ? 132 - magnitude : magnitude - 132) / 32768;
 }
 
-export default function VoicePreview({ agentId, crmOptions }: {
+export default function VoicePreview(props: {
   agentId: string;
   crmOptions: { id: string; label: string }[];
-}) {
+} | { publicToken: string }) {
+  const publicVoice = 'publicToken' in props;
   const [status, setStatus] = useState<'idle' | 'connecting' | 'live'>('idle');
   const [message, setMessage] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [latency, setLatency] = useState<number | null>(null);
   const [crm, setCrm] = useState('');
-  const [roomTone, setRoomTone] = useState(true);
+  const [roomTone, setRoomTone] = useState(!publicVoice);
   const stopRef = useRef<(() => void) | null>(null);
   const audioNodeRef = useRef<AudioWorkletNode | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
@@ -79,8 +80,10 @@ export default function VoicePreview({ agentId, crmOptions }: {
       const microphone = context.createMediaStreamSource(stream);
       const audioNode = processor = new AudioWorkletNode(context, 'voice-preview-audio', { outputChannelCount: [1] });
       microphone.connect(audioNode).connect(context.destination);
-      const response = await fetch(`/api/agents/${agentId}/voice-preview`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ crm }),
+      const endpoint = 'publicToken' in props ? '/api/widget/voice' : `/api/agents/${props.agentId}/voice-preview`;
+      const body = 'publicToken' in props ? { token: props.publicToken } : { crm };
+      const response = await fetch(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not start the voice preview.');
@@ -160,6 +163,7 @@ export default function VoicePreview({ agentId, crmOptions }: {
   return (
     <div className="panel p-5 sm:p-6 space-y-5">
       <p className="text-sm text-ink-muted">Speak naturally. If you talk while the agent is speaking, it pauses automatically so you can take a turn.</p>
+      {!publicVoice && <>
       <label className="inline-flex items-center gap-2 text-sm">
         <input type="checkbox" checked={roomTone} disabled={status === 'connecting'}
           onChange={(event) => setRoomTone(event.target.checked)} />
@@ -171,22 +175,24 @@ export default function VoicePreview({ agentId, crmOptions }: {
           onChange={(event) => setCrm(event.target.value)}>
           <option value="">No CRM</option>
           <option value="demo">Demo CRM</option>
-          {crmOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          {props.crmOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
       </label>
       {crm === 'demo' && (
         <p className="text-sm text-ink-muted">Try asking for case DEMO-1042 for sam@example.com.</p>
       )}
+      </>}
+      {publicVoice && <p className="text-sm text-ink-muted">You’re speaking with an AI assistant. Your microphone is used to transcribe what you say during this session.</p>}
       <div className="flex flex-wrap items-center gap-3">
         {status === 'idle'
-          ? <button className="btn-primary" onClick={start}>Start microphone test</button>
-          : <button className="btn-ghost" onClick={() => stopRef.current?.()}>End test</button>}
+          ? <button className="btn-primary" onClick={start}>{publicVoice ? 'Start voice chat' : 'Start microphone test'}</button>
+          : <button className="btn-ghost" onClick={() => stopRef.current?.()}>{publicVoice ? 'End voice chat' : 'End test'}</button>}
         <span className="text-sm text-ink-muted" role="status">
           {status === 'connecting' ? 'Connecting…' : status === 'live' ? 'Microphone live' : 'Microphone off'}
         </span>
       </div>
       {message && <p className="text-sm text-orange-700" role="status">{message}</p>}
-      {latency !== null && <p className="text-sm text-ink-soft">Latest response: {(latency / 1000).toFixed(2)} s from final transcript to first audio</p>}
+      {!publicVoice && latency !== null && <p className="text-sm text-ink-soft">Latest response: {(latency / 1000).toFixed(2)} s from final transcript to first audio</p>}
       {turns.length > 0 && (
         <div className="border-t border-line pt-4">
           <h2 className="panel-title mb-3">Transcript</h2>

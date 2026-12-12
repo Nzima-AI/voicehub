@@ -43,6 +43,23 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       {notice && <p role="status" className="vh-plan-notice mb-5">{notice}</p>}
       {!isAdmin && <p role="status" className="vh-plan-notice mb-5">Only an owner or admin can connect or disconnect.</p>}
 
+      <section className="panel mb-6 space-y-4 p-5" aria-labelledby="channels-title">
+        <h2 id="channels-title" className="panel-title">Customer channels</h2>
+        <div>
+          <h3 className="font-medium">Website</h3>
+          <p className="text-sm text-ink-muted">Open an <a className="underline" href="/dashboard/agents">agent</a> and select Widget to install chat and try website voice.</p>
+        </div>
+        <div>
+          <h3 className="font-medium">WhatsApp Business</h3>
+          <p className="text-sm text-ink-muted">{isConfigured('whatsapp') ? 'Platform credentials are configured.' : 'Platform credentials are required.'} Assign the business number under <a className="underline" href="/dashboard/numbers">Phone numbers</a> and enable WhatsApp on the agent. Send a test message from a separate phone and verify a staff reply in <a className="underline" href="/dashboard/conversations">Conversations</a>.</p>
+          {isAdmin && <p className="mt-1 text-sm text-ink-muted">Meta webhook callback path <code>/api/whatsapp/webhook</code></p>}
+        </div>
+        <div>
+          <h3 className="font-medium">Existing phone system</h3>
+          <p className="text-sm text-ink-muted">Add a number you already have under <a className="underline" href="/dashboard/numbers">Phone numbers</a> and choose the SIP carrier gateway. Your phone-system administrator can route missed or after-hours calls to it.</p>
+        </div>
+      </section>
+
       {isAdmin && <CrmConnections initialConnected={CRM_PROVIDERS.filter((provider) => byKind[`crm_${provider}`])} />}
 
       <section data-rise className="panel mb-6 p-5" aria-labelledby="shop-title">
