@@ -36,10 +36,11 @@ export default async function NumbersPage({ searchParams }: { searchParams: { ad
     if (limit) throw new Error(limit);
     if (await db.phoneNumber.findUnique({ where: { e164 } })) redirect('/dashboard/numbers?added=duplicate');
     // a number in VoiceHub's own Twilio account gets its calls pointed at the Runtime here
-    const connected = isConfigured('twilio') ? await connectOwnedNumber(e164).catch(() => false) : false;
+    const sip = formData.get('connectionType') === 'sip';
+    const connected = !sip && isConfigured('twilio') ? await connectOwnedNumber(e164).catch(() => false) : false;
     await db.phoneNumber.create({ data: { accountId, e164, label, agentId } });
     revalidatePath('/dashboard/numbers');
-    redirect(`/dashboard/numbers?added=${connected ? 'connected' : 'manual'}`);
+    redirect(`/dashboard/numbers?added=${sip ? 'sip' : connected ? 'connected' : 'manual'}`);
   }
 
   async function reassignNumber(formData: FormData) {
@@ -72,6 +73,9 @@ export default async function NumbersPage({ searchParams }: { searchParams: { ad
       )}
       {searchParams.added === 'manual' && (
         <p role="status" className="mb-4 text-sm text-ink-soft">Number added. It isn’t in VoiceHub’s Twilio account, so point its voice webhook at the Runtime’s <code className="font-mono text-[13px]">/voice/incoming</code> with your provider, or forward its calls to a VoiceHub number.</p>
+      )}
+      {searchParams.added === 'sip' && (
+        <p role="status" className="mb-4 text-sm text-ink-soft">SIP number added. Ask your VoiceUp administrator to allow this number on the runtime and route it from your carrier through the SIP gateway.</p>
       )}
 
       <table className="data-table mb-8">
@@ -133,6 +137,13 @@ export default async function NumbersPage({ searchParams }: { searchParams: { ad
             Runtime’s <code className="rounded bg-white px-1 font-mono text-[13px]">/voice/incoming</code>, or its calls forwarded to a VoiceHub number.
           </p>
           <form action={addNumber} className="max-w-md panel p-5 space-y-4">
+            <label className="block">
+              <span className="block text-sm font-medium text-ink-soft mb-1">Connection</span>
+              <select name="connectionType" className="w-full border px-3 py-2">
+                <option value="existing">Twilio or call forwarding</option>
+                <option value="sip">SIP carrier through a VoiceUp gateway</option>
+              </select>
+            </label>
             <label className="block">
               <span className="block text-sm font-medium text-ink-soft mb-1">Number (E.164 format)</span>
               <input

@@ -8,6 +8,7 @@ const deadLetterQueue = require('./lib/deadLetterQueue');
 const { postCallEventOnce } = require('./services/controlPlaneClient');
 const twilioRoutes = require('./twilioRoutes');
 const { CallSession } = require('./mediaStreamHandler');
+const { authenticateSipGateway, attachSipCall } = require('./sipIngress');
 const { createVoicePreviewServer } = require('./voicePreview');
 
 const app = express();
@@ -32,17 +33,28 @@ app.get('/metrics', (req, res) => {
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
+const sipWss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 const previewWss = createVoicePreviewServer();
 server.on('upgrade', (req, socket, head) => {
   const path = req.url?.split('?')[0];
-  const target = path === '/media-stream' ? wss : path === '/voice-preview' ? previewWss : null;
+  const target = path === '/media-stream' ? wss : path === '/voice-preview' ? previewWss : path === '/sip-media' ? sipWss : null;
   if (!target || shuttingDown) return socket.destroy();
+  if (target === sipWss && !authenticateSipGateway(req)) {
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    return;
+  }
   target.handleUpgrade(req, socket, head, (ws) => target.emit('connection', ws, req));
 });
 
 let activeConnections = 0;
 const openSockets = new Set();
 let shuttingDown = false;
+
+sipWss.on('connection', (ws, req) => {
+  openSockets.add(ws);
+  ws.on('close', () => openSockets.delete(ws));
+  attachSipCall(ws, req);
+});
 
 previewWss.on('connection', (ws) => {
   openSockets.add(ws);

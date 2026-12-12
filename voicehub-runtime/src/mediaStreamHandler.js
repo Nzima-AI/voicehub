@@ -26,11 +26,12 @@ const normalizeSpeech = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,
  * downstream service socket (STT/LLM/TTS) for that call's lifetime.
  */
 class CallSession {
-  constructor(twilioWs, { preview = false, handsFree = false, widebandMic = false } = {}) {
+  constructor(twilioWs, { preview = false, handsFree = false, widebandMic = false, telephony = 'twilio' } = {}) {
     this.twilioWs = twilioWs;
     this.preview = preview;
     this.handsFree = handsFree;
     this.widebandMic = widebandMic;
+    this.telephony = telephony;
     this.streamSid = null;
     this.callSid = null;
     this.agentConfig = null;
@@ -76,7 +77,7 @@ class CallSession {
     }
   }
 
-  async onStart(startPayload) {
+  async onStart(startPayload, expectedAccountId) {
     this.streamSid = startPayload.streamSid;
     this.callSid = startPayload.callSid;
     // For BOTH directions, "to" is set by twilioRoutes.js to be the business
@@ -96,14 +97,16 @@ class CallSession {
     this.costTracker = new CallCostTracker(this.callSid);
 
     try {
-      this.agentConfig = await controlPlaneClient.getAgentConfigForNumber(toNumber, direction, this.campaignLeadId);
+      const agent = await controlPlaneClient.getAgentConfigForNumber(toNumber, direction, this.campaignLeadId);
+      if (expectedAccountId && agent.account_id !== expectedAccountId) return this.hangUp();
+      this.agentConfig = agent;
     } catch (err) {
       logger.error({ err }, 'Could not resolve agent config — aborting call gracefully');
       return this.hangUp();
     }
 
     if (this.ended) return;
-    if (this.agentConfig.record_calls) this.startRecording();
+    if (this.telephony === 'twilio' && this.agentConfig.record_calls) this.startRecording();
     await this.startConversation();
   }
 
@@ -358,6 +361,10 @@ class CallSession {
       summary,
     });
 
+    if (this.telephony === 'sip') {
+      await this.speak("I've flagged this for our team. A live transfer isn't available on this line.");
+      return;
+    }
     await this.speak("I'm going to connect you with one of our team members now, one moment.");
 
     const sipUri = this.agentConfig?.escalation?.sip_uri;
@@ -434,7 +441,7 @@ class CallSession {
     logger.info({ callSid: this.callSid }, 'Call ended');
     this.stt?.close();
     this.tts?.close();
-    if (!this.callSid) return; // socket closed before "start" — no call to report
+    if (!this.callSid || (this.telephony === 'sip' && !this.agentConfig)) return;
 
     // Deepgram bills the full streamed audio duration, not just speech.
     if (this.costTracker) this.costTracker.addSttSeconds((Date.now() - this.costTracker.startedAt) / 1000);
