@@ -5,15 +5,15 @@ import { widgetVoiceKind } from '@/lib/widgetVoice';
 import { revalidatePath } from 'next/cache';
 import WidgetInstall from './WidgetInstall';
 
+async function requireManager(accountId: string) {
+  const current = await getWorkspace();
+  if (current.accountId !== accountId || !current.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
+}
+
 export default async function AgentWidgetPage({ params }: { params: { agentId: string } }) {
   const workspace = await getWorkspace();
   const { accountId } = workspace;
   const canManage = workspace.can('AGENT_MANAGER');
-
-  async function requireManager() {
-    const current = await getWorkspace();
-    if (current.accountId !== accountId || !current.can('AGENT_MANAGER')) throw new Error('Insufficient permissions.');
-  }
 
   const agent = await db.agent.findFirst({ where: { id: params.agentId, accountId } });
   if (!agent) notFound();
@@ -29,7 +29,7 @@ export default async function AgentWidgetPage({ params }: { params: { agentId: s
 
   async function setVoice(formData: FormData) {
     'use server';
-    await requireManager();
+    await requireManager(accountId);
 
     const current = await db.agent.findFirst({ where: { id: params.agentId, accountId }, select: { channels: true } });
     if (!current) return;
@@ -48,7 +48,7 @@ export default async function AgentWidgetPage({ params }: { params: { agentId: s
 
   async function toggleWebchat() {
     'use server';
-    await requireManager();
+    await requireManager(accountId);
 
     const current = await db.agent.findFirst({ where: { id: params.agentId, accountId } });
     if (!current) return;
@@ -64,7 +64,7 @@ export default async function AgentWidgetPage({ params }: { params: { agentId: s
 
   async function regenerateToken() {
     'use server';
-    await requireManager();
+    await requireManager(accountId);
 
     await db.agent.update({
       where: { id: params.agentId, accountId },
