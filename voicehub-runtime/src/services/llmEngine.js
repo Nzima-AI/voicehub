@@ -29,7 +29,7 @@ function resolvePrimary(llm = {}) {
 }
 // Spoken answers: brief and plain. Long replies cost more and callers interrupt them anyway.
 const VOICE_STYLE = '\n\nThis is a phone call. Keep each reply to one or two short sentences, ask one question at a time, and never read out lists, links or formatting.';
-const PREVIEW_STYLE = '\n\nSpeak conversationally. Answer directly in one short sentence by default. Combine a greeting with the answer in one sentence when possible. Add more detail when asked. Use plain spoken words.';
+const PREVIEW_STYLE = '\n\nSpeak like a relaxed, attentive service agent. Use contractions and short clauses with natural pauses. Address the caller’s point directly and vary how you start your replies. Ask a follow-up only when it helps. Avoid stock acknowledgements, filler, and repeated offers to help. Add detail when the caller asks.';
 
 // A model that keeps calling tools without ever answering would otherwise
 // loop forever while the caller sits in silence.

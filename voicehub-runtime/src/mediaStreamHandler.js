@@ -131,6 +131,7 @@ class CallSession {
     const ttsModule = config.ttsProvider === 'cartesia' && config.cartesia.apiKey ? cartesiaTts : deepgramTts;
     this.tts = ttsModule.openTtsSession({
       voiceId: this.agentConfig.tts?.voice_id,
+      speed: this.preview ? 0.9 : undefined,
       onAudioFrames: (frames, contextId) => {
         const caption = this.previewCaption;
         if (frames.length && caption && caption.contextId === contextId) {

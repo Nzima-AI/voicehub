@@ -10,13 +10,14 @@ const FIRST_AUDIO_TIMEOUT_MS = 3500;
 const CLEAR_TIMEOUT_MS = 1500;
 const MAX_TEXT = 2000;
 
-function openTtsSession({ voiceId, onAudioFrames, onSpeakStart, onSpeakEnd }) {
+function openTtsSession({ voiceId, speed, onAudioFrames, onSpeakStart, onSpeakEnd }) {
   const model = voiceId && /^aura-/.test(voiceId) ? voiceId : config.deepgram.ttsModel;
   const url = `wss://api.deepgram.com/v1/speak?model=${encodeURIComponent(model)}&encoding=mulaw&sample_rate=8000`;
   let connection;
   let phrase;
   let chain = Promise.resolve();
   let closed = false;
+  let useSpeed = /^aura-2-/.test(model) && Number.isFinite(speed) && speed >= 0.7 && speed <= 1.5;
 
   function finish(state, error) {
     const request = state.request;
@@ -42,13 +43,13 @@ function openTtsSession({ voiceId, onAudioFrames, onSpeakStart, onSpeakEnd }) {
   }
 
   function connect() {
-    const ws = new WebSocket(url, {
+    const ws = new WebSocket(useSpeed ? `${url}&speed=${speed}` : url, {
       headers: { Authorization: `Token ${config.deepgram.apiKey}` },
       handshakeTimeout: FIRST_AUDIO_TIMEOUT_MS,
     });
-    const state = { ws, request: null, clear: null };
+    const state = { ws, request: null, clear: null, opened: false };
     state.ready = new Promise((resolve) => {
-      ws.once('open', () => resolve());
+      ws.once('open', () => { state.opened = true; resolve(); });
       ws.once('error', resolve);
       ws.once('close', (code) => resolve(new Error(`Deepgram TTS closed before opening (${code})`)));
     });
@@ -134,6 +135,7 @@ function openTtsSession({ voiceId, onAudioFrames, onSpeakStart, onSpeakEnd }) {
             if (closed || active.cancelled) return;
             // A partial phrase may already have reached the listener.
             if (active.hasAudio || attempt === 1) throw err;
+            if (!state.opened) useSpeed = false;
             logger.info({ err }, 'Retrying Deepgram synthesis on a fresh connection');
           }
         }
